@@ -307,7 +307,7 @@ public class GravityModel {
 
   // SpriteKit default: 150 pts/meter; radialGravityField strength=1 → a = 1/r_m² m/s²
   // In pts/s²: a = 150³ / r_pts² = 3_375_000 / r_pts²
-  private static let gravityStrength: CGFloat = 3_375_000
+  nonisolated static let gravityStrength: CGFloat = 3_375_000
 
   func activeSunPositions() -> [CGPoint] {
     var positions = [gravityNode.position]

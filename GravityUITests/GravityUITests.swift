@@ -38,7 +38,7 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(threeSuns.isSelected)
     XCTAssertFalse(app.buttons["1 sun"].isSelected)
 
-    for label in ["Fast forward", "Capture", "Clear", "Sound", "Info"] {
+    for label in ["Fast forward", "Capture", "Clear", "Learning mode", "Sound", "Info"] {
       XCTAssertTrue(app.buttons[label].isHittable, "\(label) not reachable")
     }
     app.buttons["Fast forward"].tap()
@@ -52,7 +52,7 @@ final class GravityUITests: XCTestCase {
 
     XCUIDevice.shared.orientation = .landscapeLeft
 
-    for label in ["1 sun", "2 suns", "3 suns", "Fast forward", "Capture", "Clear", "Sound", "Info"] {
+    for label in ["1 sun", "2 suns", "3 suns", "Fast forward", "Capture", "Clear", "Learning mode", "Sound", "Info"] {
       XCTAssertTrue(app.buttons[label].isHittable, "\(label) not reachable in landscape")
     }
     takeScreenshot(named: "dock_landscape")
@@ -72,6 +72,27 @@ final class GravityUITests: XCTestCase {
     XCTAssertNotEqual(sound.value as? String, before)
     sound.tap()
     XCTAssertEqual(sound.value as? String, before)
+  }
+
+  func test_learningMode_togglesLegend() throws {
+    let learning = app.buttons["Learning mode"]
+    XCTAssertTrue(learning.waitForExistence(timeout: 15))
+    if learning.value as? String == "On" {
+      learning.tap()
+    }
+    let legend = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Arrow: velocity'")).firstMatch
+    XCTAssertFalse(legend.exists)
+
+    learning.tap()
+
+    XCTAssertEqual(learning.value as? String, "On")
+    XCTAssertTrue(legend.waitForExistence(timeout: 2))
+    takeScreenshot(named: "learning_mode")
+
+    learning.tap()
+
+    XCTAssertEqual(learning.value as? String, "Off")
+    XCTAssertFalse(legend.exists)
   }
 
   func test_clear_removesAllPlanets() throws {
