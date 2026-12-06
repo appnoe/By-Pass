@@ -12,6 +12,20 @@ class GameScene: SKScene {
   var updateSatellitesHandler: ((Int) -> Void)?
   private var trajectoryNodes: [Int: SKShapeNode] = [:]
   private var lastUpdateTime: TimeInterval?
+  private let learningOverlay = LearningOverlay()
+
+  /// Shows velocity arrows, orbital periods and Kepler's areas.
+  var isLearningModeOn = false {
+    didSet {
+      guard isLearningModeOn != oldValue else { return }
+      if isLearningModeOn {
+        addChild(learningOverlay)
+      } else {
+        learningOverlay.reset()
+        learningOverlay.removeFromParent()
+      }
+    }
+  }
 
   override init() {
     super.init(size: CGSize(width: 750, height: 1334))
@@ -50,6 +64,9 @@ class GameScene: SKScene {
     let dt = CGFloat(min(max(frameTime, 0), 1.0/30.0)) * physicsWorld.speed
 
     model.updateSunOrbit(dt: dt)
+    if isLearningModeOn {
+      learningOverlay.update(model: model, dt: dt)
+    }
 
     if model.satelliteNodes.count != numberOfSatellites {
       updateSatellitesHandler?(model.satelliteNodes.count)

@@ -29,6 +29,7 @@ class GameViewController: UIViewController {
     // Dock buttons
     contentView.speedButton.addTarget(self, action: #selector(fastForwardToggled), for: .touchUpInside)
     contentView.clearButton.addTarget(self, action: #selector(clear), for: .touchUpInside)
+    contentView.learningButton.addTarget(self, action: #selector(learningModeToggled), for: .touchUpInside)
     contentView.soundButton.addTarget(self, action: #selector(soundToggled), for: .touchUpInside)
     contentView.infoButton.addTarget(self, action: #selector(infoTapped), for: .touchUpInside)
 
@@ -51,6 +52,7 @@ class GameViewController: UIViewController {
     gameScene = scene
     skView.presentScene(scene)
     applySoundSetting()
+    applyLearningMode()
 
     let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
     skView.addGestureRecognizer(pinch)
@@ -114,6 +116,28 @@ extension GameViewController {
     contentView.speedButton.setActive(isFastForward)
   }
 
+  @objc func learningModeToggled(_ sender: UIButton) {
+    let defaults = UserDefaults.standard
+    defaults.set(!defaults.bool(forKey: "learningMode"), forKey: "learningMode")
+    applyLearningMode()
+  }
+
+  private func applyLearningMode() {
+    let enabled = UserDefaults.standard.bool(forKey: "learningMode")
+    gameScene?.isLearningModeOn = enabled
+    contentView.learningButton.setActive(enabled)
+    contentView.learningButton.accessibilityValue = enabled ? String(localized: "On") : String(localized: "Off")
+    updateLearningLegend()
+  }
+
+  private func updateLearningLegend() {
+    guard UserDefaults.standard.bool(forKey: "learningMode") else {
+      contentView.learningLegend.hide()
+      return
+    }
+    contentView.learningLegend.show(sunCount: contentView.sunPickerView.selectedIndex + 1)
+  }
+
   @objc func soundToggled(_ sender: UIButton) {
     let defaults = UserDefaults.standard
     defaults.set(!defaults.bool(forKey: "soundEnabled"), forKey: "soundEnabled")
@@ -146,6 +170,7 @@ extension GameViewController {
     guard let scene = gameScene else { return }
     contentView.sunPickerView.selectedIndex = count - 1
     scene.model.setNumberOfBlackHoles(to: count, in: scene)
+    updateLearningLegend()
   }
 
   @objc func clear(_ sender: UIButton) {

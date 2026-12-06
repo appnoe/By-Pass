@@ -35,6 +35,17 @@
         }
       }
     },
+    "A = %@": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A = %@"
+          }
+        }
+      }
+    },
     "Allow By-Pass to add photos in Settings to save screenshots.": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -53,6 +64,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Amtsgericht Düsseldorf\nHRB 74943"
+          }
+        }
+      }
+    },
+    "Arrow: velocity · T: measured orbital period\nKepler's areas need a single sun": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfeil: Geschwindigkeit · T: gemessene Umlaufzeit\nKepler-Flächen gibt es nur bei einer Sonne"
+          }
+        }
+      }
+    },
+    "Arrow: velocity · T: orbital period\nAreas: equal times, equal areas (Kepler)": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pfeil: Geschwindigkeit · T: Umlaufzeit\nFlächen: gleiche Zeiten, gleiche Flächen (Kepler)"
           }
         }
       }
@@ -156,6 +189,17 @@
         }
       }
     },
+    "Learning mode": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lernmodus"
+          }
+        }
+      }
+    },
     "Managing Director:": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -244,6 +288,28 @@
         }
       }
     },
+    "T ≈ %@ s": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T ≈ %@ s"
+          }
+        }
+      }
+    },
+    "T ≈ …": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "T ≈ …"
+          }
+        }
+      }
+    },
     "Tap to skip": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -295,6 +361,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "von"
+          }
+        }
+      }
+    },
+    "escapes": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "entweicht"
           }
         }
       }

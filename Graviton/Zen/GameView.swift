@@ -14,8 +14,10 @@ class GravitySKView: SKView {
 
 // MARK: - DockButton
 
-/// Icon-only 40×44 button for the control dock. Inactive icons are dimmed.
+/// Icon-only button for the control dock (40×44, 34×44 when compact). Inactive icons are dimmed.
 final class DockButton: UIButton {
+
+  private var widthConstraint: NSLayoutConstraint!
 
   init(icon: String, accessibilityLabel label: String.LocalizationValue) {
     super.init(frame: .zero)
@@ -27,13 +29,18 @@ final class DockButton: UIButton {
     configuration = config
     accessibilityLabel = String(localized: label)
     translatesAutoresizingMaskIntoConstraints = false
+    widthConstraint = widthAnchor.constraint(equalToConstant: 40)
     NSLayoutConstraint.activate([
-      widthAnchor.constraint(equalToConstant: 40),
+      widthConstraint,
       heightAnchor.constraint(equalToConstant: 44),
     ])
   }
 
   required init?(coder: NSCoder) { fatalError() }
+
+  var isCompact = false {
+    didSet { widthConstraint.constant = isCompact ? 34 : 40 }
+  }
 
   static let inactiveColor = UIColor.white.withAlphaComponent(0.6)
 
@@ -76,6 +83,11 @@ final class SunPickerView: UIView {
 
   private let selectionView = UIView()
   private let stackView: UIStackView
+  private var segmentWidth: NSLayoutConstraint!
+
+  var isCompact = false {
+    didSet { segmentWidth.constant = isCompact ? 30 : 36 }
+  }
 
   override init(frame: CGRect) {
     button1 = SunPickerView.makeSegment("1", accessibilityLabel: "1 sun")
@@ -95,12 +107,13 @@ final class SunPickerView: UIView {
     addSubview(selectionView)
     addSubview(stackView)
 
+    segmentWidth = button1.widthAnchor.constraint(equalToConstant: 36)
     NSLayoutConstraint.activate([
       stackView.topAnchor.constraint(equalTo: topAnchor),
       stackView.leadingAnchor.constraint(equalTo: leadingAnchor),
       stackView.bottomAnchor.constraint(equalTo: bottomAnchor),
       stackView.trailingAnchor.constraint(equalTo: trailingAnchor),
-      button1.widthAnchor.constraint(equalToConstant: 36),
+      segmentWidth,
       button1.heightAnchor.constraint(equalToConstant: 44),
     ])
   }
@@ -115,6 +128,7 @@ final class SunPickerView: UIView {
   private static func makeSegment(_ title: String, accessibilityLabel label: String.LocalizationValue) -> UIButton {
     var config = UIButton.Configuration.plain()
     config.title = title
+    config.contentInsets = .zero
     config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
       var out = incoming
       out.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
@@ -155,7 +169,7 @@ final class SunPickerView: UIView {
 // MARK: - ControlDock
 
 /// Floating Liquid-Glass dock that bundles all HUD controls:
-/// [ 1 | 2 | 3 ]  [ speed · capture · clear ]  [ sound · info ]
+/// [ 1 | 2 | 3 ]  [ speed · capture · clear ]  [ learning · sound · info ]
 ///
 /// The groups are separate glass capsules inside one UIGlassContainerEffect,
 /// so they are rendered together with consistent lighting and refraction.
@@ -165,6 +179,7 @@ final class ControlDock: UIView {
   let speedButton   = DockButton(icon: "forward.fill",   accessibilityLabel: "Fast forward")
   let captureButton = DockButton(icon: "camera.fill",    accessibilityLabel: "Capture")
   let clearButton   = DockButton(icon: "trash.fill",     accessibilityLabel: "Clear")
+  let learningButton = DockButton(icon: "graduationcap.fill", accessibilityLabel: "Learning mode")
   let soundButton   = DockButton(icon: "speaker.wave.2.fill", accessibilityLabel: "Sound")
   let infoButton    = DockButton(icon: "info.circle",    accessibilityLabel: "Info")
 
@@ -182,9 +197,9 @@ final class ControlDock: UIView {
     let groups = [
       ControlDock.glassGroup(containing: [sunPickerView]),
       ControlDock.glassGroup(containing: [speedButton, captureButton, clearButton]),
-      ControlDock.glassGroup(containing: [soundButton, infoButton]),
+      ControlDock.glassGroup(containing: [learningButton, soundButton, infoButton]),
     ]
-    let row = UIStackView(arrangedSubviews: groups)
+    row = UIStackView(arrangedSubviews: groups)
     row.axis = .horizontal
     row.spacing = 8
     row.translatesAutoresizingMaskIntoConstraints = false
@@ -204,6 +219,23 @@ final class ControlDock: UIView {
   }
 
   required init?(coder: NSCoder) { fatalError() }
+
+  private var row: UIStackView!
+
+  /// Narrower buttons so that the dock fits on 375–402 point wide iPhones.
+  var isCompact = false {
+    didSet {
+      guard isCompact != oldValue else { return }
+      sunPickerView.isCompact = isCompact
+      for button in [speedButton, captureButton, clearButton, learningButton, soundButton, infoButton] {
+        button.isCompact = isCompact
+      }
+      row.spacing = isCompact ? 6 : 8
+    }
+  }
+
+  /// Width of the dock with regular (non-compact) buttons.
+  static let regularWidth: CGFloat = 3 * 36 + 6 + 2 * (3 * 40 + 2 * 2 + 6) + 2 * 8
 
   /// One interactive glass capsule with the given controls laid out in a row.
   private static func glassGroup(containing views: [UIView]) -> UIVisualEffectView {
@@ -238,11 +270,13 @@ class GameView: UIView {
   let skView: GravitySKView
   let satellitesCountLabel: UILabel
   let controlDock = ControlDock()
+  let learningLegend = LearningLegendView()
 
   var sunPickerView: SunPickerView { controlDock.sunPickerView }
   var speedButton:   DockButton    { controlDock.speedButton }
   var captureButton: DockButton    { controlDock.captureButton }
   var clearButton:   DockButton    { controlDock.clearButton }
+  var learningButton: DockButton   { controlDock.learningButton }
   var soundButton:   DockButton    { controlDock.soundButton }
   var infoButton:    DockButton    { controlDock.infoButton }
 
@@ -266,6 +300,7 @@ class GameView: UIView {
     addSubview(skView)
     addSubview(controlDock)
     addSubview(satellitesCountLabel)
+    addSubview(learningLegend)
 
     NSLayoutConstraint.activate([
       // ── Bottom-centre: control dock ───────────────────────────
@@ -276,8 +311,65 @@ class GameView: UIView {
       // ── Planet count, just above the dock ─────────────────────
       satellitesCountLabel.bottomAnchor.constraint(equalTo: controlDock.topAnchor, constant: -8),
       satellitesCountLabel.centerXAnchor.constraint(equalTo: controlDock.centerXAnchor),
+
+      // ── Top-centre: learning mode legend ──────────────────────
+      learningLegend.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 12),
+      learningLegend.centerXAnchor.constraint(equalTo: centerXAnchor),
+      learningLegend.leadingAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor, constant: 16),
     ])
   }
 
   required init?(coder: NSCoder) { fatalError() }
+
+  override func layoutSubviews() {
+    controlDock.isCompact = safeAreaLayoutGuide.layoutFrame.width - 20 < ControlDock.regularWidth
+    super.layoutSubviews()
+  }
+}
+
+// MARK: - LearningLegendView
+
+/// Glass capsule at the top that explains what the learning mode shows.
+final class LearningLegendView: UIVisualEffectView {
+
+  private let label = UILabel()
+
+  init() {
+    let effect = UIGlassEffect()
+    effect.tintColor = UIColor.white.withAlphaComponent(0.06)
+    super.init(effect: effect)
+    translatesAutoresizingMaskIntoConstraints = false
+    cornerConfiguration = .uniformCorners(radius: 18)
+    // dark glass like the dock, although the app runs in light appearance
+    overrideUserInterfaceStyle = .dark
+    isHidden = true
+
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.numberOfLines = 0
+    label.textAlignment = .center
+    label.textColor = UIColor.white.withAlphaComponent(0.85)
+    label.font = UIFont.preferredFont(forTextStyle: .footnote)
+    label.adjustsFontForContentSizeCategory = true
+    contentView.addSubview(label)
+
+    NSLayoutConstraint.activate([
+      label.topAnchor.constraint(equalTo: contentView.topAnchor, constant: 8),
+      label.leadingAnchor.constraint(equalTo: contentView.leadingAnchor, constant: 14),
+      label.bottomAnchor.constraint(equalTo: contentView.bottomAnchor, constant: -8),
+      label.trailingAnchor.constraint(equalTo: contentView.trailingAnchor, constant: -14),
+    ])
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  func show(sunCount: Int) {
+    label.text = sunCount == 1
+      ? String(localized: "Arrow: velocity · T: orbital period\nAreas: equal times, equal areas (Kepler)")
+      : String(localized: "Arrow: velocity · T: measured orbital period\nKepler's areas need a single sun")
+    isHidden = false
+  }
+
+  func hide() {
+    isHidden = true
+  }
 }
