@@ -241,8 +241,7 @@ public class GravityModel {
 
     satellite.addColor(forInput: input)
 
-    let correctedPosition = CGPoint(x: satellite.position.x + satellite.radius, y: satellite.position.y + satellite.radius)
-    let velocityNode = NodeFactory.velocity(from: correctedPosition, to: input)
+    let velocityNode = NodeFactory.velocity(from: satellite.position, to: input)
     velocityNodes[id] = velocityNode
     return velocityNode
   }
