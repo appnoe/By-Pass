@@ -53,8 +53,8 @@ public class Satellite: SKShapeNode {
   init(position: CGPoint) {
     super.init()
 
-    // Invisible shape for physics (transparent, no stroke)
-    path = CGPath(ellipseIn: .init(x: 0, y: 0, width: radius * 2, height: radius * 2), transform: nil)
+    // Invisible shape centred on the node, like the physics body (transparent, no stroke)
+    path = CGPath(ellipseIn: .init(x: -radius, y: -radius, width: radius * 2, height: radius * 2), transform: nil)
     lineWidth = 0
     fillColor = .clear
 
@@ -82,7 +82,7 @@ public class Satellite: SKShapeNode {
     }
     let texture = NodeFactory.planetTexture(type: planetType, radius: radius, baseColor: baseColor)
     let sprite = SKSpriteNode(texture: texture, size: CGSize(width: radius * 2, height: radius * 2))
-    sprite.position = CGPoint(x: radius, y: radius)
+    sprite.position = .zero
     sprite.zPosition = 1
     addChild(sprite)
     spriteNode = sprite
@@ -126,7 +126,7 @@ public class Satellite: SKShapeNode {
     }
 
     // Center the emitter on the planet sprite
-    emitterCopy.position = CGPoint(x: radius, y: radius)
+    emitterCopy.position = .zero
 
     // Use the current tint color from the sprite, falling back to a visible default
     let trailColor: UIColor
