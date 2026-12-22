@@ -80,6 +80,18 @@ final class EffectsEngineTests: XCTestCase {
     XCTAssertEqual(merged.physicsBody?.velocity.dx ?? .nan, 0, accuracy: 0.1)
   }
 
+  func test_mediumCollision_chipsBothPlanets() {
+    scene.setEffects([.collisions])
+    let (a, b) = pair(speed: 140)
+    sut.planetsTouched(a, b)
+    sut.update(dt: frame, realTime: frame)
+
+    XCTAssertEqual(model.satelliteNodes, [a, b])
+    XCTAssertEqual(a.mass, 8.5, accuracy: 0.001)
+    XCTAssertEqual(b.mass, 8.5, accuracy: 0.001)
+    XCTAssertEqual(sut.bodies.count, 14)
+  }
+
   func test_fastCollision_shattersBothPlanets() {
     scene.setEffects([.collisions])
     let (a, b) = pair(speed: 300)
@@ -185,6 +197,19 @@ final class EffectsEngineTests: XCTestCase {
     XCTAssertEqual(node.physicsBody?.velocity.dx ?? 0, 80, accuracy: 0.5)
     sut.update(dt: frame, realTime: frame)
     XCTAssertGreaterThan(node.position.x, 0)
+  }
+
+  func test_wormhole_portalCanBeDragged() {
+    scene.setEffects([.wormhole])
+    let target = CGPoint(x: -100, y: 300)
+
+    XCTAssertTrue(sut.touchBegan(1, at: CGPoint(x: -190, y: 120)))
+    XCTAssertTrue(sut.touchMoved(1, to: target))
+    sut.touchEnded(1)
+
+    XCTAssertNotNil(sut.wormholeExit(from: target, velocity: CGVector(dx: 1, dy: 0)))
+    XCTAssertNil(sut.wormholeExit(from: CGPoint(x: -190, y: 120), velocity: CGVector(dx: 1, dy: 0)))
+    XCTAssertFalse(sut.touchMoved(1, to: .zero))
   }
 
   func test_fingerGravity_pullsPlanetsUntilReleased() {
