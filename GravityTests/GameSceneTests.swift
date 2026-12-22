@@ -53,4 +53,62 @@ final class GameSceneTests: XCTestCase {
     let emitter = try! XCTUnwrap(sut.model.satelliteNodes.first?.children.compactMap { $0 as? SKEmitterNode }.first)
     XCTAssertEqual(emitter.particleBirthRate, 60 * 3, accuracy: 0.001)
   }
+
+  // MARK: - Touches
+
+  func test_twoFingerTapWithoutPinch_doesNotBlockPlacingPlanets() {
+    let first = FakeTouch(at: CGPoint(x: 100, y: 0))
+    let second = FakeTouch(at: CGPoint(x: -100, y: 0))
+    sut.touchesBegan([first], with: FakeEvent([first]))
+    sut.touchesBegan([second], with: FakeEvent([first, second]))
+    XCTAssertTrue(sut.model.satelliteNodes.isEmpty)
+
+    first.fakePhase = .ended
+    sut.touchesEnded([first], with: FakeEvent([first, second]))
+    XCTAssertTrue(sut.isPinching, "one finger is still down")
+    second.fakePhase = .ended
+    sut.touchesEnded([second], with: FakeEvent([second]))
+
+    XCTAssertFalse(sut.isPinching)
+    let next = FakeTouch(at: CGPoint(x: 200, y: 0))
+    sut.touchesBegan([next], with: FakeEvent([next]))
+    XCTAssertEqual(sut.model.satelliteNodes.count, 1)
+  }
+
+  func test_cancelledTouch_discardsPlanetInsteadOfLaunchingIt() {
+    let touch = FakeTouch(at: CGPoint(x: 100, y: 0))
+    sut.touchesBegan([touch], with: FakeEvent([touch]))
+    XCTAssertEqual(sut.model.satelliteNodes.count, 1)
+
+    touch.fakePhase = .cancelled
+    sut.touchesCancelled([touch], with: FakeEvent([touch]))
+
+    XCTAssertTrue(sut.model.satelliteNodes.isEmpty)
+    XCTAssertTrue(sut.model.temporaryNodes.isEmpty)
+    XCTAssertFalse(sut.isPinching)
+  }
+}
+
+private final class FakeTouch: UITouch {
+  var fakePhase: UITouch.Phase = .began
+  private let point: CGPoint
+
+  init(at point: CGPoint) {
+    self.point = point
+    super.init()
+  }
+
+  override var phase: UITouch.Phase { fakePhase }
+  override func location(in node: SKNode) -> CGPoint { point }
+}
+
+private final class FakeEvent: UIEvent {
+  private let touches: Set<UITouch>
+
+  init(_ touches: Set<UITouch>) {
+    self.touches = touches
+    super.init()
+  }
+
+  override var allTouches: Set<UITouch>? { touches }
 }
