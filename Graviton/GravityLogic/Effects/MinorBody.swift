@@ -30,7 +30,7 @@ final class MinorBody: SKSpriteNode {
   required init?(coder aDecoder: NSCoder) { fatalError() }
 
   static func fragment(of type: PlanetType, position: CGPoint, velocity: CGVector, lifetime: CGFloat) -> MinorBody {
-    let side = CGFloat.random(in: 4...9)
+    let side = CGFloat.random(in: 6...12)
     let node = MinorBody(kind: .fragment, texture: ChunkTextures.random(for: type),
                          size: CGSize(width: side, height: side),
                          position: position, velocity: velocity, lifetime: lifetime)
@@ -115,6 +115,23 @@ enum ChunkTextures {
       let center = CGPoint(x: 16, y: 16)
       context.cgContext.drawRadialGradient(gradient, startCenter: center, startRadius: 0,
                                            endCenter: center, endRadius: 16, options: [])
+    }
+    return SKTexture(image: image)
+  }()
+
+  /// Light cone from the left edge, fading out to the right.
+  static let beam: SKTexture = {
+    let size = CGSize(width: 190, height: 32)
+    let image = UIGraphicsImageRenderer(size: size).image { context in
+      let path = UIBezierPath()
+      path.move(to: CGPoint(x: 0, y: 16))
+      path.addLine(to: CGPoint(x: 190, y: 0))
+      path.addLine(to: CGPoint(x: 190, y: 32))
+      path.close()
+      path.addClip()
+      let colors = [UIColor.white.cgColor, UIColor.white.withAlphaComponent(0).cgColor]
+      let gradient = CGGradient(colorsSpace: nil, colors: colors as CFArray, locations: [0, 1])!
+      context.cgContext.drawLinearGradient(gradient, start: .zero, end: CGPoint(x: 190, y: 0), options: [])
     }
     return SKTexture(image: image)
   }()

@@ -352,7 +352,7 @@ final class EffectsEngine {
       }
     }
     addWave(at: center, speed: 480, maxRadius: 1_300, kick: 170)
-    flash(at: center, size: 1_500, duration: 1.1)
+    flash(at: center, size: 1_500, duration: 1.1, color: UIColor(red: 1, green: 0.72, blue: 0.4, alpha: 1))
     for _ in 0..<3 { model.explosion(at: center, inNode: scene) }
     feedback.impact(strength: 1)
     syncSunNodes()
@@ -466,13 +466,24 @@ final class EffectsEngine {
   }
 
   private func launchComet() {
-    let distance: CGFloat = 620
     let angle = CGFloat.random(in: 0...(2 * .pi))
+    let distance = distanceToEdge(at: angle) + 25
     let gm = max(abs(model.attractors.map(\.gm).reduce(0, +)), GravityModel.gravityStrength)
     // well below circular speed: a long ellipse that dives towards the sun
     let speed = (gm / distance).squareRoot() * .random(in: 0.56...0.7) * (Bool.random() ? 1 : -1)
     add(.comet(position: CGPoint(x: cos(angle) * distance, y: sin(angle) * distance),
                velocity: CGVector(dx: -sin(angle) * speed, dy: cos(angle) * speed)))
+  }
+
+  /// How far the visible area reaches from the origin in the given direction.
+  /// Starting right behind the edge brings a comet into view within seconds.
+  private func distanceToEdge(at angle: CGFloat) -> CGFloat {
+    guard let view = scene.view, view.bounds.width > 0, view.bounds.height > 0 else { return 600 }
+    let fill = max(view.bounds.width / scene.size.width, view.bounds.height / scene.size.height)
+    let zoom = (scene.camera?.xScale ?? 1) / fill / 2
+    let edge = min(view.bounds.width * zoom / max(abs(cos(angle)), 0.001),
+                   view.bounds.height * zoom / max(abs(sin(angle)), 0.001))
+    return min(max(edge, 300), 600)
   }
 
   private func launchAsteroids() {
@@ -776,11 +787,13 @@ final class EffectsEngine {
     grid.update(masses: masses, waves: waves)
   }
 
-  private func flash(at position: CGPoint, size: CGFloat, duration: TimeInterval) {
+  private func flash(at position: CGPoint, size: CGFloat, duration: TimeInterval, color: UIColor = .white) {
     let flash = SKSpriteNode(texture: ChunkTextures.glow, size: CGSize(width: size, height: size))
     flash.position = position
     flash.zPosition = 30
     flash.blendMode = .add
+    flash.color = color
+    flash.colorBlendFactor = 1
     flash.alpha = UIAccessibility.isReduceMotionEnabled ? 0.25 : 1
     flash.setScale(0.2)
     scene.addChild(flash)

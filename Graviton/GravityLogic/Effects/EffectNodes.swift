@@ -92,14 +92,12 @@ final class NeutronStarNode: SKNode {
 
     let beams = SKNode()
     for direction: CGFloat in [1, -1] {
-      let path = CGMutablePath()
-      path.move(to: .zero)
-      path.addLine(to: CGPoint(x: direction * 190, y: 16))
-      path.addLine(to: CGPoint(x: direction * 190, y: -16))
-      path.closeSubpath()
-      let beam = SKShapeNode(path: path)
-      beam.fillColor = blue.withAlphaComponent(0.22)
-      beam.lineWidth = 0
+      let beam = SKSpriteNode(texture: ChunkTextures.beam)
+      beam.anchorPoint = CGPoint(x: 0, y: 0.5)
+      beam.xScale = direction
+      beam.color = blue
+      beam.colorBlendFactor = 1
+      beam.alpha = 0.55
       beam.blendMode = .add
       beam.zPosition = -1
       beams.addChild(beam)
@@ -196,7 +194,7 @@ final class SpacetimeGridNode: SKShapeNode {
 
   override init() {
     super.init()
-    strokeColor = UIColor(red: 0.4, green: 0.6, blue: 1, alpha: 0.38)
+    strokeColor = UIColor(red: 0.4, green: 0.6, blue: 1, alpha: 0.5)
     lineWidth = 1
     // above the disc that hides stars behind a sun, below everything else
     zPosition = -79

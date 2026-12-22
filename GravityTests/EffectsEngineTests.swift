@@ -213,6 +213,17 @@ final class EffectsEngineTests: XCTestCase {
     XCTAssertFalse(sut.bodies.contains { $0.kind == .asteroid })
   }
 
+  func test_comet_startsJustOutsideTheVisibleArea() throws {
+    scene.setEffects([.comets])
+    sut.update(dt: frame, realTime: frame)
+    let comet = try XCTUnwrap(sut.bodies.first { $0.kind == .comet })
+    let halfWidth = 402 / (874 / scene.size.height) / 2
+
+    let overshoot = max(abs(comet.position.x) - halfWidth, abs(comet.position.y) - scene.size.height / 2)
+    XCTAssertLessThan(overshoot, 30)
+    XCTAssertGreaterThan(hypot(comet.position.x, comet.position.y), 290)
+  }
+
   // MARK: - Time reversal
 
   func test_rewind_putsShatteredPlanetsBackTogether() {
