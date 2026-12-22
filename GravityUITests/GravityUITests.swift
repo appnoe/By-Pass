@@ -95,6 +95,22 @@ final class GravityUITests: XCTestCase {
     XCTAssertFalse(legend.exists)
   }
 
+  func test_infoSheet_imprintIsScrollableInLandscape() throws {
+    let info = app.buttons["Info"]
+    XCTAssertTrue(info.waitForExistence(timeout: 15))
+    XCUIDevice.shared.orientation = .landscapeLeft
+
+    info.tap()
+
+    let imprint = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'HRB 74943'")).firstMatch
+    XCTAssertTrue(imprint.waitForExistence(timeout: 5))
+    let sheet = app.scrollViews.firstMatch
+    sheet.swipeUp()
+    sheet.swipeUp()
+    XCTAssertLessThanOrEqual(imprint.frame.maxY, app.frame.maxY, "end of the imprint is cut off")
+    takeScreenshot(named: "info_landscape")
+  }
+
   func test_clear_removesAllPlanets() throws {
     let clear = app.buttons["Clear"]
     XCTAssertTrue(clear.waitForExistence(timeout: 15))

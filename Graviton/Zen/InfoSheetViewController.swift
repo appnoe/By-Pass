@@ -8,12 +8,15 @@ class InfoSheetViewController: UIViewController {
 
     // The glow overlay sits on top of everything else and is pointer-transparent.
     private let glowOverlay = UIView()
+    // Holds all text, so the imprint stays readable in landscape.
+    private let scrollView = UIScrollView()
 
     override func viewDidLoad() {
         super.viewDidLoad()
         view.backgroundColor = .black
         setupSpriteKitView()
         setupGlowBorder()   // directly above SKView, behind title and badge
+        setupScrollView()
         setupTitleLabel()
         setupVersionLabel()
         setupImprintLabel()
@@ -95,6 +98,20 @@ class InfoSheetViewController: UIViewController {
         skView.presentScene(scene)
     }
 
+    private func setupScrollView() {
+        scrollView.indicatorStyle = .white
+        scrollView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(scrollView)
+
+        NSLayoutConstraint.activate([
+            scrollView.topAnchor.constraint(equalTo: view.topAnchor),
+            scrollView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            scrollView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            scrollView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            scrollView.contentLayoutGuide.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor)
+        ])
+    }
+
     private func setupTitleLabel() {
         let label = UILabel()
         label.text = "By-Pass"
@@ -106,11 +123,11 @@ class InfoSheetViewController: UIViewController {
             label.font = UIFont.systemFont(ofSize: 72, weight: .thin)
         }
         label.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(label)
+        scrollView.addSubview(label)
 
         NSLayoutConstraint.activate([
-            label.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            label.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 48)
+            label.centerXAnchor.constraint(equalTo: scrollView.contentLayoutGuide.centerXAnchor),
+            label.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 48)
         ])
     }
 
@@ -124,11 +141,11 @@ class InfoSheetViewController: UIViewController {
         label.textColor = UIColor(white: 1.0, alpha: 0.45)
         label.font = UIFont.systemFont(ofSize: 13, weight: .regular)
         label.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(label)
+        scrollView.addSubview(label)
 
         NSLayoutConstraint.activate([
-            label.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            label.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 142)
+            label.centerXAnchor.constraint(equalTo: scrollView.contentLayoutGuide.centerXAnchor),
+            label.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 142)
         ])
     }
 
@@ -138,13 +155,14 @@ class InfoSheetViewController: UIViewController {
         label.textAlignment = .center
         label.attributedText = imprintText()
         label.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(label)
+        scrollView.addSubview(label)
 
         NSLayoutConstraint.activate([
-            label.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            label.leadingAnchor.constraint(greaterThanOrEqualTo: view.leadingAnchor, constant: 32),
-            label.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -32),
-            label.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 178)
+            label.centerXAnchor.constraint(equalTo: scrollView.contentLayoutGuide.centerXAnchor),
+            label.leadingAnchor.constraint(greaterThanOrEqualTo: scrollView.contentLayoutGuide.leadingAnchor, constant: 32),
+            label.trailingAnchor.constraint(lessThanOrEqualTo: scrollView.contentLayoutGuide.trailingAnchor, constant: -32),
+            label.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor, constant: 178),
+            label.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor, constant: -32)
         ])
     }
 
