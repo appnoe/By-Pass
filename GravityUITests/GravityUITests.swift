@@ -50,7 +50,7 @@ final class GravityUITests: XCTestCase {
   func test_dock_isReachableInLandscape() throws {
     XCTAssertTrue(app.buttons["Info"].waitForExistence(timeout: 15))
 
-    XCUIDevice.shared.orientation = .landscapeLeft
+    rotateToLandscape()
 
     for label in ["1 sun", "2 suns", "3 suns", "Fast forward", "Capture", "Clear", "Learning mode", "Sound", "Info", "Effects"] {
       XCTAssertTrue(app.buttons[label].isHittable, "\(label) not reachable in landscape")
@@ -98,7 +98,7 @@ final class GravityUITests: XCTestCase {
   func test_infoSheet_imprintIsScrollableInLandscape() throws {
     let info = app.buttons["Info"]
     XCTAssertTrue(info.waitForExistence(timeout: 15))
-    XCUIDevice.shared.orientation = .landscapeLeft
+    rotateToLandscape()
 
     info.tap()
 
@@ -185,6 +185,22 @@ final class GravityUITests: XCTestCase {
 }
 
 extension GravityUITests {
+  /// Rotates and waits for the end of the animation: until then buttons have no
+  /// valid tap point and swallow taps.
+  func rotateToLandscape() {
+    XCUIDevice.shared.orientation = .landscapeLeft
+    let info = app.buttons["Info"]
+    var lastFrame = CGRect.null
+    let settled = XCTNSPredicateExpectation(predicate: NSPredicate { [app] _, _ in
+      MainActor.assumeIsolated {
+        guard let app, app.frame.width > app.frame.height else { return false }
+        defer { lastFrame = info.frame }
+        return info.frame == lastFrame
+      }
+    }, object: nil)
+    XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 10), .completed, "rotation did not finish")
+  }
+
   func takeScreenshot(named name: String) {
     let screenshot = XCUIScreen.main.screenshot()
     let attachment = XCTAttachment(
