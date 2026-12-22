@@ -154,6 +154,7 @@ class GameScene: SKScene {
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+    defer { endPinchIfNoTouchesRemain(in: event) }
     guard !isPinching else { return }
     for touch in touches {
       touchUp(touch)
@@ -161,9 +162,18 @@ class GameScene: SKScene {
   }
 
   override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-    isPinching = false
-    for touch in touches {
-      touchUp(touch)
+    // The system (or the pinch recognizer) took over: discard the planet
+    // instead of launching it from wherever the finger happened to be.
+    cancelAllPendingSatellites()
+    endPinchIfNoTouchesRemain(in: event)
+  }
+
+  /// A two-finger tap sets `isPinching` without the pinch recognizer ever
+  /// firing, so the flag also has to be cleared when the last finger lifts.
+  private func endPinchIfNoTouchesRemain(in event: UIEvent?) {
+    let touches = event?.allTouches ?? []
+    if touches.allSatisfy({ $0.phase == .ended || $0.phase == .cancelled }) {
+      isPinching = false
     }
   }
 
