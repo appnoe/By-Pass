@@ -12,6 +12,20 @@ class GameScene: SKScene {
   var updateSatellitesHandler: ((Int) -> Void)?
   private var trajectoryNodes: [Int: SKShapeNode] = [:]
   private var lastUpdateTime: TimeInterval?
+  private let learningOverlay = LearningOverlay()
+
+  /// Shows velocity arrows, orbital periods and Kepler's areas.
+  var isLearningModeOn = false {
+    didSet {
+      guard isLearningModeOn != oldValue else { return }
+      if isLearningModeOn {
+        addChild(learningOverlay)
+      } else {
+        learningOverlay.reset()
+        learningOverlay.removeFromParent()
+      }
+    }
+  }
 
   override init() {
     super.init(size: CGSize(width: 750, height: 1334))
@@ -50,6 +64,9 @@ class GameScene: SKScene {
     let dt = CGFloat(min(max(frameTime, 0), 1.0/30.0)) * physicsWorld.speed
 
     model.updateSunOrbit(dt: dt)
+    if isLearningModeOn {
+      learningOverlay.update(model: model, dt: dt)
+    }
 
     if model.satelliteNodes.count != numberOfSatellites {
       updateSatellitesHandler?(model.satelliteNodes.count)
@@ -137,6 +154,7 @@ class GameScene: SKScene {
   }
 
   override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) {
+    defer { endPinchIfNoTouchesRemain(in: event) }
     guard !isPinching else { return }
     for touch in touches {
       touchUp(touch)
@@ -144,9 +162,18 @@ class GameScene: SKScene {
   }
 
   override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) {
-    isPinching = false
-    for touch in touches {
-      touchUp(touch)
+    // The system (or the pinch recognizer) took over: discard the planet
+    // instead of launching it from wherever the finger happened to be.
+    cancelAllPendingSatellites()
+    endPinchIfNoTouchesRemain(in: event)
+  }
+
+  /// A two-finger tap sets `isPinching` without the pinch recognizer ever
+  /// firing, so the flag also has to be cleared when the last finger lifts.
+  private func endPinchIfNoTouchesRemain(in event: UIEvent?) {
+    let touches = event?.allTouches ?? []
+    if touches.allSatisfy({ $0.phase == .ended || $0.phase == .cancelled }) {
+      isPinching = false
     }
   }
 

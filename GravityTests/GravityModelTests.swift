@@ -143,6 +143,19 @@ final class GravityModelTests: XCTestCase {
     XCTAssertTrue(sut.random(size: scene.size, direction: .random).isEmpty)
   }
 
+  func test_satellite_isDrawnCentredOnItsPhysicsBody() {
+    let node = sut.satellite(with: CGPoint(x: 100, y: 0), id: 1) as! Satellite
+    scene.addChild(node)
+    sut.addVelocityToSatellite(id: 1, input: CGPoint(x: 100, y: -50))
+
+    let box = try! XCTUnwrap(node.path?.boundingBox)
+    XCTAssertEqual(box.midX, 0, accuracy: 0.001)
+    XCTAssertEqual(box.midY, 0, accuracy: 0.001)
+    for child in node.children {
+      XCTAssertEqual(child.position, .zero, "\(type(of: child)) is offset from the physics body")
+    }
+  }
+
   // MARK: - Helper
 
   private func distance(_ a: CGPoint, _ b: CGPoint) -> CGFloat {

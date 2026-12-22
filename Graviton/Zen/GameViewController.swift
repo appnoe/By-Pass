@@ -29,6 +29,7 @@ class GameViewController: UIViewController {
     // Dock buttons
     contentView.speedButton.addTarget(self, action: #selector(fastForwardToggled), for: .touchUpInside)
     contentView.clearButton.addTarget(self, action: #selector(clear), for: .touchUpInside)
+    contentView.learningButton.addTarget(self, action: #selector(learningModeToggled), for: .touchUpInside)
     contentView.soundButton.addTarget(self, action: #selector(soundToggled), for: .touchUpInside)
     contentView.infoButton.addTarget(self, action: #selector(infoTapped), for: .touchUpInside)
 
@@ -51,6 +52,7 @@ class GameViewController: UIViewController {
     gameScene = scene
     skView.presentScene(scene)
     applySoundSetting()
+    applyLearningMode()
 
     let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
     skView.addGestureRecognizer(pinch)
@@ -114,6 +116,28 @@ extension GameViewController {
     contentView.speedButton.setActive(isFastForward)
   }
 
+  @objc func learningModeToggled(_ sender: UIButton) {
+    let defaults = UserDefaults.standard
+    defaults.set(!defaults.bool(forKey: "learningMode"), forKey: "learningMode")
+    applyLearningMode()
+  }
+
+  private func applyLearningMode() {
+    let enabled = UserDefaults.standard.bool(forKey: "learningMode")
+    gameScene?.isLearningModeOn = enabled
+    contentView.learningButton.setActive(enabled)
+    contentView.learningButton.accessibilityValue = enabled ? String(localized: "On") : String(localized: "Off")
+    updateLearningLegend()
+  }
+
+  private func updateLearningLegend() {
+    guard UserDefaults.standard.bool(forKey: "learningMode") else {
+      contentView.learningLegend.hide()
+      return
+    }
+    contentView.learningLegend.show(sunCount: contentView.sunPickerView.selectedIndex + 1)
+  }
+
   @objc func soundToggled(_ sender: UIButton) {
     let defaults = UserDefaults.standard
     defaults.set(!defaults.bool(forKey: "soundEnabled"), forKey: "soundEnabled")
@@ -146,6 +170,7 @@ extension GameViewController {
     guard let scene = gameScene else { return }
     contentView.sunPickerView.selectedIndex = count - 1
     scene.model.setNumberOfBlackHoles(to: count, in: scene)
+    updateLearningLegend()
   }
 
   @objc func clear(_ sender: UIButton) {
@@ -186,18 +211,27 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
   private func takeScreenshot() {
     guard let scene = gameScene, let image = getScreenshot(scene: scene) else { return }
     flashScreen()
-    PHPhotoLibrary.requestAuthorization(for: .addOnly) { [weak self] status in
+    Task { [weak self] in
+      let status = await PHPhotoLibrary.requestAuthorization(for: .addOnly)
       guard status == .authorized || status == .limited else {
-        DispatchQueue.main.async { self?.showPhotoAccessDeniedAlert() }
+        self?.showPhotoAccessDeniedAlert()
         return
       }
-      PHPhotoLibrary.shared().performChanges {
-        PHAssetChangeRequest.creationRequestForAsset(from: image)
-      } completionHandler: { success, _ in
-        DispatchQueue.main.async {
-          UINotificationFeedbackGenerator().notificationOccurred(success ? .success : .error)
-        }
+      let success = await GameViewController.saveToPhotos(image)
+      UINotificationFeedbackGenerator().notificationOccurred(success ? .success : .error)
+    }
+  }
+
+  /// Photos runs the change block on its own queue. It must not inherit the
+  /// main actor from this class, or Swift 6 traps at runtime.
+  private nonisolated static func saveToPhotos(_ image: UIImage) async -> Bool {
+    do {
+      try await PHPhotoLibrary.shared().performChanges { @Sendable in
+        _ = PHAssetChangeRequest.creationRequestForAsset(from: image)
       }
+      return true
+    } catch {
+      return false
     }
   }
 
@@ -219,8 +253,8 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
   private func startVideoRecording() {
     guard RPScreenRecorder.shared().isAvailable else { return }
     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-    RPScreenRecorder.shared().startRecording { [weak self] error in
-      DispatchQueue.main.async {
+    RPScreenRecorder.shared().startRecording { @Sendable [weak self] error in
+      DispatchQueue.main.async { [weak self] in
         guard error == nil else { return }
         self?.isRecording = true
         self?.updateCaptureButton(recording: true)
@@ -231,8 +265,8 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
 
   private func stopVideoRecording() {
     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-    RPScreenRecorder.shared().stopRecording { [weak self] previewVC, _ in
-      DispatchQueue.main.async {
+    RPScreenRecorder.shared().stopRecording { @Sendable [weak self] previewVC, _ in
+      DispatchQueue.main.async { [weak self] in
         self?.isRecording = false
         self?.updateCaptureButton(recording: false)
         self?.hideRecordingIndicator()
