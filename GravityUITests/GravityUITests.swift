@@ -120,6 +120,68 @@ final class GravityUITests: XCTestCase {
     let emptyCount = app.staticTexts["0"]
     XCTAssertTrue(emptyCount.waitForExistence(timeout: 5))
   }
+
+  func test_effectsSheet_switchesEffectsIndividually() throws {
+    let effects = app.buttons["Effects"]
+    XCTAssertTrue(effects.waitForExistence(timeout: 15))
+    XCTAssertFalse(app.buttons["Hold to rewind"].exists)
+
+    effects.tap()
+    let allOff = app.buttons["All off"]
+    XCTAssertTrue(allOff.waitForExistence(timeout: 5))
+    if allOff.isEnabled { allOff.tap() }
+    takeScreenshot(named: "effects_sheet")
+
+    let list = app.tables.firstMatch
+    let rewindSwitch = app.switches["effect.timeReversal"]
+    for _ in 0..<8 where !(rewindSwitch.exists && rewindSwitch.isHittable) { list.swipeUp() }
+    XCTAssertEqual(rewindSwitch.value as? String, "0")
+    // the control itself sits at the right end of its element
+    rewindSwitch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+    XCTAssertEqual(rewindSwitch.value as? String, "1")
+    XCTAssertTrue(allOff.isEnabled)
+    app.buttons["Done"].tap()
+
+    let rewind = app.buttons["Hold to rewind"]
+    XCTAssertTrue(rewind.waitForExistence(timeout: 5))
+    rewind.press(forDuration: 1)
+    XCTAssertTrue(app.buttons["Clear"].isHittable)
+
+    effects.tap()
+    XCTAssertTrue(allOff.waitForExistence(timeout: 5))
+    allOff.tap()
+    XCTAssertFalse(allOff.isEnabled)
+    app.buttons["Done"].tap()
+    XCTAssertFalse(rewind.exists)
+  }
+
+  /// Runs every effect on its own for a few seconds and keeps a picture of it.
+  func test_everyEffect_runsOnItsOwn() throws {
+    let names = ["collisions", "tides", "comets", "asteroids", "blackHole", "supernova", "gravitationalWaves",
+                 "spacetimeGrid", "wormhole", "antigravity", "fingerGravity", "timeReversal", "impactFeedback"]
+    let baseArguments = app.launchArguments
+    for name in names {
+      app.terminate()
+      app.launchArguments = baseArguments + ["-effect.\(name)", "YES"]
+      app.launch()
+      XCTAssertTrue(app.buttons["Effects"].waitForExistence(timeout: 15))
+      let center = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+      switch name {
+      case "supernova":
+        center.press(forDuration: 2)
+      case "gravitationalWaves":
+        app.buttons["2 suns"].tap()
+        app.buttons["Fast forward"].tap()
+        sleep(6)
+      case "fingerGravity":
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.3)).press(forDuration: 2)
+      default:
+        sleep(4)
+      }
+      takeScreenshot(named: "effect_\(name)")
+      XCTAssertEqual(app.state, .runningForeground, "\(name) crashed")
+    }
+  }
 }
 
 extension GravityUITests {

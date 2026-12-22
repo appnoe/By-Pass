@@ -4,6 +4,41 @@
 
 import SpriteKit
 
+enum SunKind {
+  case star, blackHole, neutronStar
+}
+
+/// Arrangement of the suns. They rotate rigidly around the origin, and move
+/// closer together once `inspiralTime` runs.
+struct SunSystem {
+  let startPositions: [CGPoint]
+  let angularVelocity: CGFloat
+  var angle: CGFloat = 0
+  var inspiralTime: CGFloat = 0
+  /// In units of one normal sun.
+  var masses: [CGFloat]
+  var kinds: [SunKind]
+
+  init(startPositions: [CGPoint], angularVelocity: CGFloat) {
+    self.startPositions = startPositions
+    self.angularVelocity = angularVelocity
+    masses = startPositions.map { _ in 1 }
+    kinds = startPositions.map { _ in .star }
+  }
+
+  static let single = SunSystem(startPositions: [CGPoint(x: 4, y: 4)], angularVelocity: 0)
+
+  var count: Int { startPositions.count }
+  var separation: CGFloat { EffectMath.inspiralSeparation(time: inspiralTime) }
+
+  var positions: [CGPoint] {
+    guard count > 1 else { return startPositions }
+    let scale = separation
+    let transform = CGAffineTransform(rotationAngle: angle).scaledBy(x: scale, y: scale)
+    return startPositions.map { $0.applying(transform) }
+  }
+}
+
 @MainActor
 public class GravityModel {
   public var satelliteNodes: [Satellite] = []
@@ -30,10 +65,14 @@ public class GravityModel {
   // the analytic circular-orbit solution. Integrating them numerically would
   // let the (inherently unstable) triangle drift apart over time.
   private let sunOrbitStrength: CGFloat = 73_000
-  private var sunStartPositions: [CGPoint] = []
-  private var sunPositions: [CGPoint] = []
-  private var sunAngularVelocity: CGFloat = 0
-  private var sunAngle: CGFloat = 0
+  /// Everything that changes about the suns over time; restored as a whole
+  /// when time runs backwards.
+  var suns = SunSystem.single
+  /// The first sun repels instead of attracting.
+  var isAntigravityOn = false
+  /// All suns are shown as black holes.
+  var showsBlackHoles = false
+  private weak var scene: SKScene?
   var soundEnabled = true
 
   /// Fast-forward factor; trail emitters scale their birth rate along with it
@@ -75,6 +114,7 @@ public class GravityModel {
   }
 
   public func setup(scene: SKScene) {
+    self.scene = scene
     emitterForBox.targetNode = scene
 
     backgroundEmitter = NodeFactory.backgroundEmitter(size: scene.size)
@@ -100,29 +140,17 @@ public class GravityModel {
   }
 
   func setNumberOfBlackHoles(to number: Int, in scene: SKScene) {
+    self.scene = scene
     let distance: CGFloat = 224
     switch number {
       case 2:
         // Two-body circular orbit (CW): both suns on the x-axis, equal speed
         // v = √(G / 2d) on radius d/2
         let v2 = sqrt(sunOrbitStrength / (2 * distance))
-        startSunOrbit(at: [
+        suns = SunSystem(startPositions: [
           CGPoint(x: -distance/2, y: 0),
           CGPoint(x:  distance/2, y: 0)
         ], angularVelocity: -v2 / (distance / 2))
-
-        center.position      = sunPositions[0]
-        gravityNode.position = sunPositions[0]
-
-        secondGravityNode.isEnabled = true
-        secondGravityNode.position  = sunPositions[1]
-        if nil == secondCenter.parent { scene.addChild(secondCenter) }
-        secondCenter.isHidden = false
-        secondCenter.position = sunPositions[1]
-
-        thirdGravityNode.isEnabled = false
-        thirdCenter.isHidden = true
-        thirdCenter.removeFromParent()
       case 3:
         // Lagrange equilateral-triangle solution: three suns orbit their common
         // centre of mass. Side length = distance, circumradius R = distance/√3.
@@ -130,39 +158,57 @@ public class GravityModel {
         let v = sqrt(sunOrbitStrength / distance)   // orbital speed (px/s)
 
         // Equilateral triangle centred at (0,0), CW rotation
-        startSunOrbit(at: [
+        suns = SunSystem(startPositions: [
           CGPoint(x: 0,          y:  R),
           CGPoint(x: -distance/2, y: -R/2),
           CGPoint(x:  distance/2, y: -R/2)
         ], angularVelocity: -v / R)
-
-        center.position         = sunPositions[0]
-        gravityNode.position    = sunPositions[0]
-
-        secondGravityNode.isEnabled = true
-        secondGravityNode.position  = sunPositions[1]
-        if nil == secondCenter.parent { scene.addChild(secondCenter) }
-        secondCenter.isHidden  = false
-        secondCenter.position  = sunPositions[1]
-
-        thirdGravityNode.isEnabled = true
-        thirdGravityNode.position  = sunPositions[2]
-        if nil == thirdCenter.parent { scene.addChild(thirdCenter) }
-        thirdCenter.isHidden  = false
-        thirdCenter.position  = sunPositions[2]
       default:
-        startSunOrbit(at: [], angularVelocity: 0)
-        secondGravityNode.isEnabled = false
-        secondCenter.isHidden = true
-        secondCenter.removeFromParent()
-
-        thirdGravityNode.isEnabled = false
-        thirdCenter.isHidden = true
-        thirdCenter.removeFromParent()
-
-        gravityNode.position = .init(x: 4, y: 4)
-        center.position = .init(x: 4, y: 4)
+        suns = .single
     }
+    applySuns()
+  }
+
+  /// All suns become one with their total mass, so distant orbits survive.
+  func mergeSuns() {
+    let kind: SunKind = suns.kinds.contains { $0 != .star } ? .blackHole : .star
+    var merged = SunSystem(startPositions: [.zero], angularVelocity: 0)
+    merged.masses = [suns.masses.reduce(0, +)]
+    merged.kinds = [kind]
+    suns = merged
+    applySuns()
+  }
+
+  var sunNodes: [SKShapeNode] { Array([center, secondCenter, thirdCenter].prefix(suns.count)) }
+
+  func displayedKind(at index: Int) -> SunKind {
+    showsBlackHoles ? .blackHole : suns.kinds[index]
+  }
+
+  /// Brings visual nodes and gravity fields in line with `suns`.
+  func applySuns() {
+    let nodes = [center, secondCenter, thirdCenter]
+    let fields = [gravityNode, secondGravityNode, thirdGravityNode]
+    let positions = suns.positions
+    for index in nodes.indices {
+      let isActive = index < positions.count
+      fields[index].isEnabled = isActive
+      if isActive {
+        nodes[index].isHidden = displayedKind(at: index) != .star
+        nodes[index].position = positions[index]
+        fields[index].position = positions[index]
+        fields[index].strength = Float(signedMass(at: index))
+        if nil == nodes[index].parent { scene?.addChild(nodes[index]) }
+      } else {
+        nodes[index].isHidden = true
+        nodes[index].setScale(1)
+        nodes[index].removeFromParent()
+      }
+    }
+  }
+
+  private func signedMass(at index: Int) -> CGFloat {
+    isAntigravityOn && index == 0 ? -suns.masses[index] : suns.masses[index]
   }
 
   // MARK: - Satellites
@@ -177,6 +223,17 @@ public class GravityModel {
   /// e.g. when a second finger turns the touch into a pinch.
   public func cancelPendingSatellites() {
     clear(nodes: Array(temporaryNodes.values))
+  }
+
+  public func cancelPendingSatellite(id: Int) {
+    guard let satellite = temporaryNodes[id] else { return }
+    clear(nodes: [satellite])
+  }
+
+  /// Brings a planet back that had been removed (time reversal).
+  func restore(_ satellite: Satellite, in scene: SKScene) {
+    satelliteNodes.append(satellite)
+    scene.addChild(satellite)
   }
 
   /// Drops placement state (touch mapping, velocity indicator) of a satellite
@@ -275,31 +332,18 @@ public class GravityModel {
 
   // MARK: - Sun orbit
 
-  private func startSunOrbit(at positions: [CGPoint], angularVelocity: CGFloat) {
-    sunStartPositions = positions
-    sunPositions = positions
-    sunAngularVelocity = angularVelocity
-    sunAngle = 0
-  }
-
   /// Advances the orbiting suns by `dt` seconds of simulation time.
   /// Call once per frame; updates both visual nodes and gravity-field positions.
   public func updateSunOrbit(dt: CGFloat) {
-    let n = sunStartPositions.count
-    guard n >= 2 else { return }
+    guard suns.count >= 2 else { return }
+    let spinUp = suns.inspiralTime > 0 ? EffectMath.inspiralSpinUp(separation: suns.separation) : 1
+    suns.angle = (suns.angle + suns.angularVelocity * spinUp * dt).truncatingRemainder(dividingBy: 2 * .pi)
 
-    sunAngle = (sunAngle + sunAngularVelocity * dt).truncatingRemainder(dividingBy: 2 * .pi)
-    let rotation = CGAffineTransform(rotationAngle: sunAngle)
-    sunPositions = sunStartPositions.map { $0.applying(rotation) }
-
-    // Sync visual and field nodes to the new positions
-    center.position      = sunPositions[0]
-    gravityNode.position = sunPositions[0]
-    secondCenter.position      = sunPositions[1]
-    secondGravityNode.position = sunPositions[1]
-    if n >= 3 {
-      thirdCenter.position      = sunPositions[2]
-      thirdGravityNode.position = sunPositions[2]
+    let nodes = [center, secondCenter, thirdCenter]
+    let fields = [gravityNode, secondGravityNode, thirdGravityNode]
+    for (index, position) in suns.positions.enumerated() {
+      nodes[index].position = position
+      fields[index].position = position
     }
   }
 
@@ -309,11 +353,15 @@ public class GravityModel {
   // In pts/s²: a = 150³ / r_pts² = 3_375_000 / r_pts²
   nonisolated static let gravityStrength: CGFloat = 3_375_000
 
-  func activeSunPositions() -> [CGPoint] {
-    var positions = [gravityNode.position]
-    if secondGravityNode.isEnabled { positions.append(secondGravityNode.position) }
-    if thirdGravityNode.isEnabled  { positions.append(thirdGravityNode.position) }
-    return positions
+  /// Planet on planet: a = 1000·m / r² (10 000 / r² for a planet of normal mass).
+  nonisolated static let planetGravityPerMass: CGFloat = 1_000
+
+  func activeSunPositions() -> [CGPoint] { suns.positions }
+
+  var attractors: [EffectMath.Attractor] {
+    suns.positions.enumerated().map { index, position in
+      EffectMath.Attractor(position: position, gm: GravityModel.gravityStrength * signedMass(at: index))
+    }
   }
 
   func trajectoryPoints(
@@ -322,7 +370,7 @@ public class GravityModel {
     steps: Int = 360,
     dt: CGFloat = 1.0 / 60.0
   ) -> [CGPoint] {
-    let suns = activeSunPositions()
+    let suns = attractors
     var pos = startPosition
     var vel = startVelocity
     var points = [CGPoint]()
@@ -332,13 +380,13 @@ public class GravityModel {
       var ax: CGFloat = 0
       var ay: CGFloat = 0
 
-      for sunPos in suns {
-        let dx = sunPos.x - pos.x
-        let dy = sunPos.y - pos.y
+      for sun in suns {
+        let dx = sun.position.x - pos.x
+        let dy = sun.position.y - pos.y
         let r2 = dx * dx + dy * dy
         guard r2 > 200 else { return points }
         let r = sqrt(r2)
-        let a = GravityModel.gravityStrength / r2
+        let a = sun.gm / r2
         ax += (dx / r) * a
         ay += (dy / r) * a
       }
