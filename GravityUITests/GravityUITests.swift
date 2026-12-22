@@ -52,7 +52,7 @@ final class GravityUITests: XCTestCase {
 
     XCUIDevice.shared.orientation = .landscapeLeft
 
-    for label in ["1 sun", "2 suns", "3 suns", "Fast forward", "Capture", "Clear", "Learning mode", "Sound", "Info"] {
+    for label in ["1 sun", "2 suns", "3 suns", "Fast forward", "Capture", "Clear", "Learning mode", "Sound", "Info", "Effects"] {
       XCTAssertTrue(app.buttons[label].isHittable, "\(label) not reachable in landscape")
     }
     takeScreenshot(named: "dock_landscape")

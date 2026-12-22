@@ -17,6 +17,8 @@ final class EffectsViewController: UITableViewController {
     super.viewDidLoad()
     title = String(localized: "Effects")
     tableView.allowsSelection = false
+    // suns and dock would shine through the glass and make the text hard to read
+    tableView.backgroundColor = UIColor(white: 0.09, alpha: 0.94)
     tableView.register(UITableViewCell.self, forCellReuseIdentifier: "effect")
     navigationItem.leftBarButtonItem = UIBarButtonItem(
       title: String(localized: "All off"), primaryAction: UIAction { [weak self] _ in self?.switchAllOff() })
