@@ -46,6 +46,39 @@
         }
       }
     },
+    "A grid shows how suns and planets dent space.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Gitter zeigt, wie Sonnen und Planeten den Raum eindellen."
+          }
+        }
+      }
+    },
+    "Adds a button. Hold it to run up to 15 seconds backwards.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blendet einen Knopf ein. Halte ihn gedrückt, um bis zu 15 Sekunden zurückzulaufen."
+          }
+        }
+      }
+    },
+    "All off": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alle aus"
+          }
+        }
+      }
+    },
     "Allow By-Pass to add photos in Settings to save screenshots.": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -64,6 +97,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Amtsgericht Düsseldorf\nHRB 74943"
+          }
+        }
+      }
+    },
+    "Antigravity": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antischwerkraft"
           }
         }
       }
@@ -90,6 +134,17 @@
         }
       }
     },
+    "Asteroid showers": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asteroidenschauer"
+          }
+        }
+      }
+    },
     "Based on \"Gravity Zen\" by Dasdom": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -97,6 +152,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Basiert auf „Gravity Zen“ von Dasdom"
+          }
+        }
+      }
+    },
+    "Black hole": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwarzes Loch"
           }
         }
       }
@@ -134,6 +200,39 @@
         }
       }
     },
+    "Colliding planets merge, lose chunks or shatter, depending on their speed.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoßen Planeten zusammen, verschmelzen sie, verlieren Brocken oder zerplatzen, je nach Tempo."
+          }
+        }
+      }
+    },
+    "Comets": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kometen"
+          }
+        }
+      }
+    },
+    "Comets pass by. Their tails point away from the sun and grow near it.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kometen ziehen vorbei. Ihr Schweif zeigt von der Sonne weg und wächst in ihrer Nähe."
+          }
+        }
+      }
+    },
     "Commercial Register:": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -156,6 +255,39 @@
         }
       }
     },
+    "Curved spacetime": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gekrümmte Raumzeit"
+          }
+        }
+      }
+    },
+    "Deep rumble and vibration when something explodes.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tiefes Grollen und Vibration, wenn etwas explodiert."
+          }
+        }
+      }
+    },
+    "Effects": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Effekte"
+          }
+        }
+      }
+    },
     "Erkrather Str. 401\n40231 Düsseldorf, Germany": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -167,6 +299,17 @@
         }
       }
     },
+    "Every now and then a swarm of asteroids crosses the system.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ab und zu durchquert ein Schwarm Asteroiden das System."
+          }
+        }
+      }
+    },
     "Fast forward": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -174,6 +317,61 @@
           "stringUnit": {
             "state": "translated",
             "value": "Vorspulen"
+          }
+        }
+      }
+    },
+    "Finger gravity": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwerkraft per Finger"
+          }
+        }
+      }
+    },
+    "Gravitational waves": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gravitationswellen"
+          }
+        }
+      }
+    },
+    "Hold a finger still and everything is pulled towards it.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte einen Finger still, und alles wird zu ihm hingezogen."
+          }
+        }
+      }
+    },
+    "Hold to rewind": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zum Zurückspulen halten"
+          }
+        }
+      }
+    },
+    "Impact sound and vibration": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klang und Vibration bei Einschlägen"
           }
         }
       }
@@ -244,6 +442,28 @@
         }
       }
     },
+    "One sun repels instead of attracting.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Sonne stößt ab, statt anzuziehen."
+          }
+        }
+      }
+    },
+    "Planets too close to a sun are stretched and torn into a stream of debris.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeten, die einer Sonne zu nahe kommen, werden gedehnt und zu einem Trümmerstrom zerrissen."
+          }
+        }
+      }
+    },
     "Privacy Policy:\nThis app does not collect any data.": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -266,6 +486,17 @@
         }
       }
     },
+    "Shattering planets": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zerbrechende Planeten"
+          }
+        }
+      }
+    },
     "Sound": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -284,6 +515,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Aufnahme beenden"
+          }
+        }
+      }
+    },
+    "Suns become black holes that bend starlight and swallow planets.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonnen werden zu Schwarzen Löchern, die Sternenlicht verbiegen und Planeten verschlingen."
+          }
+        }
+      }
+    },
+    "Supernova": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supernova"
           }
         }
       }
@@ -350,6 +603,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "Finanzamt Düsseldorf-Süd\nSteuer-Nr. 122/5703/5885\nUSt-IdNr: DE308226646"
+          }
+        }
+      }
+    },
+    "Tidal forces": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gezeitenkräfte"
+          }
+        }
+      }
+    },
+    "Time reversal": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeit rückwärts"
+          }
+        }
+      }
+    },
+    "Touch and hold a sun until it explodes. Does not work on black holes.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halte eine Sonne gedrückt, bis sie explodiert. Funktioniert nicht bei Schwarzen Löchern."
+          }
+        }
+      }
+    },
+    "Two linked portals. Drag them to where you want them.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei verbundene Portale. Ziehe sie dorthin, wo du sie haben möchtest."
+          }
+        }
+      }
+    },
+    "Two or three suns spiral inwards, send out waves and merge.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei oder drei Sonnen nähern sich in Spiralen, senden Wellen aus und verschmelzen."
+          }
+        }
+      }
+    },
+    "Wormhole": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wurmloch"
           }
         }
       }

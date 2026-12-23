@@ -12,10 +12,21 @@ public enum Direction {
 
 public class Satellite: SKShapeNode {
 
-  public let radius: CGFloat = 8
+  static let normalRadius: CGFloat = 8
+  static let normalMass: CGFloat = 10
+
+  public private(set) var radius = Satellite.normalRadius
+  private(set) var mass = Satellite.normalMass
+  /// Speed in the last frame before a collision changed it.
+  var velocityBeforeContact = CGVector.zero
+  var portalCooldown: CGFloat = 0
   var colorRatio: CGFloat = 0
-  private var planetType: PlanetType = .rocky
+  private(set) var planetType: PlanetType = .rocky
   private var spriteNode: SKSpriteNode?
+  /// Holds the sprite, so that it can be stretched while it keeps spinning.
+  private let spriteHolder = SKNode()
+
+  var texture: SKTexture? { spriteNode?.texture }
 
   class func random(amount: Int = 5, sceneSize: CGSize, direction: Direction) -> [Satellite] {
     var satellites: [Satellite] = []
@@ -60,6 +71,7 @@ public class Satellite: SKShapeNode {
 
     self.position = position
     zPosition = 20
+    addChild(spriteHolder)
 
     // Pick a random planet type and build the textured sprite
     planetType = PlanetType.random()
@@ -84,7 +96,7 @@ public class Satellite: SKShapeNode {
     let sprite = SKSpriteNode(texture: texture, size: CGSize(width: radius * 2, height: radius * 2))
     sprite.position = .zero
     sprite.zPosition = 1
-    addChild(sprite)
+    spriteHolder.addChild(sprite)
     spriteNode = sprite
 
     // Slow self-rotation for all planet types
@@ -109,14 +121,40 @@ public class Satellite: SKShapeNode {
   }
 
   func addPhysicsBody(with velocity: CGVector) {
+    velocityBeforeContact = velocity
     self.physicsBody = SKPhysicsBody(circleOfRadius: radius)
     physicsBody?.friction = 0
     physicsBody?.linearDamping = 0
     physicsBody?.angularDamping = 0
     physicsBody?.categoryBitMask = PhysicsCategory.satellite
-    physicsBody?.contactTestBitMask = PhysicsCategory.center
+    physicsBody?.contactTestBitMask = PhysicsCategory.center | PhysicsCategory.satellite
     physicsBody?.velocity = velocity
-    physicsBody?.mass = 10
+    physicsBody?.mass = mass
+  }
+
+  /// Changes the mass; the radius follows at constant density.
+  func setMass(_ newMass: CGFloat) {
+    mass = newMass
+    radius = Satellite.normalRadius * pow(newMass / Satellite.normalMass, 1 / 3)
+    path = CGPath(ellipseIn: .init(x: -radius, y: -radius, width: radius * 2, height: radius * 2), transform: nil)
+    spriteNode?.size = CGSize(width: radius * 2, height: radius * 2)
+    if let velocity = physicsBody?.velocity {
+      addPhysicsBody(with: velocity)
+    }
+  }
+
+  /// Stretches the drawn planet (not its physics body) along `angle`.
+  func stretch(_ factor: CGFloat, towards angle: CGFloat) {
+    spriteHolder.xScale = factor
+    spriteHolder.yScale = 1 / factor.squareRoot()
+    spriteHolder.zRotation = factor == 1 ? 0 : angle - zRotation
+  }
+
+  /// Grows from a point to full size, e.g. at the exit of a wormhole.
+  func popOut() {
+    guard let spriteNode else { return }
+    spriteNode.setScale(0.1)
+    spriteNode.run(.scale(to: 1, duration: 0.3))
   }
 
   func addEmitter(emitterBox: SKEmitterNode?) {

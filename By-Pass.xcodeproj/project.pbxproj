@@ -24,6 +24,7 @@
 		F2BD5C5B2773C4DC00136C85 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BD5C5A2773C4DC00136C85 /* AppDelegate.swift */; };
 		F2BD5C612773C4DC00136C85 /* GameScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BD5C602773C4DC00136C85 /* GameScene.swift */; };
 		F2BD5C632773C4DC00136C85 /* GameViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BD5C622773C4DC00136C85 /* GameViewController.swift */; };
+		45FA4179B5035B209ED6D28D /* EffectsViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA76669CF9B9B3CCA048A202 /* EffectsViewController.swift */; };
 		F2BD5C682773C4DE00136C85 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F2BD5C672773C4DE00136C85 /* Assets.xcassets */; };
 		F2BD5C6B2773C4DE00136C85 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = F2BD5C692773C4DE00136C85 /* LaunchScreen.storyboard */; };
 		F2D604162781AB09003958A2 /* GameSceneTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2D604152781AB09003958A2 /* GameSceneTests.swift */; };
@@ -36,7 +37,15 @@
 		2BF9452BD1CE6A2F8767FD11 /* StoreScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C899D2AE2B6F3D2C26F6387 /* StoreScreenshotTests.swift */; };
 		B84862406CDE290330DDC040 /* OrbitMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35B8EFFAA823E0847D816DE7 /* OrbitMath.swift */; };
 		67D3857BB418CBAA760EA69C /* LearningOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413E5D12B549FD6120168BAC /* LearningOverlay.swift */; };
+		FC8E1B45773499AA19B7F52E /* MinorBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC97BFC8C91453814F0DE43 /* MinorBody.swift */; };
+		A6E132C5CD0B235CAF79CDE2 /* ImpactFeedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F966BDDCBAF8BF1E3768822A /* ImpactFeedback.swift */; };
+		62406E43C674622D5718B6B4 /* EffectsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = E63002216E1CB45109C25B9E /* EffectsEngine.swift */; };
+		C1C28F0B9C5D7E29E7898291 /* EffectNodes.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5E89961786DF75CF91FD45BC /* EffectNodes.swift */; };
+		3842D481F0F342EADC02E83D /* EffectMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = AB9B92728AE3CA469D4F4CC0 /* EffectMath.swift */; };
+		48A6C9AB73E7B90E6E85BD0B /* Effect.swift in Sources */ = {isa = PBXBuildFile; fileRef = C46CAC4092AE799A35C05DDE /* Effect.swift */; };
 		EDADF41E42F1E7DB0070B6FA /* OrbitMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D88002E216ACD62966E29559 /* OrbitMathTests.swift */; };
+		E5CAA0A3A99F2DF888276A78 /* EffectsEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F32C142B77E6AA6C4F177A39 /* EffectsEngineTests.swift */; };
+		181E6BA1EB6430990E98CFDB /* EffectMathTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 840AC12BE5F677FFA0FAB989 /* EffectMathTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -79,6 +88,7 @@
 		F2BD5C5A2773C4DC00136C85 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		F2BD5C602773C4DC00136C85 /* GameScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameScene.swift; sourceTree = "<group>"; };
 		F2BD5C622773C4DC00136C85 /* GameViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameViewController.swift; sourceTree = "<group>"; };
+		BA76669CF9B9B3CCA048A202 /* EffectsViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectsViewController.swift; sourceTree = "<group>"; };
 		F2BD5C672773C4DE00136C85 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F2BD5C6A2773C4DE00136C85 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		F2D6040C2781AAC9003958A2 /* GravityTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GravityTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -92,7 +102,15 @@
 		4C899D2AE2B6F3D2C26F6387 /* StoreScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreScreenshotTests.swift; sourceTree = "<group>"; };
 		35B8EFFAA823E0847D816DE7 /* OrbitMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitMath.swift; sourceTree = "<group>"; };
 		413E5D12B549FD6120168BAC /* LearningOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningOverlay.swift; sourceTree = "<group>"; };
+		DEC97BFC8C91453814F0DE43 /* MinorBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinorBody.swift; sourceTree = "<group>"; };
+		F966BDDCBAF8BF1E3768822A /* ImpactFeedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImpactFeedback.swift; sourceTree = "<group>"; };
+		E63002216E1CB45109C25B9E /* EffectsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectsEngine.swift; sourceTree = "<group>"; };
+		5E89961786DF75CF91FD45BC /* EffectNodes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectNodes.swift; sourceTree = "<group>"; };
+		AB9B92728AE3CA469D4F4CC0 /* EffectMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectMath.swift; sourceTree = "<group>"; };
+		C46CAC4092AE799A35C05DDE /* Effect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Effect.swift; sourceTree = "<group>"; };
 		D88002E216ACD62966E29559 /* OrbitMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitMathTests.swift; sourceTree = "<group>"; };
+		F32C142B77E6AA6C4F177A39 /* EffectsEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectsEngineTests.swift; sourceTree = "<group>"; };
+		840AC12BE5F677FFA0FAB989 /* EffectMathTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EffectMathTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -120,6 +138,19 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		B1BBF890B229F36E5E41B7FB /* Effects */ = {
+			isa = PBXGroup;
+			children = (
+				C46CAC4092AE799A35C05DDE /* Effect.swift */,
+				AB9B92728AE3CA469D4F4CC0 /* EffectMath.swift */,
+				5E89961786DF75CF91FD45BC /* EffectNodes.swift */,
+				E63002216E1CB45109C25B9E /* EffectsEngine.swift */,
+				F966BDDCBAF8BF1E3768822A /* ImpactFeedback.swift */,
+				DEC97BFC8C91453814F0DE43 /* MinorBody.swift */,
+			);
+			path = Effects;
+			sourceTree = "<group>";
+		};
 		F23AFF7A2EFE870D0046B0D1 /* Emitter */ = {
 			isa = PBXGroup;
 			children = (
@@ -134,6 +165,7 @@
 			isa = PBXGroup;
 			children = (
 				413E5D12B549FD6120168BAC /* LearningOverlay.swift */,
+				B1BBF890B229F36E5E41B7FB /* Effects */,
 				35B8EFFAA823E0847D816DE7 /* OrbitMath.swift */,
 				F23AFF7A2EFE870D0046B0D1 /* Emitter */,
 				F23AFF7B2EFE870D0046B0D1 /* Assets.xcassets */,
@@ -150,6 +182,7 @@
 			children = (
 				F2BD5C602773C4DC00136C85 /* GameScene.swift */,
 				F2BD5C622773C4DC00136C85 /* GameViewController.swift */,
+				BA76669CF9B9B3CCA048A202 /* EffectsViewController.swift */,
 				F2A21E3B277B0F7C00EA5825 /* GameView.swift */,
 				CFE884162F66B314006183C5 /* SplashViewController.swift */,
 				CFE884182F66B6BB006183C5 /* InfoSheetViewController.swift */,
@@ -213,6 +246,8 @@
 			isa = PBXGroup;
 			children = (
 				D88002E216ACD62966E29559 /* OrbitMathTests.swift */,
+				F32C142B77E6AA6C4F177A39 /* EffectsEngineTests.swift */,
+				840AC12BE5F677FFA0FAB989 /* EffectMathTests.swift */,
 				80BA8E5E19F09669162CD2C3 /* GravityModelTests.swift */,
 				F2D604152781AB09003958A2 /* GameSceneTests.swift */,
 			);
@@ -378,6 +413,12 @@
 			buildActionMask = 2147483647;
 			files = (
 				67D3857BB418CBAA760EA69C /* LearningOverlay.swift in Sources */,
+				FC8E1B45773499AA19B7F52E /* MinorBody.swift in Sources */,
+				A6E132C5CD0B235CAF79CDE2 /* ImpactFeedback.swift in Sources */,
+				62406E43C674622D5718B6B4 /* EffectsEngine.swift in Sources */,
+				C1C28F0B9C5D7E29E7898291 /* EffectNodes.swift in Sources */,
+				3842D481F0F342EADC02E83D /* EffectMath.swift in Sources */,
+				48A6C9AB73E7B90E6E85BD0B /* Effect.swift in Sources */,
 				B84862406CDE290330DDC040 /* OrbitMath.swift in Sources */,
 				F23AFF872EFE870D0046B0D1 /* RectangleEmitter.swift in Sources */,
 				F23AFF882EFE870D0046B0D1 /* GravityModel.swift in Sources */,
@@ -392,6 +433,7 @@
 				F23AFF912EFE870D0046B0D1 /* BoxEmitter.swift in Sources */,
 				F2BD5C612773C4DC00136C85 /* GameScene.swift in Sources */,
 				F2BD5C632773C4DC00136C85 /* GameViewController.swift in Sources */,
+				45FA4179B5035B209ED6D28D /* EffectsViewController.swift in Sources */,
 				F2BD5C5B2773C4DC00136C85 /* AppDelegate.swift in Sources */,
 				F2A21E3C277B0F7C00EA5825 /* GameView.swift in Sources */,
 			);
@@ -402,6 +444,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				EDADF41E42F1E7DB0070B6FA /* OrbitMathTests.swift in Sources */,
+				E5CAA0A3A99F2DF888276A78 /* EffectsEngineTests.swift in Sources */,
+				181E6BA1EB6430990E98CFDB /* EffectMathTests.swift in Sources */,
 				4E0C56CEBEA32F863CAAE49C /* GravityModelTests.swift in Sources */,
 				F2D604162781AB09003958A2 /* GameSceneTests.swift in Sources */,
 			);
@@ -608,7 +652,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = MX2FBKL65A;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -627,7 +671,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "de.appnoe.by-pass.debug";
 				PRODUCT_NAME = "By-Pass";
 				PROVISIONING_PROFILE_SPECIFIER = "";
@@ -646,7 +690,7 @@
 				ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS = YES;
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 32;
+				CURRENT_PROJECT_VERSION = 33;
 				DEVELOPMENT_TEAM = MX2FBKL65A;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -665,7 +709,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.7.0;
+				MARKETING_VERSION = 1.8.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "de.appnoe.by-pass";
 				PRODUCT_NAME = "By-Pass";
 				PROVISIONING_PROFILE_SPECIFIER = "";

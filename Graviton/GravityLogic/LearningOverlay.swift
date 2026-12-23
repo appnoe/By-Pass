@@ -36,6 +36,7 @@ final class LearningOverlay: SKNode {
 
   private var tracks: [ObjectIdentifier: Track] = [:]
   private var sunCount = 0
+  private var gm = GravityModel.gravityStrength
 
   // Kepler's second law, single-sun mode only
   private weak var keplerPlanet: Satellite?
@@ -50,10 +51,12 @@ final class LearningOverlay: SKNode {
   /// Called once per frame with the elapsed simulation time.
   func update(model: GravityModel, dt: CGFloat) {
     let suns = model.activeSunPositions()
-    if suns.count != sunCount {
+    let strength = model.attractors[0].gm
+    if suns.count != sunCount || strength != gm {
       // different gravity field: all measured orbits are void
       reset()
       sunCount = suns.count
+      gm = strength
     }
     // one sun: its position; several equal suns: their centre of mass
     var centre = CGPoint.zero
@@ -83,7 +86,7 @@ final class LearningOverlay: SKNode {
       track.label.position = CGPoint(x: position.x + 14, y: position.y + 14)
       if suns.count == 1 {
         let r = CGVector(dx: position.x - centre.x, dy: position.y - centre.y)
-        let period = OrbitMath.period(relativePosition: r, velocity: velocity, gm: GravityModel.gravityStrength)
+        let period = OrbitMath.period(relativePosition: r, velocity: velocity, gm: gm)
         track.label.setText(period.map(LearningOverlay.periodText) ?? String(localized: "escapes"))
       } else {
         track.label.setText(track.revolution.period.map(LearningOverlay.periodText) ?? String(localized: "T ≈ …"))
@@ -163,7 +166,6 @@ final class LearningOverlay: SKNode {
       for planet in planets.reversed() {
         guard let velocity = planet.physicsBody?.velocity else { continue }
         let r = CGVector(dx: planet.position.x - sun.x, dy: planet.position.y - sun.y)
-        let gm = GravityModel.gravityStrength
         guard hypot(r.dx, r.dy) >= LearningOverlay.minimumKeplerRadius,
               let a = OrbitMath.semiMajorAxis(relativePosition: r, velocity: velocity, gm: gm),
               a >= LearningOverlay.minimumKeplerRadius,
