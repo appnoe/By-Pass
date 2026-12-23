@@ -57,11 +57,12 @@ final class EffectsViewController: UITableViewController {
     content.secondaryText = effect.explanation
     content.secondaryTextProperties.color = .secondaryLabel
     content.image = UIImage(systemName: effect.symbolName)
-    content.imageProperties.tintColor = .systemOrange
+    content.imageProperties.tintColor = HUDStyle.ember
     content.imageProperties.reservedLayoutSize = CGSize(width: 30, height: 30)
     cell.contentConfiguration = content
 
     let toggle = UISwitch()
+    toggle.onTintColor = HUDStyle.ember
     toggle.isOn = Effect.enabled().contains(effect)
     toggle.accessibilityLabel = effect.title
     toggle.accessibilityIdentifier = effect.defaultsKey
