@@ -33,6 +33,12 @@ class GameViewController: UIViewController {
     contentView.soundButton.addTarget(self, action: #selector(soundToggled), for: .touchUpInside)
     contentView.infoButton.addTarget(self, action: #selector(infoTapped), for: .touchUpInside)
 
+    // Effects
+    contentView.effectsButton.addTarget(self, action: #selector(effectsTapped), for: .touchUpInside)
+    contentView.rewindButton.addTarget(self, action: #selector(rewindPressed), for: .touchDown)
+    contentView.rewindButton.addTarget(self, action: #selector(rewindReleased),
+                                       for: [.touchUpInside, .touchUpOutside, .touchCancel])
+
     // Capture (tap = screenshot, long press = video)
     contentView.captureButton.addTarget(self, action: #selector(cameraTapped), for: .touchUpInside)
     let longPress = UILongPressGestureRecognizer(target: self, action: #selector(cameraLongPressed(_:)))
@@ -53,6 +59,11 @@ class GameViewController: UIViewController {
     skView.presentScene(scene)
     applySoundSetting()
     applyLearningMode()
+    scene.effects.sunCountChanged = { [weak self] count in
+      self?.contentView.sunPickerView.selectedIndex = count - 1
+      self?.updateLearningLegend()
+    }
+    applyEffects()
 
     let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
     skView.addGestureRecognizer(pinch)
@@ -138,6 +149,37 @@ extension GameViewController {
     contentView.learningLegend.show(sunCount: contentView.sunPickerView.selectedIndex + 1)
   }
 
+  @objc func effectsTapped(_ sender: UIButton) {
+    let navigation = UINavigationController(rootViewController: EffectsViewController { [weak self] in
+      self?.applyEffects()
+    })
+    navigation.overrideUserInterfaceStyle = .dark
+    if let sheet = navigation.sheetPresentationController {
+      sheet.detents = [.medium(), .large()]
+      sheet.prefersGrabberVisible = true
+      // keep the simulation visible while trying out effects
+      sheet.largestUndimmedDetentIdentifier = .medium
+    }
+    present(navigation, animated: true)
+  }
+
+  private func applyEffects() {
+    let active = Effect.enabled()
+    gameScene?.setEffects(active)
+    contentView.effectsButton.setActive(!active.isEmpty)
+    contentView.rewindButton.isHidden = !active.contains(.timeReversal)
+  }
+
+  @objc func rewindPressed(_ sender: UIButton) {
+    gameScene?.beginRewind()
+    contentView.rewindButton.setActive(true)
+  }
+
+  @objc func rewindReleased(_ sender: UIButton) {
+    gameScene?.endRewind()
+    contentView.rewindButton.setActive(false)
+  }
+
   @objc func soundToggled(_ sender: UIButton) {
     let defaults = UserDefaults.standard
     defaults.set(!defaults.bool(forKey: "soundEnabled"), forKey: "soundEnabled")
@@ -175,6 +217,7 @@ extension GameViewController {
 
   @objc func clear(_ sender: UIButton) {
     guard let scene = gameScene else { return }
+    scene.effects.removeBodies()
     for (index, satellite) in scene.model.satelliteNodes.enumerated() {
       DispatchQueue.main.asyncAfter(deadline: .now() + 0.03 * Double(index)) {
         scene.model.remove(satellite, explosionIn: scene)

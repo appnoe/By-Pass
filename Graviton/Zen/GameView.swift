@@ -238,7 +238,7 @@ final class ControlDock: UIView {
   static let regularWidth: CGFloat = 3 * 36 + 6 + 2 * (3 * 40 + 2 * 2 + 6) + 2 * 8
 
   /// One interactive glass capsule with the given controls laid out in a row.
-  private static func glassGroup(containing views: [UIView]) -> UIVisualEffectView {
+  static func glassGroup(containing views: [UIView]) -> UIVisualEffectView {
     let effect = UIGlassEffect()
     effect.tintColor = UIColor.white.withAlphaComponent(0.06)
     effect.isInteractive = true
@@ -271,6 +271,9 @@ class GameView: UIView {
   let satellitesCountLabel: UILabel
   let controlDock = ControlDock()
   let learningLegend = LearningLegendView()
+  let effectsButton = DockButton(icon: "sparkles", accessibilityLabel: "Effects")
+  /// Only visible while the time reversal effect is switched on.
+  let rewindButton = DockButton(icon: "backward.fill", accessibilityLabel: "Hold to rewind")
 
   var sunPickerView: SunPickerView { controlDock.sunPickerView }
   var speedButton:   DockButton    { controlDock.speedButton }
@@ -301,6 +304,9 @@ class GameView: UIView {
     addSubview(controlDock)
     addSubview(satellitesCountLabel)
     addSubview(learningLegend)
+    rewindButton.isHidden = true
+    let effectsGroup = ControlDock.glassGroup(containing: [rewindButton, effectsButton])
+    addSubview(effectsGroup)
 
     NSLayoutConstraint.activate([
       // ── Bottom-centre: control dock ───────────────────────────
@@ -311,6 +317,10 @@ class GameView: UIView {
       // ── Planet count, just above the dock ─────────────────────
       satellitesCountLabel.bottomAnchor.constraint(equalTo: controlDock.topAnchor, constant: -8),
       satellitesCountLabel.centerXAnchor.constraint(equalTo: controlDock.centerXAnchor),
+
+      // ── Effects, above the right end of the dock ──────────────
+      effectsGroup.bottomAnchor.constraint(equalTo: controlDock.topAnchor, constant: -8),
+      effectsGroup.trailingAnchor.constraint(equalTo: controlDock.trailingAnchor),
 
       // ── Top-centre: learning mode legend ──────────────────────
       learningLegend.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 12),
