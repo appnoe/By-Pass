@@ -42,6 +42,7 @@ final class GravityUITests: XCTestCase {
       XCTAssertTrue(app.buttons[label].isHittable, "\(label) not reachable")
     }
     app.buttons["Fast forward"].tap()
+    takeScreenshot(named: "dock_active")
     app.buttons["Fast forward"].tap()
 
     takeScreenshot(named: "dock_portrait")

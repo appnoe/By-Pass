@@ -438,7 +438,12 @@ class GameView: UIView {
     satellitesCountLabel = UILabel()
     satellitesCountLabel.translatesAutoresizingMaskIntoConstraints = false
     satellitesCountLabel.text = "0"
-    satellitesCountLabel.textColor = UIColor.white.withAlphaComponent(0.6)
+    satellitesCountLabel.textColor = HUDStyle.idle
+    // keeps the number readable while suns and planets pass behind it
+    satellitesCountLabel.layer.shadowColor = UIColor.black.cgColor
+    satellitesCountLabel.layer.shadowOpacity = 1
+    satellitesCountLabel.layer.shadowRadius = 3
+    satellitesCountLabel.layer.shadowOffset = .zero
     satellitesCountLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
 
     rewindGroup = HUDStyle.glassGroup(containing: [rewindButton], inset: 0)
