@@ -48,8 +48,9 @@ final class StoreScreenshotTests: XCTestCase {
     clear()
     // choosing the suns restarts their 35 s inspiral
     app.buttons[label("2 Sonnen", "2 suns")].tap()
-    launchPlanets([(400, 1.57, 0.95), (470, 4.7, 0.9)], centralMass: 2)
-    develop(seconds: 4)
+    launchPlanets([(340, 1.57, 0.95), (400, 4.7, 0.95), (470, 1.45, 0.9)], centralMass: 2)
+    // short enough that no planet has reached the dock yet
+    develop(seconds: 3)
     takeScreenshot(named: "03_gravitational_waves")
   }
 
@@ -59,7 +60,7 @@ final class StoreScreenshotTests: XCTestCase {
     clear()
     // well outside the sun triangle the three suns act like one central mass
     launchPlanets([(430, 1.57, 1.0), (480, 4.71, 0.95), (540, 1.5, 0.9), (600, 4.6, 0.92)], centralMass: 3)
-    develop(seconds: 9)
+    develop(seconds: 6)
     takeScreenshot(named: "04_three_suns")
   }
 
@@ -75,7 +76,8 @@ final class StoreScreenshotTests: XCTestCase {
   func test_06_effectsMenu() {
     launchToDock(effects: ["collisions", "comets", "blackHole"])
     clear()
-    launchPlanets([(300, 1.57, 1.0), (430, 1.45, 1.0)], centralMass: 1)
+    // the sheet covers the lower half, so fill the upper one
+    launchPlanets([(230, 1.57, 1.0), (300, 4.7, 1.0), (430, 1.45, 1.0)], centralMass: 1)
     develop(seconds: 6)
     app.buttons[label("Effekte", "Effects")].tap()
     XCTAssertTrue(app.buttons[label("Alle aus", "All off")].waitForExistence(timeout: 5))
@@ -87,7 +89,8 @@ final class StoreScreenshotTests: XCTestCase {
     app.launchArguments += ["-learningMode", "YES"]
     launchToDock()
     clear()
-    launchPlanets([(200, 1.57, 1.0), (330, 4.7, 0.85)], centralMass: 1)
+    // narrow enough that the period of the outer planet fits next to it on iPhone
+    launchPlanets([(150, 1.57, 1.0), (240, 4.7, 0.95)], centralMass: 1)
     develop(seconds: 8)
     takeScreenshot(named: "07_learning_mode")
   }
