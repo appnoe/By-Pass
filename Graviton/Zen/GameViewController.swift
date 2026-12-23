@@ -13,7 +13,6 @@ class GameViewController: UIViewController {
   private var pinchBaseScale: CGFloat = 1.0
   private var isFastForward = false
   private var isRecording = false
-  private var recordingIndicator: UIView?
 
   var contentView: GameView { view as! GameView }
   private var onboardingOverlay: OnboardingOverlayView?
@@ -154,6 +153,7 @@ extension GameViewController {
       self?.applyEffects()
     })
     navigation.overrideUserInterfaceStyle = .dark
+    navigation.view.tintColor = HUDStyle.ember
     if let sheet = navigation.sheetPresentationController {
       sheet.detents = [.medium(), .large()]
       sheet.prefersGrabberVisible = true
@@ -167,7 +167,7 @@ extension GameViewController {
     let active = Effect.enabled()
     gameScene?.setEffects(active)
     contentView.effectsButton.setActive(!active.isEmpty)
-    contentView.rewindButton.isHidden = !active.contains(.timeReversal)
+    contentView.isRewindVisible = active.contains(.timeReversal)
   }
 
   @objc func rewindPressed(_ sender: UIButton) {
@@ -189,7 +189,7 @@ extension GameViewController {
   private func applySoundSetting() {
     let enabled = UserDefaults.standard.bool(forKey: "soundEnabled")
     gameScene?.setSound(enabled: enabled)
-    contentView.soundButton.setIcon(enabled ? "speaker.wave.2.fill" : "speaker.slash.fill")
+    contentView.soundButton.setIcon(enabled ? "speaker.wave.2" : "speaker.slash")
     contentView.soundButton.accessibilityValue = enabled ? String(localized: "On") : String(localized: "Off")
   }
 
@@ -300,8 +300,7 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
       DispatchQueue.main.async { [weak self] in
         guard error == nil else { return }
         self?.isRecording = true
-        self?.updateCaptureButton(recording: true)
-        self?.showRecordingIndicator()
+        self?.contentView.captureButton.setRecording(true)
       }
     }
   }
@@ -311,25 +310,13 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
     RPScreenRecorder.shared().stopRecording { @Sendable [weak self] previewVC, _ in
       DispatchQueue.main.async { [weak self] in
         self?.isRecording = false
-        self?.updateCaptureButton(recording: false)
-        self?.hideRecordingIndicator()
+        self?.contentView.captureButton.setRecording(false)
         if let previewVC = previewVC {
           previewVC.previewControllerDelegate = self
           self?.present(previewVC, animated: true)
         }
       }
     }
-  }
-
-  private func updateCaptureButton(recording: Bool) {
-    let button = contentView.captureButton
-    var config = button.configuration ?? .plain()
-    config.image = UIImage(systemName: recording ? "stop.fill" : "camera.fill")?.withConfiguration(
-      UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)
-    )
-    config.baseForegroundColor = recording ? .systemRed : DockButton.inactiveColor
-    button.configuration = config
-    button.accessibilityLabel = recording ? String(localized: "Stop recording") : String(localized: "Capture")
   }
 
   private func flashScreen() {
@@ -343,30 +330,6 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
         flash.removeFromSuperview()
       }
     }
-  }
-
-  private func showRecordingIndicator() {
-    // Pulsing badge on the capture button inside the dock
-    let dot = UIView()
-    dot.backgroundColor = .systemRed
-    dot.layer.cornerRadius = 4
-    dot.translatesAutoresizingMaskIntoConstraints = false
-    dot.isUserInteractionEnabled = false
-    view.addSubview(dot)
-    NSLayoutConstraint.activate([
-      dot.topAnchor.constraint(equalTo: contentView.captureButton.topAnchor, constant: 6),
-      dot.trailingAnchor.constraint(equalTo: contentView.captureButton.trailingAnchor, constant: -6),
-      dot.widthAnchor.constraint(equalToConstant: 8),
-      dot.heightAnchor.constraint(equalToConstant: 8),
-    ])
-    UIView.animate(withDuration: 0.7, delay: 0,
-                   options: [.repeat, .autoreverse, .curveEaseInOut]) { dot.alpha = 0.2 }
-    recordingIndicator = dot
-  }
-
-  private func hideRecordingIndicator() {
-    recordingIndicator?.removeFromSuperview()
-    recordingIndicator = nil
   }
 
   func previewControllerDidFinish(_ previewController: RPPreviewViewController) {

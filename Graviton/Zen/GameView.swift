@@ -12,65 +12,212 @@ class GravitySKView: SKView {
   override func focusItems(in rect: CGRect) -> [any UIFocusItem] { [] }
 }
 
+// MARK: - HUDStyle
+
+/// Colours and glass shared by all controls that float above the simulation.
+enum HUDStyle {
+  static let idle = UIColor.white.withAlphaComponent(0.82)
+  /// Same warm light as the suns: everything that is switched on glows in it.
+  static let sun = UIColor(red: 1.0, green: 0.78, blue: 0.36, alpha: 1)
+  static let ember = UIColor(red: 1.0, green: 0.48, blue: 0.10, alpha: 1)
+
+  static let glassTint = UIColor(red: 0.05, green: 0.06, blue: 0.13, alpha: 0.6)
+
+  /// Dark glass capsule with the given controls laid out in a row.
+  static func glassGroup(containing views: [UIView], inset: CGFloat) -> UIVisualEffectView {
+    let effect = UIGlassEffect()
+    effect.tintColor = glassTint
+    effect.isInteractive = true
+    let glass = UIVisualEffectView(effect: effect)
+    // the app runs in light appearance, which would turn the glass milky grey
+    glass.overrideUserInterfaceStyle = .dark
+    glass.translatesAutoresizingMaskIntoConstraints = false
+    glass.cornerConfiguration = .capsule()
+
+    let stack = UIStackView(arrangedSubviews: views)
+    stack.axis = .horizontal
+    stack.alignment = .center
+    stack.spacing = 2
+    stack.translatesAutoresizingMaskIntoConstraints = false
+    glass.contentView.addSubview(stack)
+
+    NSLayoutConstraint.activate([
+      stack.topAnchor.constraint(equalTo: glass.contentView.topAnchor, constant: inset),
+      stack.leadingAnchor.constraint(equalTo: glass.contentView.leadingAnchor, constant: inset),
+      stack.bottomAnchor.constraint(equalTo: glass.contentView.bottomAnchor, constant: -inset),
+      stack.trailingAnchor.constraint(equalTo: glass.contentView.trailingAnchor, constant: -inset),
+    ])
+    return glass
+  }
+
+  /// Springy feedback while a control is held down.
+  static func animatePress(of view: UIView, pressed: Bool) {
+    UIView.animate(withDuration: pressed ? 0.12 : 0.4, delay: 0,
+                   usingSpringWithDamping: pressed ? 1 : 0.5, initialSpringVelocity: 0,
+                   options: [.allowUserInteraction, .beginFromCurrentState]) {
+      view.transform = pressed ? CGAffineTransform(scaleX: 0.86, y: 0.86) : .identity
+    }
+  }
+}
+
 // MARK: - DockButton
 
-/// Icon-only button for the control dock (40×44, 34×44 when compact). Inactive icons are dimmed.
+/// Icon-only button of the HUD. Outlined while idle; when active the icon is
+/// filled and lights up like a small sun.
 final class DockButton: UIButton {
 
+  static let regularWidth: CGFloat = 46
+  static let compactWidth: CGFloat = 38
+
+  private var icon: String
+  private let activeIcon: String
+  private var isActive = false
+  private let glow = CAGradientLayer()
   private var widthConstraint: NSLayoutConstraint!
 
-  init(icon: String, accessibilityLabel label: String.LocalizationValue) {
+  init(icon: String, activeIcon: String? = nil, accessibilityLabel label: String.LocalizationValue) {
+    self.icon = icon
+    self.activeIcon = activeIcon ?? icon
     super.init(frame: .zero)
-    var config = UIButton.Configuration.plain()
-    config.image = UIImage(systemName: icon)?.withConfiguration(
-      UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)
-    )
-    config.baseForegroundColor = DockButton.inactiveColor
-    configuration = config
     accessibilityLabel = String(localized: label)
     translatesAutoresizingMaskIntoConstraints = false
-    widthConstraint = widthAnchor.constraint(equalToConstant: 40)
+
+    glow.type = .radial
+    glow.startPoint = CGPoint(x: 0.5, y: 0.5)
+    glow.endPoint = CGPoint(x: 1, y: 1)
+    glow.colors = [
+      HUDStyle.ember.withAlphaComponent(0.55).cgColor,
+      HUDStyle.ember.withAlphaComponent(0.22).cgColor,
+      HUDStyle.ember.withAlphaComponent(0).cgColor,
+    ]
+    glow.locations = [0, 0.4, 1]
+    glow.opacity = 0
+    layer.insertSublayer(glow, at: 0)
+
+    widthConstraint = widthAnchor.constraint(equalToConstant: DockButton.regularWidth)
     NSLayoutConstraint.activate([
       widthConstraint,
-      heightAnchor.constraint(equalToConstant: 44),
+      heightAnchor.constraint(equalToConstant: 46),
     ])
+    updateIcon()
   }
 
   required init?(coder: NSCoder) { fatalError() }
 
   var isCompact = false {
-    didSet { widthConstraint.constant = isCompact ? 34 : 40 }
+    didSet { widthConstraint.constant = isCompact ? DockButton.compactWidth : DockButton.regularWidth }
   }
 
-  static let inactiveColor = UIColor.white.withAlphaComponent(0.6)
+  override var isHighlighted: Bool {
+    didSet {
+      guard isHighlighted != oldValue else { return }
+      HUDStyle.animatePress(of: self, pressed: isHighlighted)
+    }
+  }
 
   func setIcon(_ icon: String) {
-    var config = configuration ?? .plain()
-    config.image = UIImage(systemName: icon)?.withConfiguration(
-      UIImage.SymbolConfiguration(pointSize: 17, weight: .medium)
-    )
-    configuration = config
+    self.icon = icon
+    updateIcon()
   }
 
   func setActive(_ active: Bool) {
-    var config = configuration ?? .plain()
-    config.baseForegroundColor = active ? .white : DockButton.inactiveColor
+    isActive = active
+    updateIcon()
+    // implicit layer animation
+    glow.opacity = active ? 1 : 0
+  }
+
+  private func updateIcon() {
+    var config = UIButton.Configuration.plain()
+    config.contentInsets = .zero
+    config.image = UIImage(systemName: isActive ? activeIcon : icon)?.withConfiguration(
+      UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
+    )
+    config.baseForegroundColor = isActive ? HUDStyle.sun : HUDStyle.idle
     configuration = config
-    UIView.animate(withDuration: 0.2) {
-      self.backgroundColor = active ? UIColor.white.withAlphaComponent(0.18) : .clear
-    }
   }
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    layer.cornerRadius = bounds.height / 2
+    let side = min(bounds.width, bounds.height)
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    glow.frame = CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
+    glow.cornerRadius = side / 2
+    CATransaction.commit()
+  }
+}
+
+// MARK: - ShutterButton
+
+/// Camera shutter in the middle of the dock. The white core turns into a
+/// pulsing red stop square while a video is being recorded.
+final class ShutterButton: UIButton {
+
+  private static let diameter: CGFloat = 46
+  private let ring = UIView()
+  private let core = UIView()
+
+  init() {
+    super.init(frame: .zero)
+    accessibilityLabel = String(localized: "Capture")
+    translatesAutoresizingMaskIntoConstraints = false
+
+    ring.layer.borderColor = UIColor.white.cgColor
+    ring.layer.borderWidth = 2.5
+    ring.layer.cornerRadius = ShutterButton.diameter / 2
+    for view in [ring, core] {
+      view.isUserInteractionEnabled = false
+      addSubview(view)
+    }
+    NSLayoutConstraint.activate([
+      widthAnchor.constraint(equalToConstant: ShutterButton.diameter),
+      heightAnchor.constraint(equalToConstant: ShutterButton.diameter),
+    ])
+    ring.frame = CGRect(x: 0, y: 0, width: ShutterButton.diameter, height: ShutterButton.diameter)
+    layoutCore(recording: false)
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  override var isHighlighted: Bool {
+    didSet {
+      guard isHighlighted != oldValue else { return }
+      HUDStyle.animatePress(of: core, pressed: isHighlighted)
+    }
+  }
+
+  func setRecording(_ recording: Bool) {
+    accessibilityLabel = recording ? String(localized: "Stop recording") : String(localized: "Capture")
+    core.layer.removeAnimation(forKey: "pulse")
+    UIView.animate(withDuration: 0.3) { self.layoutCore(recording: recording) }
+    guard recording, !UIAccessibility.isReduceMotionEnabled else { return }
+    let pulse = CABasicAnimation(keyPath: "opacity")
+    pulse.fromValue = 1
+    pulse.toValue = 0.45
+    pulse.duration = 0.7
+    pulse.autoreverses = true
+    pulse.repeatCount = .infinity
+    // keep pulsing after the app was in the background
+    pulse.isRemovedOnCompletion = false
+    core.layer.add(pulse, forKey: "pulse")
+  }
+
+  private func layoutCore(recording: Bool) {
+    let side: CGFloat = recording ? 18 : 35
+    // bounds and center stay valid while the press transform is applied
+    core.bounds = CGRect(x: 0, y: 0, width: side, height: side)
+    core.center = CGPoint(x: ShutterButton.diameter / 2, y: ShutterButton.diameter / 2)
+    core.layer.cornerRadius = recording ? 5 : side / 2
+    core.backgroundColor = recording ? .systemRed : .white
   }
 }
 
 // MARK: - SunPickerView
 
-/// Segmented 1 | 2 | 3 selector for the number of gravity centres.
-/// Has no background of its own; it lives inside a glass group of the dock.
+/// Selector for the number of gravity centres. Every segment shows its suns
+/// instead of a digit; the chosen ones shine.
+/// Has no background of its own; it lives inside a glass group.
 final class SunPickerView: UIView {
 
   let button1: UIButton
@@ -78,21 +225,19 @@ final class SunPickerView: UIView {
   let button3: UIButton
 
   var selectedIndex: Int = 0 {
-    didSet { positionSelection(animated: true) }
+    didSet {
+      updateSegments()
+      positionSelection(animated: true)
+    }
   }
 
   private let selectionView = UIView()
   private let stackView: UIStackView
-  private var segmentWidth: NSLayoutConstraint!
-
-  var isCompact = false {
-    didSet { segmentWidth.constant = isCompact ? 30 : 36 }
-  }
 
   override init(frame: CGRect) {
-    button1 = SunPickerView.makeSegment("1", accessibilityLabel: "1 sun")
-    button2 = SunPickerView.makeSegment("2", accessibilityLabel: "2 suns")
-    button3 = SunPickerView.makeSegment("3", accessibilityLabel: "3 suns")
+    button1 = SunPickerView.makeSegment(accessibilityLabel: "1 sun")
+    button2 = SunPickerView.makeSegment(accessibilityLabel: "2 suns")
+    button3 = SunPickerView.makeSegment(accessibilityLabel: "3 suns")
 
     stackView = UIStackView(arrangedSubviews: [button1, button2, button3])
     stackView.axis = .horizontal
@@ -102,20 +247,22 @@ final class SunPickerView: UIView {
     super.init(frame: frame)
     translatesAutoresizingMaskIntoConstraints = false
 
-    selectionView.backgroundColor = UIColor.white.withAlphaComponent(0.18)
+    selectionView.backgroundColor = HUDStyle.ember.withAlphaComponent(0.2)
+    selectionView.layer.borderColor = HUDStyle.sun.withAlphaComponent(0.35).cgColor
+    selectionView.layer.borderWidth = 1
     selectionView.isUserInteractionEnabled = false
     addSubview(selectionView)
     addSubview(stackView)
 
-    segmentWidth = button1.widthAnchor.constraint(equalToConstant: 36)
     NSLayoutConstraint.activate([
       stackView.topAnchor.constraint(equalTo: topAnchor),
       stackView.leadingAnchor.constraint(equalTo: leadingAnchor),
       stackView.bottomAnchor.constraint(equalTo: bottomAnchor),
       stackView.trailingAnchor.constraint(equalTo: trailingAnchor),
-      segmentWidth,
-      button1.heightAnchor.constraint(equalToConstant: 44),
+      button1.widthAnchor.constraint(equalToConstant: 46),
+      button1.heightAnchor.constraint(equalToConstant: 38),
     ])
+    updateSegments()
   }
 
   required init?(coder: NSCoder) { fatalError() }
@@ -125,33 +272,74 @@ final class SunPickerView: UIView {
     positionSelection(animated: false)
   }
 
-  private static func makeSegment(_ title: String, accessibilityLabel label: String.LocalizationValue) -> UIButton {
+  /// The capsule is slimmer than the recommended 44 points, so accept touches slightly outside.
+  override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+    bounds.insetBy(dx: 0, dy: -3).contains(point)
+  }
+
+  private static func makeSegment(accessibilityLabel label: String.LocalizationValue) -> UIButton {
     var config = UIButton.Configuration.plain()
-    config.title = title
     config.contentInsets = .zero
-    config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer { incoming in
-      var out = incoming
-      out.font = UIFont.systemFont(ofSize: 15, weight: .semibold)
-      return out
-    }
     let btn = UIButton(configuration: config)
     btn.accessibilityLabel = String(localized: label)
     btn.translatesAutoresizingMaskIntoConstraints = false
     return btn
   }
 
-  private func positionSelection(animated: Bool) {
-    let buttons = [button1, button2, button3]
-    for (i, btn) in buttons.enumerated() {
-      var config = btn.configuration ?? .plain()
-      config.baseForegroundColor = i == selectedIndex ? .white : DockButton.inactiveColor
-      btn.configuration = config
-      btn.accessibilityTraits = i == selectedIndex ? [.button, .selected] : .button
+  private func updateSegments() {
+    for (i, btn) in [button1, button2, button3].enumerated() {
+      let selected = i == selectedIndex
+      btn.configuration?.image = SunPickerView.sunImage(count: i + 1, shining: selected)
+      btn.accessibilityTraits = selected ? [.button, .selected] : .button
     }
+  }
+
+  /// One to three little suns, glowing or as pale discs.
+  private static func sunImage(count: Int, shining: Bool) -> UIImage {
+    let size = CGSize(width: 44, height: 36)
+    let radius: CGFloat = [7, 5.5, 4.8][count - 1]
+    let offsets: [CGPoint]
+    switch count {
+    case 1: offsets = [.zero]
+    case 2: offsets = [CGPoint(x: -7.5, y: 0), CGPoint(x: 7.5, y: 0)]
+    default: offsets = [CGPoint(x: 0, y: -6), CGPoint(x: -7, y: 5.5), CGPoint(x: 7, y: 5.5)]
+    }
+
+    func fill(_ colors: [UIColor], radius: CGFloat, at center: CGPoint, in context: CGContext) {
+      guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(),
+                                      colors: colors.map(\.cgColor) as CFArray, locations: nil) else { return }
+      context.saveGState()
+      context.addEllipse(in: CGRect(x: center.x - radius, y: center.y - radius, width: 2 * radius, height: 2 * radius))
+      context.clip()
+      context.drawRadialGradient(gradient, startCenter: center, startRadius: 0,
+                                 endCenter: center, endRadius: radius, options: [])
+      context.restoreGState()
+    }
+
+    let image = UIGraphicsImageRenderer(size: size).image { renderer in
+      let context = renderer.cgContext
+      let centers = offsets.map { CGPoint(x: size.width / 2 + $0.x, y: size.height / 2 + $0.y) }
+      if shining {
+        for center in centers {
+          fill([HUDStyle.ember.withAlphaComponent(0.6), HUDStyle.ember.withAlphaComponent(0)],
+               radius: radius * 2, at: center, in: context)
+        }
+      }
+      for center in centers {
+        let colors = shining
+          ? [UIColor(red: 1, green: 0.98, blue: 0.86, alpha: 1), HUDStyle.sun, HUDStyle.ember]
+          : [UIColor(white: 0.85, alpha: 1), UIColor(white: 0.55, alpha: 1)]
+        fill(colors, radius: radius, at: center, in: context)
+      }
+    }
+    return image.withRenderingMode(.alwaysOriginal)
+  }
+
+  private func positionSelection(animated: Bool) {
     guard stackView.frame.width > 0 else { return }
     stackView.layoutIfNeeded()
 
-    let frame = buttons[selectedIndex].frame
+    let frame = [button1, button2, button3][selectedIndex].frame
     let update = {
       self.selectionView.frame = frame
       self.selectionView.layer.cornerRadius = frame.height / 2
@@ -168,99 +356,51 @@ final class SunPickerView: UIView {
 
 // MARK: - ControlDock
 
-/// Floating Liquid-Glass dock that bundles all HUD controls:
-/// [ 1 | 2 | 3 ]  [ speed · capture · clear ]  [ learning · sound · info ]
-///
-/// The groups are separate glass capsules inside one UIGlassContainerEffect,
-/// so they are rendered together with consistent lighting and refraction.
+/// Floating dark glass capsule with the shutter in its centre:
+/// speed · learning · effects · (capture) · sound · clear · info
 final class ControlDock: UIView {
 
-  let sunPickerView = SunPickerView()
-  let speedButton   = DockButton(icon: "forward.fill",   accessibilityLabel: "Fast forward")
-  let captureButton = DockButton(icon: "camera.fill",    accessibilityLabel: "Capture")
-  let clearButton   = DockButton(icon: "trash.fill",     accessibilityLabel: "Clear")
-  let learningButton = DockButton(icon: "graduationcap.fill", accessibilityLabel: "Learning mode")
-  let soundButton   = DockButton(icon: "speaker.wave.2.fill", accessibilityLabel: "Sound")
-  let infoButton    = DockButton(icon: "info.circle",    accessibilityLabel: "Info")
+  let speedButton    = DockButton(icon: "forward", activeIcon: "forward.fill", accessibilityLabel: "Fast forward")
+  let learningButton = DockButton(icon: "graduationcap", activeIcon: "graduationcap.fill",
+                                  accessibilityLabel: "Learning mode")
+  let effectsButton  = DockButton(icon: "sparkles", accessibilityLabel: "Effects")
+  let captureButton  = ShutterButton()
+  let soundButton    = DockButton(icon: "speaker.wave.2", accessibilityLabel: "Sound")
+  let clearButton    = DockButton(icon: "trash", accessibilityLabel: "Clear")
+  let infoButton     = DockButton(icon: "info.circle", accessibilityLabel: "Info")
+
+  private static let inset: CGFloat = 5
 
   override init(frame: CGRect) {
     super.init(frame: frame)
     translatesAutoresizingMaskIntoConstraints = false
 
-    let containerEffect = UIGlassContainerEffect()
-    // Merge distance below the gap between groups: rendered together, shapes stay separate
-    containerEffect.spacing = 4
-    let container = UIVisualEffectView(effect: containerEffect)
-    container.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(container)
-
-    let groups = [
-      ControlDock.glassGroup(containing: [sunPickerView]),
-      ControlDock.glassGroup(containing: [speedButton, captureButton, clearButton]),
-      ControlDock.glassGroup(containing: [learningButton, soundButton, infoButton]),
-    ]
-    row = UIStackView(arrangedSubviews: groups)
-    row.axis = .horizontal
-    row.spacing = 8
-    row.translatesAutoresizingMaskIntoConstraints = false
-    container.contentView.addSubview(row)
-
+    let glass = HUDStyle.glassGroup(containing: [
+      speedButton, learningButton, effectsButton, captureButton, soundButton, clearButton, infoButton,
+    ], inset: ControlDock.inset)
+    addSubview(glass)
     NSLayoutConstraint.activate([
-      container.topAnchor.constraint(equalTo: topAnchor),
-      container.leadingAnchor.constraint(equalTo: leadingAnchor),
-      container.bottomAnchor.constraint(equalTo: bottomAnchor),
-      container.trailingAnchor.constraint(equalTo: trailingAnchor),
-
-      row.topAnchor.constraint(equalTo: container.contentView.topAnchor),
-      row.leadingAnchor.constraint(equalTo: container.contentView.leadingAnchor),
-      row.bottomAnchor.constraint(equalTo: container.contentView.bottomAnchor),
-      row.trailingAnchor.constraint(equalTo: container.contentView.trailingAnchor),
+      glass.topAnchor.constraint(equalTo: topAnchor),
+      glass.leadingAnchor.constraint(equalTo: leadingAnchor),
+      glass.bottomAnchor.constraint(equalTo: bottomAnchor),
+      glass.trailingAnchor.constraint(equalTo: trailingAnchor),
     ])
   }
 
   required init?(coder: NSCoder) { fatalError() }
 
-  private var row: UIStackView!
-
-  /// Narrower buttons so that the dock fits on 375–402 point wide iPhones.
+  /// Narrower buttons for iPhones with enlarged display (320 points wide).
   var isCompact = false {
     didSet {
       guard isCompact != oldValue else { return }
-      sunPickerView.isCompact = isCompact
-      for button in [speedButton, captureButton, clearButton, learningButton, soundButton, infoButton] {
+      for button in [speedButton, learningButton, effectsButton, soundButton, clearButton, infoButton] {
         button.isCompact = isCompact
       }
-      row.spacing = isCompact ? 6 : 8
     }
   }
 
   /// Width of the dock with regular (non-compact) buttons.
-  static let regularWidth: CGFloat = 3 * 36 + 6 + 2 * (3 * 40 + 2 * 2 + 6) + 2 * 8
-
-  /// One interactive glass capsule with the given controls laid out in a row.
-  static func glassGroup(containing views: [UIView]) -> UIVisualEffectView {
-    let effect = UIGlassEffect()
-    effect.tintColor = UIColor.white.withAlphaComponent(0.06)
-    effect.isInteractive = true
-    let glass = UIVisualEffectView(effect: effect)
-    glass.translatesAutoresizingMaskIntoConstraints = false
-    glass.cornerConfiguration = .capsule()
-
-    let stack = UIStackView(arrangedSubviews: views)
-    stack.axis = .horizontal
-    stack.spacing = 2
-    stack.translatesAutoresizingMaskIntoConstraints = false
-    glass.contentView.addSubview(stack)
-
-    let inset: CGFloat = 3
-    NSLayoutConstraint.activate([
-      stack.topAnchor.constraint(equalTo: glass.contentView.topAnchor, constant: inset),
-      stack.leadingAnchor.constraint(equalTo: glass.contentView.leadingAnchor, constant: inset),
-      stack.bottomAnchor.constraint(equalTo: glass.contentView.bottomAnchor, constant: -inset),
-      stack.trailingAnchor.constraint(equalTo: glass.contentView.trailingAnchor, constant: -inset),
-    ])
-    return glass
-  }
+  static let regularWidth: CGFloat = 6 * DockButton.regularWidth + 46 + 6 * 2 + 2 * inset
 }
 
 // MARK: - GameView
@@ -271,17 +411,23 @@ class GameView: UIView {
   let satellitesCountLabel: UILabel
   let controlDock = ControlDock()
   let learningLegend = LearningLegendView()
-  let effectsButton = DockButton(icon: "sparkles", accessibilityLabel: "Effects")
-  /// Only visible while the time reversal effect is switched on.
-  let rewindButton = DockButton(icon: "backward.fill", accessibilityLabel: "Hold to rewind")
+  let sunPickerView = SunPickerView()
+  let rewindButton = DockButton(icon: "backward", activeIcon: "backward.fill", accessibilityLabel: "Hold to rewind")
+  private let rewindGroup: UIVisualEffectView
 
-  var sunPickerView: SunPickerView { controlDock.sunPickerView }
+  /// Only visible while the time reversal effect is switched on.
+  var isRewindVisible: Bool {
+    get { !rewindGroup.isHidden }
+    set { rewindGroup.isHidden = !newValue }
+  }
+
   var speedButton:   DockButton    { controlDock.speedButton }
-  var captureButton: DockButton    { controlDock.captureButton }
+  var captureButton: ShutterButton { controlDock.captureButton }
   var clearButton:   DockButton    { controlDock.clearButton }
   var learningButton: DockButton   { controlDock.learningButton }
   var soundButton:   DockButton    { controlDock.soundButton }
   var infoButton:    DockButton    { controlDock.infoButton }
+  var effectsButton: DockButton    { controlDock.effectsButton }
 
   override init(frame: CGRect) {
 
@@ -292,8 +438,11 @@ class GameView: UIView {
     satellitesCountLabel = UILabel()
     satellitesCountLabel.translatesAutoresizingMaskIntoConstraints = false
     satellitesCountLabel.text = "0"
-    satellitesCountLabel.textColor = UIColor.white.withAlphaComponent(0.4)
-    satellitesCountLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
+    satellitesCountLabel.textColor = UIColor.white.withAlphaComponent(0.6)
+    satellitesCountLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+
+    rewindGroup = HUDStyle.glassGroup(containing: [rewindButton], inset: 0)
+    rewindGroup.isHidden = true
 
     super.init(frame: frame)
 
@@ -304,9 +453,9 @@ class GameView: UIView {
     addSubview(controlDock)
     addSubview(satellitesCountLabel)
     addSubview(learningLegend)
-    rewindButton.isHidden = true
-    let effectsGroup = ControlDock.glassGroup(containing: [rewindButton, effectsButton])
-    addSubview(effectsGroup)
+    let sunGroup = HUDStyle.glassGroup(containing: [sunPickerView], inset: 4)
+    addSubview(sunGroup)
+    addSubview(rewindGroup)
 
     NSLayoutConstraint.activate([
       // ── Bottom-centre: control dock ───────────────────────────
@@ -314,13 +463,15 @@ class GameView: UIView {
       controlDock.centerXAnchor.constraint(equalTo: centerXAnchor),
       controlDock.leadingAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor, constant: 10),
 
-      // ── Planet count, just above the dock ─────────────────────
-      satellitesCountLabel.bottomAnchor.constraint(equalTo: controlDock.topAnchor, constant: -8),
+      // ── Row above the dock: suns · planet count · rewind ──────
+      sunGroup.bottomAnchor.constraint(equalTo: controlDock.topAnchor, constant: -10),
+      sunGroup.leadingAnchor.constraint(equalTo: controlDock.leadingAnchor),
+
+      satellitesCountLabel.centerYAnchor.constraint(equalTo: sunGroup.centerYAnchor),
       satellitesCountLabel.centerXAnchor.constraint(equalTo: controlDock.centerXAnchor),
 
-      // ── Effects, above the right end of the dock ──────────────
-      effectsGroup.bottomAnchor.constraint(equalTo: controlDock.topAnchor, constant: -8),
-      effectsGroup.trailingAnchor.constraint(equalTo: controlDock.trailingAnchor),
+      rewindGroup.centerYAnchor.constraint(equalTo: sunGroup.centerYAnchor),
+      rewindGroup.trailingAnchor.constraint(equalTo: controlDock.trailingAnchor),
 
       // ── Top-centre: learning mode legend ──────────────────────
       learningLegend.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 12),
@@ -346,7 +497,7 @@ final class LearningLegendView: UIVisualEffectView {
 
   init() {
     let effect = UIGlassEffect()
-    effect.tintColor = UIColor.white.withAlphaComponent(0.06)
+    effect.tintColor = HUDStyle.glassTint
     super.init(effect: effect)
     translatesAutoresizingMaskIntoConstraints = false
     cornerConfiguration = .uniformCorners(radius: 18)
