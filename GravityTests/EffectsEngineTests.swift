@@ -92,6 +92,17 @@ final class EffectsEngineTests: XCTestCase {
     XCTAssertEqual(sut.bodies.count, 14)
   }
 
+  func test_planetsFlyingApart_areNotDamagedAgain() {
+    scene.setEffects([.collisions])
+    let (a, b) = pair(speed: -140)
+    sut.planetsTouched(a, b)
+    sut.update(dt: frame, realTime: frame)
+
+    XCTAssertEqual(a.mass, Satellite.normalMass)
+    XCTAssertEqual(b.mass, Satellite.normalMass)
+    XCTAssertTrue(sut.bodies.isEmpty)
+  }
+
   func test_fastCollision_shattersBothPlanets() {
     scene.setEffects([.collisions])
     let (a, b) = pair(speed: 300)

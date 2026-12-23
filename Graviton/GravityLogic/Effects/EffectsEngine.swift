@@ -175,6 +175,11 @@ final class EffectsEngine {
     let pairs = touchedPairs
     touchedPairs.removeAll()
     for (a, b) in pairs where a.parent != nil && b.parent != nil && a !== b {
+      // A planet that lost a chunk gets a new physics body, which can report the
+      // same contact again while both already fly apart.
+      let va = a.velocityBeforeContact, vb = b.velocityBeforeContact
+      let closing = (b.position.x - a.position.x) * (va.dx - vb.dx) + (b.position.y - a.position.y) * (va.dy - vb.dy)
+      if closing <= 0, hypot(va.dx - vb.dx, va.dy - vb.dy) >= EffectMath.mergeSpeed { continue }
       collide(a, b)
     }
   }
