@@ -4,81 +4,137 @@ import XCTest
 ///
 ///     TEST_RUNNER_BYPASS_SCREENSHOTS=1 xcodebuild test -only-testing:GravityUITests/StoreScreenshotTests …
 ///
-/// Runs in German, the store's primary language.
+/// Runs in German, the store's primary language. `TEST_RUNNER_BYPASS_LANGUAGE=en`
+/// takes the English set. The numbers give the order in the store.
 @MainActor
 final class StoreScreenshotTests: XCTestCase {
 
   var app: XCUIApplication!
+  private var isEnglish = false
 
   override func setUp() async throws {
-    try XCTSkipUnless(ProcessInfo.processInfo.environment["BYPASS_SCREENSHOTS"] == "1",
-                      "Store screenshots are only taken on request")
+    let environment = ProcessInfo.processInfo.environment
+    try XCTSkipUnless(environment["BYPASS_SCREENSHOTS"] == "1", "Store screenshots are only taken on request")
     continueAfterFailure = false
+    isEnglish = environment["BYPASS_LANGUAGE"] == "en"
     XCUIDevice.shared.orientation = .portrait
     app = XCUIApplication()
-    app.launchArguments += ["-soundEnabled", "NO", "-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
+    app.launchArguments += ["-soundEnabled", "NO"]
+    app.launchArguments += isEnglish
+      ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+      : ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
   }
 
-  func test_01_onboarding() {
-    app.launchArguments += ["-hasSeenOnboarding", "NO"]
-    app.launch()
-    XCTAssertTrue(app.staticTexts["Tippen, ziehen & loslassen"].waitForExistence(timeout: 15))
-    // let the demo hand reach the middle of its drag
-    sleep(5)
-    takeScreenshot(named: "01_onboarding")
+  func test_01_supernova() {
+    launchToDock(effects: ["supernova"])
+    clear()
+    launchPlanets([(200, 1.57, 1.0), (330, 4.7, 0.95), (440, 1.45, 1.0)], centralMass: 1)
+    develop(seconds: 2)
+    // the sun explodes after 1.4 s, the shock wave is on its way when the finger lifts
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 2)
+    takeScreenshot(named: "01_supernova")
   }
 
-  func test_02_oneSun() {
+  func test_02_blackHole() {
+    launchToDock(effects: ["blackHole"])
+    clear()
+    launchPlanets([(190, 1.57, 1.0), (290, 4.7, 0.95), (430, 1.45, 1.0)], centralMass: 1)
+    develop(seconds: 10)
+    takeScreenshot(named: "02_black_hole")
+  }
+
+  func test_03_gravitationalWaves() {
+    launchToDock(effects: ["gravitationalWaves"])
+    clear()
+    // choosing the suns restarts their 35 s inspiral
+    app.buttons[label("2 Sonnen", "2 suns")].tap()
+    launchPlanets([(340, 1.57, 0.95), (400, 4.7, 0.95), (470, 1.45, 0.9)], centralMass: 2)
+    // short enough that no planet has reached the dock yet
+    develop(seconds: 3)
+    takeScreenshot(named: "03_gravitational_waves")
+  }
+
+  func test_04_threeSuns() {
     launchToDock()
-    for (radius, angle, factor) in [(170.0, 1.57, 1.0), (255.0, 4.7, 0.95), (420.0, 1.45, 1.0)] {
-      launchPlanet(radius: radius, angle: angle, centralMass: 1, speedFactor: factor)
-    }
-    develop(seconds: 14)
-    takeScreenshot(named: "02_one_sun")
-  }
-
-  func test_03_threeSuns() {
-    launchToDock()
-    app.buttons["3 Sonnen"].tap()
+    app.buttons[label("3 Sonnen", "3 suns")].tap()
     clear()
     // well outside the sun triangle the three suns act like one central mass
-    for (radius, angle, factor) in [(430.0, 1.57, 1.0), (480.0, 4.71, 0.95), (540.0, 1.5, 0.9), (600.0, 4.6, 0.92)] {
-      launchPlanet(radius: radius, angle: angle, centralMass: 3, speedFactor: factor)
-    }
-    develop(seconds: 9)
-    takeScreenshot(named: "03_three_suns")
+    launchPlanets([(430, 1.57, 1.0), (480, 4.71, 0.95), (540, 1.5, 0.9), (600, 4.6, 0.92)], centralMass: 3)
+    develop(seconds: 6)
+    takeScreenshot(named: "04_three_suns")
   }
 
-  func test_04_twoSuns() {
-    launchToDock()
-    app.buttons["2 Sonnen"].tap()
+  func test_05_curvedSpacetime() {
+    launchToDock(effects: ["spacetimeGrid"])
+    app.buttons[label("2 Sonnen", "2 suns")].tap()
     clear()
-    for (radius, angle, factor) in [(250.0, 1.57, 0.9), (290.0, 4.7, 0.9), (400.0, 1.4, 0.85), (460.0, 4.6, 0.8)] {
-      launchPlanet(radius: radius, angle: angle, centralMass: 2, speedFactor: factor)
-    }
-    develop(seconds: 14)
-    takeScreenshot(named: "04_two_suns")
+    launchPlanets([(330, 1.57, 0.9), (400, 4.7, 0.9), (480, 1.4, 0.85)], centralMass: 2)
+    develop(seconds: 8)
+    takeScreenshot(named: "05_curved_spacetime")
+  }
+
+  func test_06_effectsMenu() {
+    launchToDock(effects: ["collisions", "comets", "blackHole"])
+    clear()
+    // the sheet covers the lower half, so fill the upper one
+    launchPlanets([(230, 1.57, 1.0), (300, 4.7, 1.0), (430, 1.45, 1.0)], centralMass: 1)
+    develop(seconds: 6)
+    app.buttons[label("Effekte", "Effects")].tap()
+    XCTAssertTrue(app.buttons[label("Alle aus", "All off")].waitForExistence(timeout: 5))
+    sleep(1)
+    takeScreenshot(named: "06_effects_menu")
+  }
+
+  func test_07_learningMode() {
+    app.launchArguments += ["-learningMode", "YES"]
+    launchToDock()
+    clear()
+    // narrow enough that the period of the outer planet fits next to it on iPhone
+    launchPlanets([(150, 1.57, 1.0), (240, 4.7, 0.95)], centralMass: 1)
+    develop(seconds: 8)
+    takeScreenshot(named: "07_learning_mode")
+  }
+
+  func test_08_onboarding() {
+    app.launchArguments += ["-hasSeenOnboarding", "NO"]
+    app.launch()
+    XCTAssertTrue(app.staticTexts[label("Tippen, ziehen & loslassen", "Tap, drag & release")].waitForExistence(timeout: 15))
+    // let the demo hand reach the middle of its drag
+    sleep(5)
+    takeScreenshot(named: "08_onboarding")
   }
 
   // MARK: - Helper
 
-  private func launchToDock() {
+  private func label(_ german: String, _ english: String) -> String {
+    isEnglish ? english : german
+  }
+
+  private func launchToDock(effects: [String] = []) {
     app.launchArguments += ["-hasSeenOnboarding", "YES"]
+    app.launchArguments += effects.flatMap { ["-effect.\($0)", "YES"] }
     app.launch()
-    XCTAssertTrue(app.buttons["Löschen"].waitForExistence(timeout: 15))
+    XCTAssertTrue(app.buttons[label("Löschen", "Clear")].waitForExistence(timeout: 15))
   }
 
   private func clear() {
-    app.buttons["Löschen"].tap()
+    app.buttons[label("Löschen", "Clear")].tap()
     XCTAssertTrue(app.staticTexts["0"].waitForExistence(timeout: 5))
   }
 
   /// Fast forward for a while so that the trails build up, then back to normal speed.
   private func develop(seconds: UInt32) {
-    app.buttons["Vorspulen"].tap()
+    let fastForward = app.buttons[label("Vorspulen", "Fast forward")]
+    fastForward.tap()
     sleep(seconds)
-    app.buttons["Vorspulen"].tap()
+    fastForward.tap()
     sleep(1)
+  }
+
+  private func launchPlanets(_ planets: [(radius: Double, angle: Double, speedFactor: Double)], centralMass: Double) {
+    for planet in planets {
+      launchPlanet(radius: planet.radius, angle: planet.angle, centralMass: centralMass, speedFactor: planet.speedFactor)
+    }
   }
 
   /// Places a planet at `radius` (scene points) from the centre and launches it
