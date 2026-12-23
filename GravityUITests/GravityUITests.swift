@@ -38,10 +38,11 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(threeSuns.isSelected)
     XCTAssertFalse(app.buttons["1 sun"].isSelected)
 
-    for label in ["Fast forward", "Capture", "Clear", "Learning mode", "Sound", "Info"] {
+    for label in ["Fast forward", "Capture", "Clear", "Learning mode", "Sound", "Info", "Effects"] {
       XCTAssertTrue(app.buttons[label].isHittable, "\(label) not reachable")
     }
     app.buttons["Fast forward"].tap()
+    takeScreenshot(named: "dock_active")
     app.buttons["Fast forward"].tap()
 
     takeScreenshot(named: "dock_portrait")

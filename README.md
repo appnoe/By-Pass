@@ -68,7 +68,7 @@ scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
      -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"'
    ```
 
-3. Store screenshots (German, iPhone 6.9" and iPad 13"):
+3. Store screenshots (iPhone 6.9" and iPad 13"; German, or English with `TEST_RUNNER_BYPASS_LANGUAGE=en`):
 
    ```bash
    TEST_RUNNER_BYPASS_SCREENSHOTS=1 xcodebuild -project By-Pass.xcodeproj -scheme By-Pass \
