@@ -157,6 +157,7 @@ final class ShutterButton: UIButton {
   private static let diameter: CGFloat = 46
   private let ring = UIView()
   private let core = UIView()
+  private var isRecording = false
 
   init() {
     super.init(frame: .zero)
@@ -176,6 +177,9 @@ final class ShutterButton: UIButton {
     ])
     ring.frame = CGRect(x: 0, y: 0, width: ShutterButton.diameter, height: ShutterButton.diameter)
     layoutCore(recording: false)
+    // UIKit drops running animations when the app goes to the background
+    NotificationCenter.default.addObserver(self, selector: #selector(updatePulse),
+                                           name: UIApplication.willEnterForegroundNotification, object: nil)
   }
 
   required init?(coder: NSCoder) { fatalError() }
@@ -189,18 +193,21 @@ final class ShutterButton: UIButton {
 
   func setRecording(_ recording: Bool) {
     accessibilityLabel = recording ? String(localized: "Stop recording") : String(localized: "Capture")
-    core.layer.removeAnimation(forKey: "pulse")
+    isRecording = recording
     UIView.animate(withDuration: 0.3) { self.layoutCore(recording: recording) }
-    guard recording, !UIAccessibility.isReduceMotionEnabled else { return }
-    let pulse = CABasicAnimation(keyPath: "opacity")
-    pulse.fromValue = 1
-    pulse.toValue = 0.45
-    pulse.duration = 0.7
-    pulse.autoreverses = true
-    pulse.repeatCount = .infinity
-    // keep pulsing after the app was in the background
-    pulse.isRemovedOnCompletion = false
-    core.layer.add(pulse, forKey: "pulse")
+    updatePulse()
+  }
+
+  /// A view animation on purpose: the glass around the dock does not show
+  /// explicit layer animations.
+  @objc private func updatePulse() {
+    core.layer.removeAnimation(forKey: "opacity")
+    core.alpha = 1
+    guard isRecording, !UIAccessibility.isReduceMotionEnabled else { return }
+    // not from the current state: back from the background that would still be 0.45
+    UIView.animate(withDuration: 0.7, delay: 0, options: [.repeat, .autoreverse, .allowUserInteraction]) {
+      self.core.alpha = 0.45
+    }
   }
 
   private func layoutCore(recording: Bool) {
