@@ -76,7 +76,15 @@ scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
      -only-testing:GravityUITests/StoreScreenshotTests -resultBundlePath build/shots.xcresult test
    ```
 
-4. Create the version, attach the build, release notes and screenshots in App Store Connect (or via the API), then submit for review.
+4. App previews (three videos per device and language; needs ffmpeg and Pillow). Which part of a scene is used is set in `scripts/store-videos.json`:
+
+   ```bash
+   scripts/record-store-videos.sh iphone de && scripts/record-store-videos.sh ipad de
+   scripts/record-store-videos.sh iphone en effectsMenu learningMode && scripts/record-store-videos.sh ipad en effectsMenu learningMode
+   scripts/cut-store-videos.py build/videos build/previews
+   ```
+
+5. Create the version, attach the build, release notes and screenshots in App Store Connect (or via the API), then submit for review.
 
 ## Credits
 

@@ -155,6 +155,82 @@ final class EffectsEngineTests: XCTestCase {
     XCTAssertNil(model.secondCenter.parent)
   }
 
+  func test_gravitationalWaves_bendThePictureWithoutTheGrid() {
+    XCTAssertFalse(scene.shouldEnableEffects)
+    scene.setEffects([.gravitationalWaves])
+    model.setNumberOfBlackHoles(to: 2, in: scene)
+
+    run(seconds: 1)
+    XCTAssertTrue(scene.shouldEnableEffects)
+    XCTAssertNotNil(scene.shader)
+
+    scene.setEffects([])
+    run(seconds: 5)
+    XCTAssertTrue(sut.waves.isEmpty)
+    XCTAssertFalse(scene.shouldEnableEffects)
+  }
+
+  func test_gravitationalWaves_keepTheirDistance() {
+    scene.setEffects([.gravitationalWaves])
+    model.setNumberOfBlackHoles(to: 2, in: scene)
+    for _ in 0..<360 {
+      run(seconds: 0.1)
+      for speed in Set(sut.waves.map(\.speed)) {
+        let radii = sut.waves.filter { $0.speed == speed }.map(\.radius).sorted()
+        for (inner, outer) in zip(radii, radii.dropFirst()) {
+          XCTAssertGreaterThan(outer - inner, EffectMath.waveSpacing * 0.9)
+        }
+      }
+    }
+  }
+
+  func test_pinch_resizesTheSceneSoThatTheWarpCoversTheScreen() {
+    scene.applyPinchScale(2)
+    XCTAssertEqual(scene.zoom, 2)
+    XCTAssertEqual(scene.size.height, 2 * GameScene.baseSize.height)
+    XCTAssertNil(scene.camera)
+
+    scene.applyPinchScale(10)
+    XCTAssertEqual(scene.zoom, 4)
+  }
+
+  func test_gravitationalWaves_fadeBeforeTheSceneOutgrowsTheTexture() {
+    XCTAssertEqual(SpacetimeWarp.strength(sceneHeight: GameScene.baseSize.height), 1)
+    XCTAssertEqual(SpacetimeWarp.strength(sceneHeight: 4_096), 0)
+
+    scene.setEffects([.gravitationalWaves])
+    model.setNumberOfBlackHoles(to: 2, in: scene)
+    run(seconds: 1)
+    scene.applyPinchScale(4)
+    run(seconds: 0.1)
+    XCTAssertFalse(scene.shouldEnableEffects)
+
+    scene.applyPinchScale(1)
+    run(seconds: 0.1)
+    XCTAssertTrue(scene.shouldEnableEffects)
+  }
+
+  func test_gravitationalWaves_neverExceedTheShader() {
+    scene.setEffects([.gravitationalWaves])
+    model.setNumberOfBlackHoles(to: 2, in: scene)
+    var most = 0
+    for _ in 0..<400 {
+      run(seconds: 0.1)
+      most = max(most, sut.waves.count)
+    }
+    XCTAssertGreaterThan(most, 5)
+    XCTAssertLessThanOrEqual(most, SpacetimeWarp.maxWaves)
+  }
+
+  func test_supernova_shockWaveDoesNotBendThePicture() {
+    scene.setEffects([.supernova])
+    sut.explodeSun(at: 0)
+    run(seconds: 0.5)
+
+    XCTAssertFalse(sut.waves.isEmpty)
+    XCTAssertFalse(scene.shouldEnableEffects)
+  }
+
   func test_supernova_needsLongPressAndLeavesRemnant() {
     scene.setEffects([.supernova])
     let sun = model.activeSunPositions()[0]

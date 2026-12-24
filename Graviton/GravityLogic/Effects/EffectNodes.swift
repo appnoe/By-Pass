@@ -184,6 +184,105 @@ final class PulseNode: SKNode {
   required init?(coder aDecoder: NSCoder) { fatalError() }
 }
 
+// MARK: - Gravitational waves
+
+/// Bends the finished picture, so that gravitational waves move everything in
+/// space: stars, orbits, planets and the grid.
+///
+/// A wave stretches space along one axis and squeezes it along the other. At
+/// the angle φ that displaces a point by (cos(2a − φ), sin(2a − φ)), where a is
+/// the axis of the wave. All gravitational waves start at the centre of the scene.
+@MainActor
+final class SpacetimeWarp {
+  /// Four waves per vector.
+  static let maxWaves = 16
+  private static let groups = maxWaves / 4
+  /// SpriteKit draws at most 4096 scene points into the texture and leaves the
+  /// rest of the screen black. Zoomed out that far, the waves fade before.
+  private static let fadeHeights: ClosedRange<CGFloat> = 3_000...3_900
+
+  private let size = SKUniform(name: "u_size", vectorFloat2: .zero)
+  private let pixels = SKUniform(name: "u_pixels", vectorFloat2: .zero)
+  private let radii = (0..<groups).map { SKUniform(name: "u_radius\($0)", vectorFloat4: .zero) }
+  private let cosines = (0..<groups).map { SKUniform(name: "u_cos\($0)", vectorFloat4: .zero) }
+  private let sines = (0..<groups).map { SKUniform(name: "u_sin\($0)", vectorFloat4: .zero) }
+  private lazy var shader = SKShader(source: SpacetimeWarp.source,
+                                     uniforms: [size, pixels] + radii + cosines + sines)
+
+  func update(scene: SKScene, waves: [EffectsEngine.Wave]) {
+    let visible = waves.filter { $0.isGravitational && $0.radius > -2 * EffectMath.waveWidth }
+      .suffix(SpacetimeWarp.maxWaves)
+    let fade = SpacetimeWarp.strength(sceneHeight: scene.size.height)
+    guard let view = scene.view, fade > 0, !visible.isEmpty else {
+      // drawing the scene into a texture first costs time, so only do it for waves
+      if scene.shouldEnableEffects { scene.shouldEnableEffects = false }
+      return
+    }
+
+    let strength = fade * EffectMath.waveAmplitude * (UIAccessibility.isReduceMotionEnabled ? 0.3 : 1)
+    var values = Array(repeating: (radius: SIMD4<Float>.zero, cos: SIMD4<Float>.zero, sin: SIMD4<Float>.zero),
+                       count: SpacetimeWarp.groups)
+    for (index, wave) in visible.enumerated() {
+      let amplitude = strength * wave.fade.squareRoot()
+      values[index / 4].radius[index % 4] = Float(wave.radius)
+      values[index / 4].cos[index % 4] = Float(amplitude * cos(2 * wave.axis))
+      values[index / 4].sin[index % 4] = Float(amplitude * sin(2 * wave.axis))
+    }
+    for (group, value) in values.enumerated() {
+      radii[group].vectorFloat4Value = value.radius
+      cosines[group].vectorFloat4Value = value.cos
+      sines[group].vectorFloat4Value = value.sin
+    }
+    size.vectorFloat2Value = SIMD2(Float(scene.size.width), Float(scene.size.height))
+    let scale = view.contentScaleFactor * max(view.bounds.width / scene.size.width, view.bounds.height / scene.size.height)
+    pixels.vectorFloat2Value = SIMD2(Float(scene.size.width * scale), Float(scene.size.height * scale))
+
+    if scene.shader !== shader { scene.shader = shader }
+    if !scene.shouldEnableEffects { scene.shouldEnableEffects = true }
+  }
+
+  /// 1 at normal zoom, 0 where the scene no longer fits into the texture.
+  static func strength(sceneHeight: CGFloat) -> CGFloat {
+    let range = fadeHeights
+    return min(max((range.upperBound - sceneHeight) / (range.upperBound - range.lowerBound), 0), 1)
+  }
+
+  private static let source: String = {
+    let sum = (0..<groups).map { group in
+      """
+          d = (vec4(r) - u_radius\(group)) / \(Double(EffectMath.waveWidth));
+          d = d * d;
+          profile = (vec4(1.0) - 2.0 * d) * exp(-d);
+          wave += vec2(dot(profile, u_cos\(group)), dot(profile, u_sin\(group)));
+      """
+    }.joined(separator: "\n")
+    return """
+    void main() {
+      // the texture holds the whole scene, also the part that .aspectFill cuts off
+      // SpriteKit keeps the largest texture it needed so far. After zooming in the
+      // scene fills only a part of it, which the step from pixel to pixel reveals.
+      vec2 used = fwidth(v_tex_coord) * u_pixels;
+      vec2 p = (v_tex_coord / used - 0.5) * u_size;
+      float r = max(length(p), 0.001);
+      vec2 dir = p / r;
+      vec2 wave = vec2(0.0);
+      vec4 d;
+      vec4 profile;
+    \(sum)
+      // the suns themselves keep their shape
+      wave *= smoothstep(110.0, 280.0, r);
+      vec2 offset = vec2(wave.x * dir.x + wave.y * dir.y, wave.y * dir.x - wave.x * dir.y);
+      // calm at the edges of the scene, where there is nothing to look up
+      vec2 margin = u_size * 0.5 - abs(p);
+      offset *= smoothstep(0.0, 120.0, min(margin.x, margin.y));
+      vec2 source = (p - offset) / u_size + 0.5;
+      source = clamp(source, 0.0, 1.0);
+      gl_FragColor = vec4(texture2D(u_texture, source * used).rgb, 1.0);
+    }
+    """
+  }()
+}
+
 // MARK: - Spacetime grid
 
 final class SpacetimeGridNode: SKShapeNode {
@@ -209,7 +308,8 @@ final class SpacetimeGridNode: SKShapeNode {
 
     func displaced(_ point: CGPoint) -> CGPoint {
       var offset = EffectMath.gridOffset(at: point, masses: masses)
-      for wave in waves where wave.radius > 0 {
+      // gravitational waves already bend the whole picture, see `SpacetimeWarp`
+      for wave in waves where wave.radius > 0 && !wave.isGravitational {
         let dx = point.x - wave.center.x
         let dy = point.y - wave.center.y
         let r = max(hypot(dx, dy), 1)
