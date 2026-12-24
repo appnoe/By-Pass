@@ -147,8 +147,9 @@ final class StoreVideoTests: XCTestCase {
     app.buttons[label("2 Sonnen", "2 suns")].tap()
     orbit(radius: 360, angle: .pi / 2, centralMass: 2, speedFactor: 0.95)
     orbit(radius: 400, angle: -.pi / 2, centralMass: 2, speedFactor: 0.95)
-    // the merger itself has to happen at normal speed
-    wait(42)
+    // the merger itself has to happen at normal speed; with two suns the simulator
+    // draws only 20 fps and the inspiral takes about 52 s instead of 35
+    wait(60)
   }
 
   func test_spacetimeGrid() {
