@@ -25,12 +25,16 @@ device=$(xcrun simctl list devices available | sed -n "s/^ *$name (\([0-9A-F-]*\
 [ -n "$device" ] || device=$(xcrun simctl create "$name" "$model")
 xcrun simctl bootstatus "$device" -b >/dev/null
 
+# SYMROOT and OBJROOT: a custom build location in the Xcode settings would
+# otherwise win over -derivedDataPath and mix the products with other checkouts
+data=$PWD/build/videos-dd/$kind
 run() {
   TEST_RUNNER_BYPASS_VIDEOS=1 TEST_RUNNER_BYPASS_LANGUAGE=$language xcodebuild \
-    -project By-Pass.xcodeproj -scheme By-Pass -destination "id=$device" -derivedDataPath build/videos-dd "$@"
+    -project By-Pass.xcodeproj -scheme By-Pass -destination "id=$device" -derivedDataPath "$data" \
+    SYMROOT="$data/Build/Products" OBJROOT="$data/Build/Intermediates.noindex" "$@"
 }
 mkdir -p "build/videos/$kind-$language"
-run build-for-testing >build/videos/build.log 2>&1 || { grep -E "error:|FAILED" build/videos/build.log; exit 1; }
+run build-for-testing >"build/videos/build-$kind.log" 2>&1 || { grep -E "error:|FAILED" "build/videos/build-$kind.log"; exit 1; }
 
 failed=()
 for scene in "${scenes[@]}"; do
