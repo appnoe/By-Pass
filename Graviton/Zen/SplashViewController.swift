@@ -119,7 +119,7 @@ class SplashViewController: UIViewController {
         }) { _ in
             // Swap root window while everything is white
             let gameVC = GameViewController()
-            let window = UIWindow(windowScene: windowScene)
+            let window = SceneDelegate.makeWindow(for: windowScene)
             window.rootViewController = gameVC
             window.makeKeyAndVisible()
 
