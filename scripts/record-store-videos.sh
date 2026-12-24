@@ -1,0 +1,48 @@
+#!/bin/bash
+# Records the raw scenes for the App Store previews in a simulator of its own,
+# one .mp4 per test in GravityUITests/StoreVideoTests.swift.
+#
+# usage: scripts/record-store-videos.sh iphone|ipad de|en [scene ...]
+#        scripts/record-store-videos.sh iphone de supernova comets
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+kind=$1 language=$2
+shift 2
+case $kind in
+  iphone) model="iPhone 17 Pro Max" ;;
+  ipad)   model="iPad Pro 13-inch (M5)" ;;
+  *) echo "unknown device: $kind" >&2; exit 1 ;;
+esac
+model=${BYPASS_DEVICE:-$model}
+scenes=("$@")
+if [ ${#scenes[@]} -eq 0 ]; then
+  scenes=($(sed -n 's/.*func test_\([A-Za-z]*\)().*/\1/p' GravityUITests/StoreVideoTests.swift))
+fi
+
+name="By-Pass Video $kind"
+device=$(xcrun simctl list devices available | sed -n "s/^ *$name (\([0-9A-F-]*\)).*/\1/p" | head -1)
+[ -n "$device" ] || device=$(xcrun simctl create "$name" "$model")
+xcrun simctl bootstatus "$device" -b >/dev/null
+
+run() {
+  TEST_RUNNER_BYPASS_VIDEOS=1 TEST_RUNNER_BYPASS_LANGUAGE=$language xcodebuild \
+    -project By-Pass.xcodeproj -scheme By-Pass -destination "id=$device" -derivedDataPath build/videos-dd "$@"
+}
+mkdir -p "build/videos/$kind-$language"
+run build-for-testing >build/videos/build.log 2>&1 || { grep -E "error:|FAILED" build/videos/build.log; exit 1; }
+
+failed=()
+for scene in "${scenes[@]}"; do
+  base="build/videos/$kind-$language/$scene"
+  xcrun simctl io "$device" recordVideo --codec h264 --force "$base.mp4" 2>/dev/null &
+  recorder=$!
+  if run test-without-building -parallel-testing-enabled NO \
+      -only-testing:"GravityUITests/StoreVideoTests/test_$scene" >"$base.log" 2>&1
+  then echo "ok      $scene"
+  else echo "FAILED  $scene (see $base.log)"; failed+=("$scene")
+  fi
+  kill -INT $recorder
+  wait $recorder || true
+done
+[ ${#failed[@]} -eq 0 ]

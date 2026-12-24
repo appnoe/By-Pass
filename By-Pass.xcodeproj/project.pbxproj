@@ -35,6 +35,7 @@
 		8E211C640E28CFC11A13D49B /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8C0379EAF97BA1D64A1C597D /* InfoPlist.xcstrings */; };
 		4E0C56CEBEA32F863CAAE49C /* GravityModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80BA8E5E19F09669162CD2C3 /* GravityModelTests.swift */; };
 		2BF9452BD1CE6A2F8767FD11 /* StoreScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C899D2AE2B6F3D2C26F6387 /* StoreScreenshotTests.swift */; };
+		2BF9452BD1CE6A2F8767FD12 /* StoreVideoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C899D2AE2B6F3D2C26F6388 /* StoreVideoTests.swift */; };
 		B84862406CDE290330DDC040 /* OrbitMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 35B8EFFAA823E0847D816DE7 /* OrbitMath.swift */; };
 		67D3857BB418CBAA760EA69C /* LearningOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413E5D12B549FD6120168BAC /* LearningOverlay.swift */; };
 		FC8E1B45773499AA19B7F52E /* MinorBody.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC97BFC8C91453814F0DE43 /* MinorBody.swift */; };
@@ -100,6 +101,7 @@
 		8C0379EAF97BA1D64A1C597D /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		80BA8E5E19F09669162CD2C3 /* GravityModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GravityModelTests.swift; sourceTree = "<group>"; };
 		4C899D2AE2B6F3D2C26F6387 /* StoreScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreScreenshotTests.swift; sourceTree = "<group>"; };
+		4C899D2AE2B6F3D2C26F6388 /* StoreVideoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreVideoTests.swift; sourceTree = "<group>"; };
 		35B8EFFAA823E0847D816DE7 /* OrbitMath.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitMath.swift; sourceTree = "<group>"; };
 		413E5D12B549FD6120168BAC /* LearningOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearningOverlay.swift; sourceTree = "<group>"; };
 		DEC97BFC8C91453814F0DE43 /* MinorBody.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MinorBody.swift; sourceTree = "<group>"; };
@@ -195,6 +197,7 @@
 			isa = PBXGroup;
 			children = (
 				4C899D2AE2B6F3D2C26F6387 /* StoreScreenshotTests.swift */,
+				4C899D2AE2B6F3D2C26F6388 /* StoreVideoTests.swift */,
 				F2A21E4F277F0F8D00EA5825 /* GravityUITests.swift */,
 			);
 			path = GravityUITests;
@@ -404,6 +407,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				2BF9452BD1CE6A2F8767FD11 /* StoreScreenshotTests.swift in Sources */,
+				2BF9452BD1CE6A2F8767FD12 /* StoreVideoTests.swift in Sources */,
 				F2A21E50277F0F8D00EA5825 /* GravityUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
