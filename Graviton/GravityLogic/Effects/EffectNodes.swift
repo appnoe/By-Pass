@@ -272,9 +272,11 @@ final class SpacetimeWarp {
       // the suns themselves keep their shape
       wave *= smoothstep(110.0, 280.0, r);
       vec2 offset = vec2(wave.x * dir.x + wave.y * dir.y, wave.y * dir.x - wave.x * dir.y);
+      // calm at the edges of the scene, where there is nothing to look up
+      vec2 margin = u_size * 0.5 - abs(p);
+      offset *= smoothstep(0.0, 120.0, min(margin.x, margin.y));
       vec2 source = (p - offset) / u_size + 0.5;
-      // mirrored at the edges of the scene, where there is nothing to look up
-      source = 1.0 - abs(1.0 - abs(source));
+      source = clamp(source, 0.0, 1.0);
       gl_FragColor = vec4(texture2D(u_texture, source * used).rgb, 1.0);
     }
     """
