@@ -20,7 +20,7 @@ FADE = 0.4
 parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 parser.add_argument("raw")
 parser.add_argument("out")
-parser.add_argument("--font-dir", default="/usr/share/fonts/opentype/inter")
+parser.add_argument("--font-dir", default=os.path.join(ROOT, "scripts", "fonts"))
 parser.add_argument("--only", nargs="*")
 args = parser.parse_args()
 plan = json.load(open(os.path.join(ROOT, "scripts", "store-videos.json"), encoding="utf-8"))

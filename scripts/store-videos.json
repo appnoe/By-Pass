@@ -48,7 +48,7 @@
       "de": ["Schwarzes Loch", "Verbiegt Licht, verschluckt Planeten"],
       "en": ["Black hole", "Bends light, swallows planets"],
       "fr": ["Trou noir", "Courbe la lumière, avale les planètes"]}},
-    {"scene": "gravitationalWaves", "length": 5.5, "iphone": 72, "ipad": 74, "speed": 1.5, "text": {
+    {"scene": "gravitationalWaves", "length": 5.5, "iphone": 63.4, "ipad": 63.25, "speed": 1.5, "text": {
       "de": ["Gravitationswellen", "Wenn zwei Sonnen verschmelzen"],
       "en": ["Gravitational waves", "When two suns merge"],
       "fr": ["Ondes gravitationnelles", "Quand deux soleils fusionnent"]}},
