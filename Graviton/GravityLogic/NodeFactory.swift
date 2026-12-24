@@ -202,7 +202,7 @@ enum NodeFactory {
 
   static func backgroundEmitter(size: CGSize) -> SKNode? {
     guard let emitter = SKEmitterNode(fileNamed: "background") else { return nil }
-    // maxZoomOut = 4.0 (camera scale limit in applyPinchScale).
+    // maxZoomOut = 4.0 (zoom limit in applyPinchScale).
     // At that scale the visible area is 4× the scene size, so spawn stars
     // over 4× the scene dimensions to keep the full screen covered.
     let maxZoomOut: CGFloat = 4.0
