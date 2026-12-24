@@ -45,7 +45,7 @@ enum Effect: String, CaseIterable, Sendable {
     case .asteroids:          String(localized: "Every now and then a swarm of asteroids crosses the system.")
     case .blackHole:          String(localized: "Suns become black holes that bend starlight and swallow planets.")
     case .supernova:          String(localized: "Touch and hold a sun until it explodes. Does not work on black holes.")
-    case .gravitationalWaves: String(localized: "Two or three suns spiral inwards, send out waves and merge.")
+    case .gravitationalWaves: String(localized: "Two or three suns spiral inwards, send out waves that bend space and merge.")
     case .spacetimeGrid:      String(localized: "A grid shows how suns and planets dent space.")
     case .wormhole:           String(localized: "Two linked portals. Drag them to where you want them.")
     case .antigravity:        String(localized: "One sun repels instead of attracting.")

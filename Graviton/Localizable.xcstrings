@@ -651,13 +651,13 @@
         }
       }
     },
-    "Two or three suns spiral inwards, send out waves and merge.": {
+    "Two or three suns spiral inwards, send out waves that bend space and merge.": {
       "extractionState": "extracted_with_value",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Zwei oder drei Sonnen nähern sich in Spiralen, senden Wellen aus und verschmelzen."
+            "value": "Zwei oder drei Sonnen nähern sich in Spiralen, senden Wellen aus, die den Raum verbiegen, und verschmelzen."
           }
         }
       }

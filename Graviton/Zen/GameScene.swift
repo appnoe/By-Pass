@@ -6,6 +6,8 @@ import SpriteKit
 
 class GameScene: SKScene {
 
+  static let baseSize = CGSize(width: 750, height: 1334)
+
   let model = GravityModel()
   var isPinching: Bool = false
   var numberOfSatellites = 0
@@ -32,7 +34,7 @@ class GameScene: SKScene {
   }
 
   override init() {
-    super.init(size: CGSize(width: 750, height: 1334))
+    super.init(size: GameScene.baseSize)
 
     anchorPoint = CGPoint(x: 0.5, y: 0.5)
     physicsWorld.gravity = .zero
@@ -46,10 +48,6 @@ class GameScene: SKScene {
     physicsWorld.contactDelegate = self
 
     model.setup(scene: self)
-
-    let cameraNode = SKCameraNode()
-    addChild(cameraNode)
-    camera = cameraNode
 
     if nil == model.musicAudioNode {
       let musicAudioNode = SKAudioNode(fileNamed: "gravity.m4a")
@@ -296,10 +294,15 @@ class GameScene: SKScene {
     model.simulationSpeed = speed
   }
 
+  /// 1 shows the scene in its base size, larger values show more of space.
+  var zoom: CGFloat { size.width / GameScene.baseSize.width }
+
   /// Called continuously during a pinch gesture with the cumulative scale.
+  /// Resizes the scene instead of scaling a camera: with a scene shader SpriteKit
+  /// only draws what lies within the scene's size and leaves the rest black.
   func applyPinchScale(_ scale: CGFloat) {
     let clamped = max(0.25, min(scale, 4.0))
-    camera?.setScale(clamped)
+    size = CGSize(width: GameScene.baseSize.width * clamped, height: GameScene.baseSize.height * clamped)
   }
 
   func setSound(enabled: Bool) {
@@ -315,7 +318,7 @@ class GameScene: SKScene {
   }
 
   func random(direction: Direction) {
-    for node in model.random(size: size, direction: direction) {
+    for node in model.random(size: GameScene.baseSize, direction: direction) {
       addChild(node)
     }
   }

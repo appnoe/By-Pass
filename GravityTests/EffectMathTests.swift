@@ -39,6 +39,12 @@ final class EffectMathTests: XCTestCase {
     XCTAssertEqual(EffectMath.acceleration(at: .zero, towards: [repeller]).dx, -1, accuracy: 0.001)
   }
 
+  func test_waveProfile_pushesBothWaysAndFadesOut() {
+    XCTAssertEqual(EffectMath.waveProfile(distance: 0), 1)
+    XCTAssertLessThan(EffectMath.waveProfile(distance: EffectMath.waveWidth), 0)
+    XCTAssertEqual(EffectMath.waveProfile(distance: 4 * EffectMath.waveWidth), 0, accuracy: 0.001)
+  }
+
   func test_gridOffset_neverPassesTheMass() {
     for x in stride(from: CGFloat(5), through: 600, by: 5) {
       let offset = EffectMath.gridOffset(at: CGPoint(x: x, y: 0), masses: [(position: .zero, weight: 3)])
