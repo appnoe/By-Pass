@@ -57,9 +57,14 @@ final class StoreVideoTests: XCTestCase {
   }
 
   func test_learningMode() {
+    // launch arguments win over stored settings, the button would do nothing
+    if let index = app.launchArguments.firstIndex(of: "-learningMode") {
+      app.launchArguments.removeSubrange(index...index + 1)
+    }
     launchApp()
-    orbit(radius: 150, angle: .pi / 2)
-    orbit(radius: 250, angle: -.pi / 2, speedFactor: 0.85)
+    // far enough apart not to capture each other
+    orbit(radius: 130, angle: .pi / 2)
+    orbit(radius: 300, angle: -.pi / 2, speedFactor: 0.92)
     app.buttons[label("Lernmodus", "Learning mode")].tap()
     wait(12)
   }
@@ -143,7 +148,7 @@ final class StoreVideoTests: XCTestCase {
     orbit(radius: 360, angle: .pi / 2, centralMass: 2, speedFactor: 0.95)
     orbit(radius: 400, angle: -.pi / 2, centralMass: 2, speedFactor: 0.95)
     // the merger itself has to happen at normal speed
-    wait(36)
+    wait(42)
   }
 
   func test_spacetimeGrid() {
@@ -157,9 +162,10 @@ final class StoreVideoTests: XCTestCase {
 
   func test_wormhole() {
     launchApp(effects: ["wormhole"])
+    // keeps its direction and so circles the other way round after the jump:
+    // a second planet on this orbit would run into it
     orbit(radius: 225, angle: .pi / 2)
-    orbit(radius: 225, angle: -.pi / 2)
-    wait(12)
+    wait(14)
   }
 
   func test_antigravity() {
@@ -185,8 +191,9 @@ final class StoreVideoTests: XCTestCase {
     launchApp(effects: ["collisions", "timeReversal"])
     collide()
     wait(4)
-    app.buttons[label("Zum Zurückspulen halten", "Hold to rewind")].press(forDuration: 6)
-    wait(2)
+    app.buttons[label("Zum Zurückspulen halten", "Hold to rewind")].press(forDuration: 3)
+    // back to before the collision, which then happens again
+    wait(5)
   }
 
   // MARK: - Helper
