@@ -194,6 +194,22 @@ final class EffectsEngineTests: XCTestCase {
     XCTAssertEqual(scene.zoom, 4)
   }
 
+  func test_gravitationalWaves_fadeBeforeTheSceneOutgrowsTheTexture() {
+    XCTAssertEqual(SpacetimeWarp.strength(sceneHeight: GameScene.baseSize.height), 1)
+    XCTAssertEqual(SpacetimeWarp.strength(sceneHeight: 4_096), 0)
+
+    scene.setEffects([.gravitationalWaves])
+    model.setNumberOfBlackHoles(to: 2, in: scene)
+    run(seconds: 1)
+    scene.applyPinchScale(4)
+    run(seconds: 0.1)
+    XCTAssertFalse(scene.shouldEnableEffects)
+
+    scene.applyPinchScale(1)
+    run(seconds: 0.1)
+    XCTAssertTrue(scene.shouldEnableEffects)
+  }
+
   func test_gravitationalWaves_neverExceedTheShader() {
     scene.setEffects([.gravitationalWaves])
     model.setNumberOfBlackHoles(to: 2, in: scene)

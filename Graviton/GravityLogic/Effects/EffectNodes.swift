@@ -197,24 +197,29 @@ final class SpacetimeWarp {
   /// Four waves per vector.
   static let maxWaves = 16
   private static let groups = maxWaves / 4
+  /// SpriteKit draws at most 4096 scene points into the texture and leaves the
+  /// rest of the screen black. Zoomed out that far, the waves fade before.
+  private static let fadeHeights: ClosedRange<CGFloat> = 3_000...3_900
 
   private let size = SKUniform(name: "u_size", vectorFloat2: .zero)
+  private let pixels = SKUniform(name: "u_pixels", vectorFloat2: .zero)
   private let radii = (0..<groups).map { SKUniform(name: "u_radius\($0)", vectorFloat4: .zero) }
   private let cosines = (0..<groups).map { SKUniform(name: "u_cos\($0)", vectorFloat4: .zero) }
   private let sines = (0..<groups).map { SKUniform(name: "u_sin\($0)", vectorFloat4: .zero) }
   private lazy var shader = SKShader(source: SpacetimeWarp.source,
-                                     uniforms: [size] + radii + cosines + sines)
+                                     uniforms: [size, pixels] + radii + cosines + sines)
 
   func update(scene: SKScene, waves: [EffectsEngine.Wave]) {
     let visible = waves.filter { $0.isGravitational && $0.radius > -2 * EffectMath.waveWidth }
       .suffix(SpacetimeWarp.maxWaves)
-    guard !visible.isEmpty else {
+    let fade = SpacetimeWarp.strength(sceneHeight: scene.size.height)
+    guard let view = scene.view, fade > 0, !visible.isEmpty else {
       // drawing the scene into a texture first costs time, so only do it for waves
       if scene.shouldEnableEffects { scene.shouldEnableEffects = false }
       return
     }
 
-    let strength = EffectMath.waveAmplitude * (UIAccessibility.isReduceMotionEnabled ? 0.3 : 1)
+    let strength = fade * EffectMath.waveAmplitude * (UIAccessibility.isReduceMotionEnabled ? 0.3 : 1)
     var values = Array(repeating: (radius: SIMD4<Float>.zero, cos: SIMD4<Float>.zero, sin: SIMD4<Float>.zero),
                        count: SpacetimeWarp.groups)
     for (index, wave) in visible.enumerated() {
@@ -229,9 +234,17 @@ final class SpacetimeWarp {
       sines[group].vectorFloat4Value = value.sin
     }
     size.vectorFloat2Value = SIMD2(Float(scene.size.width), Float(scene.size.height))
+    let scale = view.contentScaleFactor * max(view.bounds.width / scene.size.width, view.bounds.height / scene.size.height)
+    pixels.vectorFloat2Value = SIMD2(Float(scene.size.width * scale), Float(scene.size.height * scale))
 
     if scene.shader !== shader { scene.shader = shader }
     if !scene.shouldEnableEffects { scene.shouldEnableEffects = true }
+  }
+
+  /// 1 at normal zoom, 0 where the scene no longer fits into the texture.
+  static func strength(sceneHeight: CGFloat) -> CGFloat {
+    let range = fadeHeights
+    return min(max((range.upperBound - sceneHeight) / (range.upperBound - range.lowerBound), 0), 1)
   }
 
   private static let source: String = {
@@ -246,7 +259,10 @@ final class SpacetimeWarp {
     return """
     void main() {
       // the texture holds the whole scene, also the part that .aspectFill cuts off
-      vec2 p = (v_tex_coord - 0.5) * u_size;
+      // SpriteKit keeps the largest texture it needed so far. After zooming in the
+      // scene fills only a part of it, which the step from pixel to pixel reveals.
+      vec2 used = fwidth(v_tex_coord) * u_pixels;
+      vec2 p = (v_tex_coord / used - 0.5) * u_size;
       float r = max(length(p), 0.001);
       vec2 dir = p / r;
       vec2 wave = vec2(0.0);
@@ -259,7 +275,7 @@ final class SpacetimeWarp {
       vec2 source = (p - offset) / u_size + 0.5;
       // mirrored at the edges of the scene, where there is nothing to look up
       source = 1.0 - abs(1.0 - abs(source));
-      gl_FragColor = vec4(texture2D(u_texture, source).rgb, 1.0);
+      gl_FragColor = vec4(texture2D(u_texture, source * used).rgb, 1.0);
     }
     """
   }()
