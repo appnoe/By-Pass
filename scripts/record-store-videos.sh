@@ -37,16 +37,23 @@ mkdir -p "build/videos/$kind-$language"
 run build-for-testing >"build/videos/build-$kind.log" 2>&1 || { grep -E "error:|FAILED" "build/videos/build-$kind.log"; exit 1; }
 
 failed=()
+recorder=
+# an aborted run must not leave a recording behind
+trap '[ -z "$recorder" ] || kill -INT $recorder 2>/dev/null || true' EXIT
+trap 'exit 130' INT TERM
 for scene in "${scenes[@]}"; do
   base="build/videos/$kind-$language/$scene"
-  xcrun simctl io "$device" recordVideo --codec h264 --force "$base.mp4" 2>/dev/null &
+  # effectsMenu stores the effect it switches on; every scene starts clean
+  xcrun simctl uninstall "$device" de.appnoe.by-pass.debug
+  xcrun simctl io "$device" recordVideo --codec h264 --force "$base.mp4" >"$base.recorder.log" 2>&1 &
   recorder=$!
   if run test-without-building -parallel-testing-enabled NO \
       -only-testing:"GravityUITests/StoreVideoTests/test_$scene" >"$base.log" 2>&1
   then echo "ok      $scene"
   else echo "FAILED  $scene (see $base.log)"; failed+=("$scene")
   fi
-  kill -INT $recorder
-  wait $recorder || true
+  kill -INT $recorder 2>/dev/null || true
+  # e.g. "Resource busy" while an aborted recording still blocks the simulator
+  wait $recorder || { echo "FAILED  $scene (no recording, see $base.recorder.log)"; failed+=("$scene"); }
 done
 [ ${#failed[@]} -eq 0 ]
