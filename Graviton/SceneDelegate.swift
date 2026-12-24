@@ -8,15 +8,20 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
     guard let windowScene = scene as? UIWindowScene else { return }
-    #if DEBUG
-    let window = ProcessInfo.processInfo.arguments.contains("-showTouches")
-      ? TouchIndicatorWindow(windowScene: windowScene) : UIWindow(windowScene: windowScene)
-    #else
-    let window = UIWindow(windowScene: windowScene)
-    #endif
+    let window = SceneDelegate.makeWindow(for: windowScene)
     window.rootViewController = SplashViewController()
     window.makeKeyAndVisible()
     self.window = window
+  }
+
+  /// Debug builds show the touches when launched with `-showTouches`.
+  static func makeWindow(for windowScene: UIWindowScene) -> UIWindow {
+    #if DEBUG
+    if ProcessInfo.processInfo.arguments.contains("-showTouches") {
+      return TouchIndicatorWindow(windowScene: windowScene)
+    }
+    #endif
+    return UIWindow(windowScene: windowScene)
   }
 }
 
