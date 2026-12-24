@@ -30,14 +30,20 @@ def font(name, size):
     return ImageFont.truetype(os.path.join(args.font_dir, name + ".otf"), size)
 
 
-def caption(path, size, title, subtitle):
-    """Title and subtitle on a soft shadow at the top, clear of the sun and the dock."""
+def caption(path, size, title, subtitle, top=0.062, strength=0.8, solid=0):
+    """Title and subtitle on a soft shadow at the top, clear of the sun and the dock.
+
+    top: height of the title, below a panel of the app. strength: of the shadow, 0 for none.
+    solid: opaque down to this height, hides the header of a sheet (all but strength: share of the height)."""
     w, h = size
     shade_height = int(h * 0.27)
     shade = Image.new("L", (1, shade_height))
     for y in range(shade_height):
         t = y / shade_height
-        shade.putpixel((0, y), int(205 * (1 - t * t * (3 - 2 * t))))
+        alpha = strength * (1 - t * t * (3 - 2 * t))
+        if solid:
+            alpha = min(1, max(0, 1 - (y / h - solid) / 0.03))
+        shade.putpixel((0, y), int(255 * alpha))
     image = Image.new("RGBA", size, (0, 0, 0, 0))
     black = Image.new("RGBA", (w, shade_height), (0, 0, 0, 255))
     black.putalpha(shade.resize((w, shade_height)))
@@ -59,7 +65,7 @@ def caption(path, size, title, subtitle):
             line = candidate
     lines.append(line)
 
-    y = int(h * 0.062)
+    y = int(h * top)
     draw.text((w / 2, y), title, font=font("InterDisplay-Bold", title_size), fill="white", anchor="ma")
     y += int(title_size * 1.38)
     for line in lines:
@@ -82,7 +88,8 @@ def cut(kind, language, number, video, folder):
         inputs += ["-ss", str(take), "-t", str(length * speed + 0.5),
                    "-i", os.path.join(args.raw, f"{kind}-{source}", scene + ".mp4")]
         png = os.path.join(folder, f"{kind}-{language}-{number}-{i}.png")
-        caption(png, (w, h), *clip["text"][language])
+        caption(png, (w, h), *clip["text"][language], top=clip.get(f"top-{kind}", 0.062),
+                strength=clip.get("shade", 0.8), solid=clip.get(f"solid-{kind}", 0))
         inputs += ["-loop", "1", "-framerate", "30", "-t", str(length), "-i", png]
         filters.append(
             f"[{2*i}:v]setpts=(PTS-STARTPTS)/{speed},fps=30,"
