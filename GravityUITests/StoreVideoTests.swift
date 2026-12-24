@@ -83,7 +83,15 @@ final class StoreVideoTests: XCTestCase {
     // the trailing end is the switch itself, wherever the element's frame starts
     blackHole.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
     wait(4)
-    app.swipeUp(velocity: .slow)
+    if UIDevice.current.userInterfaceIdiom == .pad {
+      // the sheet covers only the lower half: a swipe from the centre of the screen
+      // starts at its edge and doesn't scroll the list
+      let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92))
+      let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
+      start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+    } else {
+      app.swipeUp(velocity: .slow)
+    }
     wait(2)
   }
 
