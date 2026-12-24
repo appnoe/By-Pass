@@ -1,74 +1,74 @@
 [
   {"name": "sonnensystem", "music": 0, "clips": [
-    {"scene": "launch", "length": 7, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "launch", "length": 7, "iphone": 15, "ipad": 24.5, "speed": 1.6, "speed-ipad": 1.8, "text": {
       "de": ["Dein Sonnensystem", "Tippen, ziehen, loslassen: Planeten starten"],
       "en": ["Your solar system", "Tap, drag, release to launch planets"],
       "fr": ["Votre système solaire", "Touchez, glissez, relâchez : la planète part"]}},
-    {"scene": "twoSuns", "length": 4.5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "twoSuns", "length": 4.5, "iphone": 22, "ipad": 25, "speed": 1.5, "text": {
       "de": ["Doppelstern", "Bahnen um zwei Sonnen"],
       "en": ["Binary star", "Orbits around two suns"],
       "fr": ["Étoile double", "Des orbites autour de deux soleils"]}},
-    {"scene": "threeSuns", "length": 4.5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "threeSuns", "length": 4.5, "iphone": 24, "ipad": 26, "speed": 1.5, "text": {
       "de": ["Drei Sonnen", "Im Lagrange-Dreieck"],
       "en": ["Three suns", "In a Lagrange triangle"],
       "fr": ["Trois soleils", "En triangle de Lagrange"]}},
-    {"scene": "learningMode", "length": 6, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "learningMode", "length": 6, "iphone": 18, "ipad": 18, "speed": 1.3, "iphone-en": 22, "ipad-en": 18, "text": {
       "de": ["Lernmodus", "Geschwindigkeit, Umlaufzeit, Keplers Flächen"],
       "en": ["Learning mode", "Velocity, orbital period, Kepler’s areas"],
       "fr": ["Mode apprentissage", "Vitesse, période orbitale, aires de Kepler"]}},
-    {"scene": "effectsMenu", "length": 6, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "effectsMenu", "length": 6, "iphone": 21.5, "ipad": 32.5, "speed": 1.2, "iphone-en": 21.5, "ipad-en": 24.5, "text": {
       "de": ["Kosmische Effekte", "Jeder einzeln ein- und ausschaltbar"],
       "en": ["Cosmic effects", "Each with its own switch"],
       "fr": ["Effets cosmiques", "Chacun avec son propre interrupteur"]}}
   ]},
   {"name": "zerstoerung", "music": 60, "clips": [
-    {"scene": "collisions", "length": 5.5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "collisions", "length": 5.5, "iphone": 18.5, "ipad": 19.5, "text": {
       "de": ["Kollisionen", "Planeten zerplatzen in Trümmer"],
       "en": ["Collisions", "Planets shatter into debris"],
       "fr": ["Collisions", "Les planètes volent en éclats"]}},
-    {"scene": "tides", "length": 5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "tides", "length": 5, "iphone": 18, "ipad": 18, "text": {
       "de": ["Gezeitenkräfte", "Zu nah an der Sonne: zerrissen"],
       "en": ["Tidal forces", "Too close to the sun: torn apart"],
       "fr": ["Forces de marée", "Trop près du soleil : déchirée"]}},
-    {"scene": "comets", "length": 5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "comets", "length": 5, "iphone": 28, "ipad": 34.5, "text": {
       "de": ["Kometen", "Der Schweif zeigt von der Sonne weg"],
       "en": ["Comets", "Tails point away from the sun"],
       "fr": ["Comètes", "La queue s’oppose toujours au soleil"]}},
-    {"scene": "asteroids", "length": 5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "asteroids", "length": 5, "iphone": 34.5, "ipad": 34.5, "text": {
       "de": ["Asteroidenschauer", "Ein Schwarm fegt durchs System"],
       "en": ["Asteroid showers", "A swarm sweeps through the system"],
       "fr": ["Pluie d’astéroïdes", "Un essaim traverse le système"]}},
-    {"scene": "supernova", "length": 7, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "supernova", "length": 7, "iphone": 21.5, "ipad": 21.5, "text": {
       "de": ["Supernova", "Sonne halten, bis sie explodiert"],
       "en": ["Supernova", "Hold the sun until it explodes"],
       "fr": ["Supernova", "Maintenez le soleil jusqu’à l’explosion"]}}
   ]},
   {"name": "schwerkraft", "music": 120, "clips": [
-    {"scene": "blackHole", "length": 4.5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "blackHole", "length": 4.5, "iphone": 25.3, "ipad": 24.5, "text": {
       "de": ["Schwarzes Loch", "Verbiegt Licht, verschluckt Planeten"],
       "en": ["Black hole", "Bends light, swallows planets"],
       "fr": ["Trou noir", "Courbe la lumière, avale les planètes"]}},
-    {"scene": "gravitationalWaves", "length": 5.5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "gravitationalWaves", "length": 5.5, "iphone": 72, "ipad": 74, "speed": 1.5, "text": {
       "de": ["Gravitationswellen", "Wenn zwei Sonnen verschmelzen"],
       "en": ["Gravitational waves", "When two suns merge"],
       "fr": ["Ondes gravitationnelles", "Quand deux soleils fusionnent"]}},
-    {"scene": "spacetimeGrid", "length": 3.5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "spacetimeGrid", "length": 3.5, "iphone": 20, "ipad": 21, "speed": 1.5, "text": {
       "de": ["Verbogene Raumzeit", "Massen dellen den Raum ein"],
       "en": ["Curved spacetime", "Masses dent space"],
       "fr": ["Espace-temps courbé", "Les masses déforment l’espace"]}},
-    {"scene": "wormhole", "length": 4, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "wormhole", "length": 4, "iphone": 22.5, "ipad": 23, "text": {
       "de": ["Wurmloch", "Hier hinein, dort hinaus"],
       "en": ["Wormhole", "In here, out there"],
       "fr": ["Trou de ver", "On entre ici, on sort là-bas"]}},
-    {"scene": "antigravity", "length": 3.5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "antigravity", "length": 3.5, "iphone": 20.5, "ipad": 20, "text": {
       "de": ["Antischwerkraft", "Die Sonne stößt ab"],
       "en": ["Antigravity", "The sun pushes away"],
       "fr": ["Antigravité", "Le soleil repousse"]}},
-    {"scene": "fingerGravity", "length": 4, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "fingerGravity", "length": 4, "iphone": 20, "ipad": 23.5, "speed": 1.3, "text": {
       "de": ["Finger-Schwerkraft", "Alles folgt deinem Finger"],
       "en": ["Finger gravity", "Everything follows your finger"],
       "fr": ["Gravité au doigt", "Tout suit votre doigt"]}},
-    {"scene": "timeReversal", "length": 4.5, "iphone": 0, "ipad": 0, "text": {
+    {"scene": "timeReversal", "length": 4.5, "iphone": 21.5, "ipad": 21.8, "speed": 1.2, "text": {
       "de": ["Zeit rückwärts", "Trümmer werden wieder Planeten"],
       "en": ["Time reversal", "Debris turns back into planets"],
       "fr": ["Remonter le temps", "Les débris redeviennent des planètes"]}}

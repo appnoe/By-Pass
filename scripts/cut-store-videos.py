@@ -76,8 +76,8 @@ def cut(kind, language, number, video, folder):
     for i, clip in enumerate(clips):
         scene = clip["scene"]
         source = "en" if scene in LOCALIZED and language != "de" else "de"
-        take = clip.get(f"{kind}-{source}") or clip[kind]
-        speed = clip.get("speed", 1)
+        take = clip.get(f"{kind}-{source}", clip[kind])
+        speed = clip.get(f"speed-{kind}", clip.get("speed", 1))
         length = clip["length"] + (FADE if i < len(clips) - 1 else 0)
         inputs += ["-ss", str(take), "-t", str(length * speed + 0.5),
                    "-i", os.path.join(args.raw, f"{kind}-{source}", scene + ".mp4")]
