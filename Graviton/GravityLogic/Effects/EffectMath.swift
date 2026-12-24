@@ -83,7 +83,10 @@ enum EffectMath {
 
   /// Half the width of a wave packet, in scene points.
   static let waveWidth: CGFloat = 64
-  static let waveAmplitude: CGFloat = 22
+  static let waveAmplitude: CGFloat = 18
+  /// Closest distance between two waves. Any closer, their displacements add up
+  /// until the picture folds over itself.
+  static let waveSpacing: CGFloat = 120
 
   /// Displacement at `distance` from the wave front, 1 at its crest. Space is
   /// pushed one way at the front and the other way before and behind it.

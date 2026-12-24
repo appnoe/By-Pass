@@ -430,7 +430,7 @@ final class EffectsEngine {
         node.alpha = wave.fade * (wave.isGravitational ? 0.35 : 0.9)
       }
     }
-    warp.update(scene: scene, visibleSize: visibleSize, waves: waves)
+    warp.update(scene: scene, waves: waves)
   }
 
   private func updateInspiral(dt: CGFloat) {
@@ -443,7 +443,7 @@ final class EffectsEngine {
       model.mergeSuns()
       for ring in 0..<5 {
         // the rings stretch and squeeze in turns
-        addWave(at: .zero, radius: -70 * CGFloat(ring), speed: 420, maxRadius: 1_400, kick: 0,
+        addWave(at: .zero, radius: -EffectMath.waveSpacing * CGFloat(ring), speed: 420, maxRadius: 1_400, kick: 0,
                 axis: axis + CGFloat(ring) * .pi / 2)
       }
       flash(at: .zero, size: 700, duration: 0.8)
@@ -455,8 +455,9 @@ final class EffectsEngine {
     // two rings per revolution, faster and faster like the real chirp
     waveTimer -= dt
     if waveTimer <= 0 {
-      waveTimer = max(1.8 * separation * separation, 0.3)
-      addWave(at: .zero, speed: 260, maxRadius: 1_000, kick: 0, axis: model.suns.angle)
+      let speed: CGFloat = 260
+      waveTimer = max(1.8 * separation * separation, EffectMath.waveSpacing / speed)
+      addWave(at: .zero, speed: speed, maxRadius: 1_000, kick: 0, axis: model.suns.angle)
     }
   }
 
@@ -502,8 +503,7 @@ final class EffectsEngine {
   private var visibleSize: CGSize? {
     guard let view = scene.view, view.bounds.width > 0, view.bounds.height > 0 else { return nil }
     let fill = max(view.bounds.width / scene.size.width, view.bounds.height / scene.size.height)
-    let zoom = (scene.camera?.xScale ?? 1) / fill
-    return CGSize(width: view.bounds.width * zoom, height: view.bounds.height * zoom)
+    return CGSize(width: view.bounds.width / fill, height: view.bounds.height / fill)
   }
 
   private func launchAsteroids() {

@@ -170,6 +170,30 @@ final class EffectsEngineTests: XCTestCase {
     XCTAssertFalse(scene.shouldEnableEffects)
   }
 
+  func test_gravitationalWaves_keepTheirDistance() {
+    scene.setEffects([.gravitationalWaves])
+    model.setNumberOfBlackHoles(to: 2, in: scene)
+    for _ in 0..<360 {
+      run(seconds: 0.1)
+      for speed in Set(sut.waves.map(\.speed)) {
+        let radii = sut.waves.filter { $0.speed == speed }.map(\.radius).sorted()
+        for (inner, outer) in zip(radii, radii.dropFirst()) {
+          XCTAssertGreaterThan(outer - inner, EffectMath.waveSpacing * 0.9)
+        }
+      }
+    }
+  }
+
+  func test_pinch_resizesTheSceneSoThatTheWarpCoversTheScreen() {
+    scene.applyPinchScale(2)
+    XCTAssertEqual(scene.zoom, 2)
+    XCTAssertEqual(scene.size.height, 2 * GameScene.baseSize.height)
+    XCTAssertNil(scene.camera)
+
+    scene.applyPinchScale(10)
+    XCTAssertEqual(scene.zoom, 4)
+  }
+
   func test_gravitationalWaves_neverExceedTheShader() {
     scene.setEffects([.gravitationalWaves])
     model.setNumberOfBlackHoles(to: 2, in: scene)

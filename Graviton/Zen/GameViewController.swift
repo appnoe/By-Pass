@@ -109,7 +109,7 @@ extension GameViewController {
     switch recognizer.state {
     case .began:
       scene.isPinching = true
-      pinchBaseScale = scene.camera?.xScale ?? 1.0
+      pinchBaseScale = scene.zoom
     case .changed:
       scene.applyPinchScale(pinchBaseScale / recognizer.scale)
     case .ended, .cancelled, .failed:
