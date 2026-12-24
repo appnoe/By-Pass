@@ -79,6 +79,20 @@ enum EffectMath {
     return result
   }
 
+  // MARK: - Gravitational waves
+
+  /// Half the width of a wave packet, in scene points.
+  static let waveWidth: CGFloat = 64
+  static let waveAmplitude: CGFloat = 22
+
+  /// Displacement at `distance` from the wave front, 1 at its crest. Space is
+  /// pushed one way at the front and the other way before and behind it.
+  /// `SpacetimeWarp` calculates the same on the GPU.
+  static func waveProfile(distance: CGFloat) -> CGFloat {
+    let d2 = distance * distance / (waveWidth * waveWidth)
+    return (1 - 2 * d2) * exp(-d2)
+  }
+
   // MARK: - Spacetime grid
 
   /// Displacement of a grid point towards the masses, never past their centre.

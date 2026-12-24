@@ -16,7 +16,11 @@ final class EffectsEngine {
     let maxRadius: CGFloat
     /// Speed given to a planet right at the centre; 0 for gravitational waves.
     let kick: CGFloat
+    /// Direction in which a gravitational wave stretches space at its crest,
+    /// while it squeezes it at right angles to that.
+    var axis: CGFloat = 0
 
+    var isGravitational: Bool { kick == 0 }
     var fade: CGFloat { min(max(1 - radius / maxRadius, 0), 1) }
   }
 
@@ -60,6 +64,7 @@ final class EffectsEngine {
 
   private var touchedPairs: [(Satellite, Satellite)] = []
   private var waveNodes: [Int: SKShapeNode] = [:]
+  private let warp = SpacetimeWarp()
   private var nextWaveID = 0
   private var cometTimer: CGFloat = 0
   private var asteroidTimer: CGFloat = 0
@@ -365,9 +370,9 @@ final class EffectsEngine {
 
   // MARK: - Waves
 
-  private func addWave(at center: CGPoint, radius: CGFloat = 1, speed: CGFloat, maxRadius: CGFloat, kick: CGFloat) {
+  private func addWave(at center: CGPoint, radius: CGFloat = 1, speed: CGFloat, maxRadius: CGFloat, kick: CGFloat, axis: CGFloat = 0) {
     nextWaveID += 1
-    waves.append(Wave(id: nextWaveID, center: center, radius: radius, speed: speed, maxRadius: maxRadius, kick: kick))
+    waves.append(Wave(id: nextWaveID, center: center, radius: radius, speed: speed, maxRadius: maxRadius, kick: kick, axis: axis))
   }
 
   private func advanceWaves(dt: CGFloat) {
@@ -410,7 +415,7 @@ final class EffectsEngine {
         node.position = wave.center
         node.zPosition = 6
         node.blendMode = .add
-        let isShock = wave.kick > 0
+        let isShock = !wave.isGravitational
         node.strokeColor = isShock ? UIColor(red: 1, green: 0.8, blue: 0.55, alpha: 1)
                                    : UIColor(red: 0.55, green: 0.7, blue: 1, alpha: 1)
         node.lineWidth = isShock ? 7 : 2.5
@@ -422,9 +427,10 @@ final class EffectsEngine {
       node.isHidden = wave.radius <= 1
       if wave.radius > 1 {
         node.path = CGPath(ellipseIn: CGRect(x: -wave.radius, y: -wave.radius, width: wave.radius * 2, height: wave.radius * 2), transform: nil)
-        node.alpha = wave.fade * (wave.kick > 0 ? 0.9 : 0.55)
+        node.alpha = wave.fade * (wave.isGravitational ? 0.35 : 0.9)
       }
     }
+    warp.update(scene: scene, visibleSize: visibleSize, waves: waves)
   }
 
   private func updateInspiral(dt: CGFloat) {
@@ -433,9 +439,12 @@ final class EffectsEngine {
     let separation = model.suns.separation
     if separation <= EffectMath.mergeSeparation {
       cancelCharge()
+      let axis = model.suns.angle
       model.mergeSuns()
       for ring in 0..<5 {
-        addWave(at: .zero, radius: -70 * CGFloat(ring), speed: 420, maxRadius: 1_400, kick: 0)
+        // the rings stretch and squeeze in turns
+        addWave(at: .zero, radius: -70 * CGFloat(ring), speed: 420, maxRadius: 1_400, kick: 0,
+                axis: axis + CGFloat(ring) * .pi / 2)
       }
       flash(at: .zero, size: 700, duration: 0.8)
       feedback.impact(strength: 1)
@@ -447,7 +456,7 @@ final class EffectsEngine {
     waveTimer -= dt
     if waveTimer <= 0 {
       waveTimer = max(1.8 * separation * separation, 0.3)
-      addWave(at: .zero, speed: 260, maxRadius: 1_000, kick: 0)
+      addWave(at: .zero, speed: 260, maxRadius: 1_000, kick: 0, axis: model.suns.angle)
     }
   }
 
@@ -483,12 +492,18 @@ final class EffectsEngine {
   /// How far the visible area reaches from the origin in the given direction.
   /// Starting right behind the edge brings a comet into view within seconds.
   private func distanceToEdge(at angle: CGFloat) -> CGFloat {
-    guard let view = scene.view, view.bounds.width > 0, view.bounds.height > 0 else { return 600 }
-    let fill = max(view.bounds.width / scene.size.width, view.bounds.height / scene.size.height)
-    let zoom = (scene.camera?.xScale ?? 1) / fill / 2
-    let edge = min(view.bounds.width * zoom / max(abs(cos(angle)), 0.001),
-                   view.bounds.height * zoom / max(abs(sin(angle)), 0.001))
+    guard let size = visibleSize else { return 600 }
+    let edge = min(size.width / 2 / max(abs(cos(angle)), 0.001),
+                   size.height / 2 / max(abs(sin(angle)), 0.001))
     return min(max(edge, 300), 600)
+  }
+
+  /// The part of the scene that is on screen, in scene points.
+  private var visibleSize: CGSize? {
+    guard let view = scene.view, view.bounds.width > 0, view.bounds.height > 0 else { return nil }
+    let fill = max(view.bounds.width / scene.size.width, view.bounds.height / scene.size.height)
+    let zoom = (scene.camera?.xScale ?? 1) / fill
+    return CGSize(width: view.bounds.width * zoom, height: view.bounds.height * zoom)
   }
 
   private func launchAsteroids() {
