@@ -40,6 +40,8 @@ final class EffectsViewController: UIViewController {
     titleLabel.font = .preferredFont(forTextStyle: .headline)
     titleLabel.adjustsFontForContentSizeCategory = true
     titleLabel.textColor = .label
+    titleLabel.adjustsFontSizeToFitWidth = true
+    titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     titleLabel.accessibilityTraits = .header
 
     allOffButton.configuration?.title = String(localized: "All off")
@@ -61,12 +63,16 @@ final class EffectsViewController: UIViewController {
       self.view.addSubview(view)
     }
     let safeArea = view.safeAreaLayoutGuide
+    let centered = titleLabel.centerXAnchor.constraint(equalTo: header.centerXAnchor)
+    centered.priority = .defaultHigh
     NSLayoutConstraint.activate([
       header.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 14),
       header.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 8),
       header.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -8),
       header.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
-      titleLabel.centerXAnchor.constraint(equalTo: header.centerXAnchor),
+      centered,
+      titleLabel.leadingAnchor.constraint(greaterThanOrEqualTo: allOffButton.trailingAnchor),
+      titleLabel.trailingAnchor.constraint(lessThanOrEqualTo: doneButton.leadingAnchor),
       titleLabel.centerYAnchor.constraint(equalTo: header.centerYAnchor),
       allOffButton.leadingAnchor.constraint(equalTo: header.leadingAnchor),
       allOffButton.topAnchor.constraint(equalTo: header.topAnchor),
