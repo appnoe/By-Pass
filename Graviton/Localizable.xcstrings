@@ -728,17 +728,6 @@
         }
       }
     },
-    "Loading orbit data …": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bahndaten werden geladen …"
-          }
-        }
-      }
-    },
     "Managing Director:": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -838,24 +827,13 @@
         }
       }
     },
-    "Orbit data could not be loaded. Please try again later.": {
+    "Orbit data: U.S. Space Command via CelesTrak": {
       "extractionState": "extracted_with_value",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Bahndaten konnten nicht geladen werden. Bitte später erneut versuchen."
-          }
-        }
-      }
-    },
-    "Orbit data from CelesTrak": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bahndaten von CelesTrak"
+            "value": "Bahndaten: U.S. Space Command über CelesTrak"
           }
         }
       }
@@ -878,6 +856,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Planeten, die einer Sonne zu nahe kommen, werden gedehnt und zu einem Trümmerstrom zerrissen."
+          }
+        }
+      }
+    },
+    "Positions approximate, orbit data from %@": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Positionen ungefähr, Bahndaten vom %@"
           }
         }
       }
