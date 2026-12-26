@@ -40,6 +40,10 @@
 		F2D604242781D92E003958A2 /* background.sks in Resources */ = {isa = PBXBuildFile; fileRef = F2D6041D2781D927003958A2 /* background.sks */; };
 		6720D51186B837EAEE50F6B4 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = DF006DE58A7BA11A857DDB80 /* PrivacyInfo.xcprivacy */; };
 		D5726E2537EB963067AD21E4 /* gravity.m4a in Resources */ = {isa = PBXBuildFile; fileRef = 7AF7CD0977A3B75654AF3ACB /* gravity.m4a */; };
+		AB525FE1EBE0FE2A0EE31159 /* satellites-iss.csv in Resources */ = {isa = PBXBuildFile; fileRef = 27ECD22174519610EDC7BC04 /* satellites-iss.csv */; };
+		65EC7A5CF06C2A22BDC1C9BE /* satellites-gps.csv in Resources */ = {isa = PBXBuildFile; fileRef = 86ADF9DE52AD19041B8DFB5F /* satellites-gps.csv */; };
+		B34E5344FCF4BCD225E8266C /* satellites-geostationary.csv in Resources */ = {isa = PBXBuildFile; fileRef = 13707ED49CD1BD080C0ED7D8 /* satellites-geostationary.csv */; };
+		F55EBF01718DE9DC899E72DC /* satellites-starlink.csv in Resources */ = {isa = PBXBuildFile; fileRef = 6478A4D8E222F65D7CC50024 /* satellites-starlink.csv */; };
 		25E7BEC00EFE366F108133EA /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 474899854A22E899175AAFC4 /* Localizable.xcstrings */; };
 		8E211C640E28CFC11A13D49B /* InfoPlist.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 8C0379EAF97BA1D64A1C597D /* InfoPlist.xcstrings */; };
 		4E0C56CEBEA32F863CAAE49C /* GravityModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80BA8E5E19F09669162CD2C3 /* GravityModelTests.swift */; };
@@ -115,6 +119,10 @@
 		F2D6041D2781D927003958A2 /* background.sks */ = {isa = PBXFileReference; lastKnownFileType = file.sks; path = background.sks; sourceTree = "<group>"; };
 		DF006DE58A7BA11A857DDB80 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		7AF7CD0977A3B75654AF3ACB /* gravity.m4a */ = {isa = PBXFileReference; lastKnownFileType = file; path = gravity.m4a; sourceTree = "<group>"; };
+		27ECD22174519610EDC7BC04 /* satellites-iss.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SolarSystem/satellites-iss.csv"; sourceTree = "<group>"; };
+		86ADF9DE52AD19041B8DFB5F /* satellites-gps.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SolarSystem/satellites-gps.csv"; sourceTree = "<group>"; };
+		13707ED49CD1BD080C0ED7D8 /* satellites-geostationary.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SolarSystem/satellites-geostationary.csv"; sourceTree = "<group>"; };
+		6478A4D8E222F65D7CC50024 /* satellites-starlink.csv */ = {isa = PBXFileReference; lastKnownFileType = text; path = "SolarSystem/satellites-starlink.csv"; sourceTree = "<group>"; };
 		474899854A22E899175AAFC4 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		8C0379EAF97BA1D64A1C597D /* InfoPlist.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = InfoPlist.xcstrings; sourceTree = "<group>"; };
 		80BA8E5E19F09669162CD2C3 /* GravityModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GravityModelTests.swift; sourceTree = "<group>"; };
@@ -263,6 +271,10 @@
 				8C0379EAF97BA1D64A1C597D /* InfoPlist.xcstrings */,
 				474899854A22E899175AAFC4 /* Localizable.xcstrings */,
 				7AF7CD0977A3B75654AF3ACB /* gravity.m4a */,
+				27ECD22174519610EDC7BC04 /* satellites-iss.csv */,
+				86ADF9DE52AD19041B8DFB5F /* satellites-gps.csv */,
+				13707ED49CD1BD080C0ED7D8 /* satellites-geostationary.csv */,
+				6478A4D8E222F65D7CC50024 /* satellites-starlink.csv */,
 				DF006DE58A7BA11A857DDB80 /* PrivacyInfo.xcprivacy */,
 				F2B6164B2777998200BCE6C4 /* Info.plist */,
 				F2B5FF0C2A194DF9005C53A1 /* Config.xcconfig */,
@@ -419,6 +431,10 @@
 				8E211C640E28CFC11A13D49B /* InfoPlist.xcstrings in Resources */,
 				25E7BEC00EFE366F108133EA /* Localizable.xcstrings in Resources */,
 				D5726E2537EB963067AD21E4 /* gravity.m4a in Resources */,
+				AB525FE1EBE0FE2A0EE31159 /* satellites-iss.csv in Resources */,
+				65EC7A5CF06C2A22BDC1C9BE /* satellites-gps.csv in Resources */,
+				B34E5344FCF4BCD225E8266C /* satellites-geostationary.csv in Resources */,
+				F55EBF01718DE9DC899E72DC /* satellites-starlink.csv in Resources */,
 				6720D51186B837EAEE50F6B4 /* PrivacyInfo.xcprivacy in Resources */,
 				F2BD5C682773C4DE00136C85 /* Assets.xcassets in Resources */,
 				F2D604242781D92E003958A2 /* background.sks in Resources */,

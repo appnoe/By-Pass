@@ -212,10 +212,7 @@ final class SolarSystemScene: SKScene {
 
   var satelliteObstacle: SatelliteObstacle? {
     if rate.daysPerSecond > SolarTimeRate.hour.daysPerSecond { return .tooFast }
-    let isCurrent = satellites.values.allSatisfy {
-      abs(SolarSystem.days(of: $0.downloaded) - days) < SolarSystem.satelliteDays
-    }
-    return isCurrent ? nil : .wrongDate
+    return abs(SolarSystem.days(of: Date()) - days) < SolarSystem.satelliteDays ? nil : .wrongDate
   }
 
   func returnToToday() {
