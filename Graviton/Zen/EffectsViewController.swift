@@ -1,30 +1,85 @@
 import UIKit
 
-/// Sheet with one switch per cosmic effect. Changes apply immediately, the
-/// simulation keeps running behind the sheet.
-final class EffectsViewController: UITableViewController {
+/// Menu with one switch per cosmic effect. Changes apply immediately, the
+/// simulation keeps running behind it.
+///
+/// Brings its own title row instead of a navigation bar: on an iPad the app hung
+/// while UIKit laid out the navigation bar inside a sheet.
+final class EffectsViewController: UIViewController {
+
+  static let backgroundColor = UIColor(white: 0.09, alpha: 0.94)
 
   private let onChange: () -> Void
+  private let tableView = UITableView(frame: .zero, style: .insetGrouped)
+  private let allOffButton = UIButton(configuration: .plain())
 
   init(onChange: @escaping () -> Void) {
     self.onChange = onChange
-    super.init(style: .insetGrouped)
+    super.init(nibName: nil, bundle: nil)
+    // size of the popover, a sheet ignores it
+    preferredContentSize = CGSize(width: 420, height: 620)
   }
 
   required init?(coder: NSCoder) { fatalError() }
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    title = String(localized: "Effects")
-    tableView.allowsSelection = false
     // suns and dock would shine through the glass and make the text hard to read
-    tableView.backgroundColor = UIColor(white: 0.09, alpha: 0.94)
+    view.backgroundColor = EffectsViewController.backgroundColor
+    tableView.backgroundColor = .clear
+    tableView.allowsSelection = false
+    tableView.dataSource = self
     tableView.register(UITableViewCell.self, forCellReuseIdentifier: "effect")
-    navigationItem.leftBarButtonItem = UIBarButtonItem(
-      title: String(localized: "All off"), primaryAction: UIAction { [weak self] _ in self?.switchAllOff() })
-    navigationItem.rightBarButtonItem = UIBarButtonItem(
-      systemItem: .done, primaryAction: UIAction { [weak self] _ in self?.dismiss(animated: true) })
+    setupLayout()
     updateAllOffButton()
+  }
+
+  private func setupLayout() {
+    let titleLabel = UILabel()
+    titleLabel.text = String(localized: "Effects")
+    titleLabel.font = .preferredFont(forTextStyle: .headline)
+    titleLabel.adjustsFontForContentSizeCategory = true
+    titleLabel.textColor = .label
+    titleLabel.accessibilityTraits = .header
+
+    allOffButton.configuration?.title = String(localized: "All off")
+    allOffButton.addAction(UIAction { [weak self] _ in self?.switchAllOff() }, for: .touchUpInside)
+
+    let doneButton = UIButton(configuration: .plain())
+    doneButton.configuration?.title = String(localized: "Done")
+    doneButton.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .touchUpInside)
+
+    let header = UIView()
+    // larger text would not fit into one row
+    header.maximumContentSizeCategory = .accessibilityMedium
+    for view in [titleLabel, allOffButton, doneButton] {
+      view.translatesAutoresizingMaskIntoConstraints = false
+      header.addSubview(view)
+    }
+    for view in [header, tableView] {
+      view.translatesAutoresizingMaskIntoConstraints = false
+      self.view.addSubview(view)
+    }
+    let safeArea = view.safeAreaLayoutGuide
+    NSLayoutConstraint.activate([
+      header.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 14),
+      header.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 8),
+      header.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -8),
+      header.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
+      titleLabel.centerXAnchor.constraint(equalTo: header.centerXAnchor),
+      titleLabel.centerYAnchor.constraint(equalTo: header.centerYAnchor),
+      allOffButton.leadingAnchor.constraint(equalTo: header.leadingAnchor),
+      allOffButton.topAnchor.constraint(equalTo: header.topAnchor),
+      allOffButton.bottomAnchor.constraint(equalTo: header.bottomAnchor),
+      doneButton.trailingAnchor.constraint(equalTo: header.trailingAnchor),
+      doneButton.topAnchor.constraint(equalTo: header.topAnchor),
+      doneButton.bottomAnchor.constraint(equalTo: header.bottomAnchor),
+
+      tableView.topAnchor.constraint(equalTo: header.bottomAnchor),
+      tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+    ])
   }
 
   private func switchAllOff() {
@@ -39,16 +94,18 @@ final class EffectsViewController: UITableViewController {
   }
 
   private func updateAllOffButton() {
-    navigationItem.leftBarButtonItem?.isEnabled = !Effect.enabled().isEmpty
+    allOffButton.isEnabled = !Effect.enabled().isEmpty
   }
+}
 
-  // MARK: - Table
+// MARK: - UITableViewDataSource
+extension EffectsViewController: UITableViewDataSource {
 
-  override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
+  func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int {
     Effect.allCases.count
   }
 
-  override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+  func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
     let cell = tableView.dequeueReusableCell(withIdentifier: "effect", for: indexPath)
     let effect = Effect.allCases[indexPath.row]
 

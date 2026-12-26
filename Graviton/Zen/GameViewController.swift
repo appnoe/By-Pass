@@ -151,18 +151,29 @@ extension GameViewController {
   }
 
   @objc func effectsTapped(_ sender: UIButton) {
-    let navigation = UINavigationController(rootViewController: EffectsViewController { [weak self] in
-      self?.applyEffects()
-    })
-    navigation.overrideUserInterfaceStyle = .dark
-    navigation.view.tintColor = HUDStyle.ember
-    if let sheet = navigation.sheetPresentationController {
+    // the dock stays usable while the menu is open
+    if let menu = presentedViewController as? EffectsViewController {
+      menu.dismiss(animated: true)
+      return
+    }
+    let menu = EffectsViewController { [weak self] in self?.applyEffects() }
+    menu.overrideUserInterfaceStyle = .dark
+    menu.view.tintColor = HUDStyle.ember
+    if UIDevice.current.userInterfaceIdiom == .pad {
+      menu.modalPresentationStyle = .popover
+      menu.popoverPresentationController?.sourceView = sender
+      menu.popoverPresentationController?.backgroundColor = EffectsViewController.backgroundColor
+      menu.popoverPresentationController?.passthroughViews = [contentView]
+    }
+    // in a narrow window on iPad the popover turns into a sheet
+    if let sheet = menu.popoverPresentationController?.adaptiveSheetPresentationController
+      ?? menu.sheetPresentationController {
       sheet.detents = [.medium(), .large()]
       sheet.prefersGrabberVisible = true
       // keep the simulation visible while trying out effects
       sheet.largestUndimmedDetentIdentifier = .medium
     }
-    present(navigation, animated: true)
+    present(menu, animated: true)
   }
 
   private func applyEffects() {

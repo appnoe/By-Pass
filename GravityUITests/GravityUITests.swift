@@ -122,6 +122,24 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(emptyCount.waitForExistence(timeout: 5))
   }
 
+  /// The app once hung on an iPad while the menu was laid out.
+  func test_effectsMenu_opensAgainAndAfterRotation() throws {
+    let effects = app.buttons["Effects"]
+    XCTAssertTrue(effects.waitForExistence(timeout: 15))
+    let firstSwitch = app.switches["effect.fixedSuns"]
+
+    for isLandscape in [false, true] {
+      if isLandscape { rotateToLandscape() }
+      for _ in 0..<3 {
+        effects.tap()
+        XCTAssertTrue(firstSwitch.waitForExistence(timeout: 5))
+        XCTAssertTrue(firstSwitch.isHittable)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(firstSwitch.waitForNonExistence(timeout: 5))
+      }
+    }
+  }
+
   func test_effectsSheet_switchesEffectsIndividually() throws {
     let effects = app.buttons["Effects"]
     XCTAssertTrue(effects.waitForExistence(timeout: 15))
