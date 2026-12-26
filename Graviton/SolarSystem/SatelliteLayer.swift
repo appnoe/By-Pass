@@ -9,6 +9,8 @@ final class SatelliteLayer: SKNode {
   private var swarms: [SatelliteGroup: Swarm] = [:]
   /// Fades the satellites in and out, 0 is invisible.
   private var visibility: CGFloat = 0
+  /// Part of the layer that no controls cover.
+  private var labelArea = CGRect.null
 
   override init() {
     super.init()
@@ -19,7 +21,7 @@ final class SatelliteLayer: SKNode {
 
   required init?(coder aDecoder: NSCoder) { fatalError() }
 
-  func setSatellites(_ satellites: [SatelliteGroup: [Satellite]]) {
+  func setSatellites(_ satellites: [SatelliteGroup: [ArtificialSatellite]]) {
     for (group, swarm) in swarms where satellites[group] != swarm.satellites {
       swarm.removeFromParent()
       swarms[group] = nil
@@ -31,7 +33,7 @@ final class SatelliteLayer: SKNode {
     }
   }
 
-  func update(camera: SolarCamera, earth: SIMD2<Double>, days: Double, isVisible: Bool, dt: Double) {
+  func update(camera: SolarCamera, earth: SIMD2<Double>, days: Double, isVisible: Bool, clearArea: CGRect, dt: Double) {
     // from far away all of them would sit on the dot that marks the Earth
     let reach = camera.points(42_164)
     let closeness = min(max((reach - 24) / 24, 0), 1)
@@ -46,16 +48,21 @@ final class SatelliteLayer: SKNode {
     for swarm in swarms.values {
       swarm.update(kmPerPoint: camera.kmPerPoint, visible: visible, days: days)
     }
+    labelArea = clearArea.offsetBy(dx: -position.x, dy: -position.y)
   }
 
   /// Names of satellites give way to names of planets and moons, given in the
-  /// coordinates of the scene.
-  func hideLabels(covering names: [CGRect]) {
+  /// coordinates of the scene, and to each other.
+  func placeLabels(avoiding names: [CGRect]) {
     guard !isHidden else { return }
-    for swarm in swarms.values {
-      swarm.hideLabel(covering: names.map { $0.offsetBy(dx: -position.x, dy: -position.y) })
+    var taken = names.map { $0.offsetBy(dx: -position.x, dy: -position.y) }
+    for group in SatelliteGroup.allCases {
+      if let frame = swarms[group]?.placeLabel(in: labelArea, avoiding: taken) { taken.append(frame) }
     }
   }
+
+  /// Places of the names in the layer that can be seen.
+  var labelFrames: [CGRect] { swarms.values.compactMap(\.labelFrame) }
 
   /// Places of the dots in the layer that can be seen.
   func dots(of group: SatelliteGroup) -> [CGPoint] {
@@ -75,18 +82,19 @@ final class SatelliteLayer: SKNode {
 @MainActor
 private final class Swarm: SKNode {
 
-  let satellites: [Satellite]
+  let satellites: [ArtificialSatellite]
   let dots: [SKSpriteNode]
   private let group: SatelliteGroup
-  private var ellipses: [Satellite.Ellipse] = []
+  private var ellipses: [ArtificialSatellite.Ellipse] = []
   /// Time the ellipses were computed for. They turn by a few degrees per day.
   private var ellipseDays = -Double.infinity
   private let orbitLine = SKShapeNode()
   private let label = SKLabelNode()
-  /// Satellite that carries the name.
-  private var labelled = 0
+  private var backdrop: SKShapeNode?
+  /// Satellite that carries the name of the group.
+  private var labelled: Int?
 
-  init(group: SatelliteGroup, satellites: [Satellite]) {
+  init(group: SatelliteGroup, satellites: [ArtificialSatellite]) {
     self.group = group
     self.satellites = satellites
     let texture = Swarm.texture(for: group)
@@ -108,7 +116,16 @@ private final class Swarm: SKNode {
     ])
     label.verticalAlignmentMode = .center
     label.horizontalAlignmentMode = .left
+    label.zPosition = 0.05
     addChild(label)
+    // readable in front of thousands of dots
+    let size = CGSize(width: label.frame.width + 6, height: label.frame.height + 4)
+    let backdrop = SKShapeNode(rectOf: size, cornerRadius: 4)
+    backdrop.fillColor = UIColor.black.withAlphaComponent(0.6)
+    backdrop.lineWidth = 0
+    backdrop.zPosition = -0.02
+    label.addChild(backdrop)
+    self.backdrop = backdrop
     if group == .iss {
       orbitLine.strokeColor = group.color
       orbitLine.lineWidth = 1
@@ -135,29 +152,47 @@ private final class Swarm: SKNode {
       dot.position = point
     }
 
-    // one name for the whole group, it stays with a satellite until that vanishes
-    if dots.indices.contains(labelled), dots[labelled].isHidden {
-      labelled = dots.firstIndex { !$0.isHidden } ?? labelled
-    }
-    label.isHidden = !dots.indices.contains(labelled) || dots[labelled].isHidden
-    if !label.isHidden {
-      let place = dots[labelled].position
-      let gap: CGFloat = 8
-      let fits = place.x + gap + label.frame.width < visible.maxX - 6
-      label.horizontalAlignmentMode = fits ? .left : .right
-      label.position = CGPoint(x: place.x + (fits ? gap : -gap), y: place.y)
-    }
     if group == .iss, let ellipse = ellipses.first {
       orbitLine.path = Swarm.path(of: ellipse, kmPerPoint: kmPerPoint)
     }
   }
 
-  func hideLabel(covering names: [CGRect]) {
-    if names.contains(where: { $0.intersects(label.frame) }) { label.isHidden = true }
+  var labelFrame: CGRect? { backdrop == nil || label.isHidden ? nil : label.frame }
+
+  /// One name for the whole group. It stays with a satellite as long as that is
+  /// in view and has room for it. Returns the place it takes.
+  func placeLabel(in area: CGRect, avoiding taken: [CGRect]) -> CGRect? {
+    guard let backdrop else { return nil }
+    let size = label.frame.size
+
+    func frame(at index: Int) -> CGRect? {
+      guard !dots[index].isHidden else { return nil }
+      let dot = dots[index].position
+      let gap: CGFloat = 8
+      let x = dot.x + gap + size.width <= area.maxX ? dot.x + gap : dot.x - gap - size.width
+      let frame = CGRect(x: x, y: dot.y - size.height / 2, width: size.width, height: size.height)
+      return area.contains(frame) && !taken.contains { $0.intersects(frame.insetBy(dx: -4, dy: -3)) } ? frame : nil
+    }
+
+    var place = labelled.flatMap { frame(at: $0) }
+    if place == nil {
+      labelled = dots.indices.first { index in
+        place = frame(at: index)
+        return place != nil
+      }
+    }
+    label.isHidden = place == nil
+    guard let place else { return nil }
+    let dot = dots[labelled!].position
+    let isRight = place.minX > dot.x
+    label.horizontalAlignmentMode = isRight ? .left : .right
+    label.position = CGPoint(x: isRight ? place.minX : place.maxX, y: dot.y)
+    backdrop.position.x = (isRight ? 1 : -1) * size.width / 2
+    return place
   }
 
   /// The part of an orbit that is not behind the Earth.
-  private static func path(of ellipse: Satellite.Ellipse, kmPerPoint: Double) -> CGPath {
+  private static func path(of ellipse: ArtificialSatellite.Ellipse, kmPerPoint: Double) -> CGPath {
     let path = CGMutablePath()
     var isDrawing = false
     let pieces = 360

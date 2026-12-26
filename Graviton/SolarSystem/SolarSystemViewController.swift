@@ -102,6 +102,9 @@ final class SolarSystemViewController: UIViewController {
     skView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     skView.ignoresSiblingOrder = true
     skView.preferredFramesPerSecond = 120
+    // everything in the picture is also in the controls, and VoiceOver would
+    // have to go through thousands of satellites
+    skView.accessibilityElementsHidden = true
     view.addSubview(skView)
 
     setupControls()
@@ -135,6 +138,7 @@ final class SolarSystemViewController: UIViewController {
     timeButton.showsMenuAsPrimaryAction = true
     updateTimeMenu()
     satelliteButton.showsMenuAsPrimaryAction = true
+    satelliteButton.preferredMenuElementOrder = .fixed
     updateSatelliteMenu()
 
     slider.minimumValue = Float(log10(SolarSystem.luminosities.lowerBound))

@@ -46,7 +46,11 @@ final class SolarSystemScene: SKScene {
 
   /// Orbital elements of the satellites that are switched on.
   var satellites: [SatelliteGroup: SatelliteFeed.Elements] = [:] {
-    didSet { satelliteLayer.setSatellites(satellites.mapValues(\.satellites)) }
+    didSet {
+      satelliteLayer.setSatellites(satellites.mapValues(\.satellites))
+      // the name of the Earth would get lost in the shell of Starlink
+      bodyNodes[.earth]?.surroundings = satellites[.starlink] == nil ? 0 : 7_100
+    }
   }
 
   private(set) var camera2D = SolarCamera()
@@ -56,6 +60,8 @@ final class SolarSystemScene: SKScene {
   private var flight: SolarFlight?
   /// Side of the square that is not covered by controls.
   private var clearSide: CGFloat = 400
+  /// Area without controls in the coordinates of the scene.
+  private var clearArea = CGRect(x: -200, y: -200, width: 400, height: 400)
 
   /// Called several times per second to refresh the readings.
   var onUpdate: (() -> Void)?
@@ -116,6 +122,8 @@ final class SolarSystemScene: SKScene {
     guard size.width > 0, size.height > 0, clearArea.width > 0, clearArea.height > 0 else { return }
     let oldSide = clearSide
     clearSide = min(clearArea.width, clearArea.height)
+    self.clearArea = CGRect(x: -clearArea.width / 2, y: -clearArea.height / 2,
+                            width: clearArea.width, height: clearArea.height)
     anchorPoint = CGPoint(x: clearArea.midX / size.width, y: 1 - clearArea.midY / size.height)
     let viewport = CGRect(x: -anchorPoint.x * size.width, y: -anchorPoint.y * size.height,
                           width: size.width, height: size.height)
@@ -273,7 +281,7 @@ final class SolarSystemScene: SKScene {
                   spin: spin[body] ?? 0, pixel: pixel)
     }
     satelliteLayer.update(camera: camera2D, earth: positions[.earth] ?? .zero, days: days,
-                          isVisible: satelliteObstacle == nil, dt: dt)
+                          isVisible: satelliteObstacle == nil, clearArea: clearArea, dt: dt)
     hideCrowdedLabels()
     drawSunGlow()
     drawLightRings()
@@ -289,7 +297,7 @@ final class SolarSystemScene: SKScene {
         || nodes.contains { $0 !== node && $0.markerFrame?.intersects(frame) == true }
       if isCovering { node.hideLabel() } else { names.append(frame) }
     }
-    satelliteLayer.hideLabels(covering: names)
+    satelliteLayer.placeLabels(avoiding: names)
   }
 
   private func drawSpace(dt: Double) {
@@ -396,6 +404,9 @@ final class SolarBodyNode: SKNode {
   /// Radius an orbit needs on screen before its body gets a ring and a name.
   static let labelDistance: CGFloat = 24
 
+  /// Kilometres around the centre that the name keeps clear of.
+  var surroundings = 0.0
+
   private let body: SolarBody
   private let color: UIColor
   private let orbitLine = SKShapeNode()
@@ -492,7 +503,7 @@ final class SolarBodyNode: SKNode {
   private func placeLabel(camera: SolarCamera, origin: SIMD2<Double>, marker: CGFloat) {
     guard !label.isHidden else { return }
     let size = label.frame.size
-    let edge = body == .sun ? max(camera.points(body.radius), 14) : max(camera.points(body.extent), 9 * marker)
+    let edge = body == .sun ? max(camera.points(body.radius), 14) : max(camera.points(max(body.extent, surroundings)), 9 * marker)
     let below = -edge - 5
     var y = below
     if body != .sun, position.y > camera.project(origin).y {

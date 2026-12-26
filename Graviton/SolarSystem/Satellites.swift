@@ -27,7 +27,7 @@ enum SatelliteGroup: String, CaseIterable, Sendable {
 /// with the full SGP4 model it is off by less than 60 km in the first week,
 /// which is a fraction of a point on screen, and it is fast enough to move
 /// thousands of satellites in every frame.
-struct Satellite: Sendable, Equatable {
+struct ArtificialSatellite: Sendable, Equatable {
   let name: String
   /// Days since J2000 at which the elements are exact.
   let epoch: Double
@@ -89,8 +89,8 @@ struct Satellite: Sendable, Equatable {
     let (ci, si) = (cos(inclination), sin(inclination))
     let major = SIMD3(cw * cn - sw * sn * ci, cw * sn + sw * cn * ci, sw * si)
     let minor = SIMD3(-sw * cn - cw * sn * ci, -sw * sn + cw * cn * ci, cw * si)
-    return Ellipse(major: Satellite.toEcliptic(major, at: days) * semiMajorAxis,
-                   minor: Satellite.toEcliptic(minor, at: days)
+    return Ellipse(major: ArtificialSatellite.toEcliptic(major, at: days) * semiMajorAxis,
+                   minor: ArtificialSatellite.toEcliptic(minor, at: days)
                      * (semiMajorAxis * (1 - eccentricity * eccentricity).squareRoot()),
                    eccentricity: eccentricity)
   }
@@ -118,11 +118,11 @@ struct Satellite: Sendable, Equatable {
 
 // MARK: - CSV
 
-extension Satellite {
+extension ArtificialSatellite {
 
   /// Reads orbital elements in the CSV format of CelesTrak. Lines that cannot be
   /// read are left out.
-  static func parse(csv: String) -> [Satellite] {
+  static func parse(csv: String) -> [ArtificialSatellite] {
     var lines = csv.split(whereSeparator: \.isNewline)[...]
     guard let header = lines.popFirst().map(fields) else { return [] }
     let columns = ["OBJECT_NAME", "EPOCH", "MEAN_MOTION", "ECCENTRICITY", "INCLINATION", "RA_OF_ASC_NODE",
@@ -134,7 +134,7 @@ extension Satellite {
       guard values.count == header.count, let epoch = days(ofEpoch: values[columns[1]]) else { return nil }
       let numbers = columns[2...].compactMap { Double(values[$0]) }.filter(\.isFinite)
       guard numbers.count == 7, numbers[0] > 0, (0..<1).contains(numbers[1]) else { return nil }
-      return Satellite(name: values[columns[0]], epoch: epoch, revolutions: numbers[0], revolutionsChange: numbers[6],
+      return ArtificialSatellite(name: values[columns[0]], epoch: epoch, revolutions: numbers[0], revolutionsChange: numbers[6],
                        eccentricity: numbers[1], inclination: numbers[2], node: numbers[3], perigee: numbers[4],
                        meanAnomaly: numbers[5])
     }
@@ -182,7 +182,7 @@ extension Satellite {
 actor SatelliteFeed {
 
   struct Elements: Sendable {
-    let satellites: [Satellite]
+    let satellites: [ArtificialSatellite]
     let downloaded: Date
   }
 
@@ -239,7 +239,7 @@ actor SatelliteFeed {
     var address = URLComponents(string: "https://celestrak.org/NORAD/elements/gp.php")!
     address.queryItems = [group.query, URLQueryItem(name: "FORMAT", value: "CSV")]
     let (data, status) = try await load(address.url!)
-    let satellites = status == 200 ? Satellite.parse(csv: String(decoding: data, as: UTF8.self)) : []
+    let satellites = status == 200 ? ArtificialSatellite.parse(csv: String(decoding: data, as: UTF8.self)) : []
     guard !satellites.isEmpty else {
       try? save(Data(), as: "pause", date: now().addingTimeInterval(SatelliteFeed.pauseAfterRefusal))
       throw Failure.unavailable
@@ -267,7 +267,7 @@ actor SatelliteFeed {
   private func stored(_ group: SatelliteGroup) -> Elements? {
     let file = folder.appending(path: group.rawValue + ".csv")
     guard let date = date(of: file), let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
-    let satellites = Satellite.parse(csv: text)
+    let satellites = ArtificialSatellite.parse(csv: text)
     return satellites.isEmpty ? nil : Elements(satellites: satellites, downloaded: date)
   }
 

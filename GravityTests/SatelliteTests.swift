@@ -6,11 +6,11 @@ import simd
 @MainActor
 final class SatelliteTests: XCTestCase {
 
-  private static let header = "OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT\r\n"
-  private static let iss = "ISS (ZARYA),1998-067A,2026-12-26T06:00:00.000000,15.49000000,.0006000,51.6400,120.5000,77.2500,210.7500,0,U,25544,999,10000,.25E-3,.14E-3,0\r\n"
-  private static let gps = "NAVSTAR,2020-001A,2026-12-26T12:30:15.500000,2.00563000,.0100000,55.2000,200.0000,45.0000,300.0000,0,U,40000,999,1000,0,-.5E-6,0\r\n"
-  private static let geo = "GEO,2015-001A,2026-12-25T18:00:00.000000,1.00271000,.0003000,.0500,80.0000,150.0000,20.0000,0,U,41000,999,1000,0,.1E-6,0\r\n"
-  private static let csv = header + iss + gps + geo
+  private nonisolated static let header = "OBJECT_NAME,OBJECT_ID,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,EPHEMERIS_TYPE,CLASSIFICATION_TYPE,NORAD_CAT_ID,ELEMENT_SET_NO,REV_AT_EPOCH,BSTAR,MEAN_MOTION_DOT,MEAN_MOTION_DDOT\r\n"
+  private nonisolated static let iss = "ISS (ZARYA),1998-067A,2026-12-26T06:00:00.000000,15.49000000,.0006000,51.6400,120.5000,77.2500,210.7500,0,U,25544,999,10000,.25E-3,.14E-3,0\r\n"
+  private nonisolated static let gps = "NAVSTAR,2020-001A,2026-12-26T12:30:15.500000,2.00563000,.0100000,55.2000,200.0000,45.0000,300.0000,0,U,40000,999,1000,0,-.5E-6,0\r\n"
+  private nonisolated static let geo = "GEO,2015-001A,2026-12-25T18:00:00.000000,1.00271000,.0003000,.0500,80.0000,150.0000,20.0000,0,U,41000,999,1000,0,.1E-6,0\r\n"
+  private nonisolated static let csv = header + iss + gps + geo
 
   /// 26 December 2026, 12:00 UTC.
   private let days = 9_856.0
@@ -20,7 +20,7 @@ final class SatelliteTests: XCTestCase {
 
   /// Reference: SGP4 (Vallado), turned into the ecliptic of J2000.
   func test_positions_areCloseToSGP4() throws {
-    let satellites = Satellite.parse(csv: Self.csv)
+    let satellites = ArtificialSatellite.parse(csv: Self.csv)
     XCTAssertEqual(satellites.map(\.name), ["ISS (ZARYA)", "NAVSTAR", "GEO"])
     let reference: [(Double, [SIMD3<Double>])] = [
       (0, [[4775.4, -2699.6, -4028.8], [-23991.9, -4662.5, -10238.0], [-39708.6, 13056.2, -5498.2]]),
@@ -35,19 +35,19 @@ final class SatelliteTests: XCTestCase {
   }
 
   func test_epoch_isReadAsUTC() throws {
-    let satellite = try XCTUnwrap(Satellite.parse(csv: Self.csv).first)
+    let satellite = try XCTUnwrap(ArtificialSatellite.parse(csv: Self.csv).first)
     XCTAssertEqual(satellite.epoch, 9_855.75, accuracy: 1e-9)
     XCTAssertEqual(SolarSystem.days(of: noon), days, accuracy: 1e-9)
   }
 
   func test_parse_leavesOutWhatItCannotRead() {
-    XCTAssertTrue(Satellite.parse(csv: "").isEmpty)
-    XCTAssertTrue(Satellite.parse(csv: "No GP data found").isEmpty)
-    XCTAssertTrue(Satellite.parse(csv: "<html>\n<body>403</body>").isEmpty)
+    XCTAssertTrue(ArtificialSatellite.parse(csv: "").isEmpty)
+    XCTAssertTrue(ArtificialSatellite.parse(csv: "No GP data found").isEmpty)
+    XCTAssertTrue(ArtificialSatellite.parse(csv: "<html>\n<body>403</body>").isEmpty)
     let broken = Self.header + "X,1,soon,1,0,0,0,0,0,0,U,1,1,1,0,0,0\n" + Self.geo.replacingOccurrences(of: "1.00271000", with: "0")
-    XCTAssertTrue(Satellite.parse(csv: broken).isEmpty)
+    XCTAssertTrue(ArtificialSatellite.parse(csv: broken).isEmpty)
     let quoted = Self.header + Self.iss.replacingOccurrences(of: "ISS (ZARYA)", with: "\"A, B\"")
-    XCTAssertEqual(Satellite.parse(csv: quoted).map(\.name), ["A, B"])
+    XCTAssertEqual(ArtificialSatellite.parse(csv: quoted).map(\.name), ["A, B"])
   }
 
   func test_earthCoversOnlyWhatIsBehindIt() {
@@ -146,7 +146,7 @@ final class SatelliteTests: XCTestCase {
   private func makeScene() -> SolarSystemScene {
     let scene = SolarSystemScene(size: CGSize(width: 400, height: 800))
     scene.layout(size: CGSize(width: 400, height: 800), clearArea: CGRect(x: 0, y: 100, width: 400, height: 500))
-    let geo = Satellite.parse(csv: Self.csv).filter { $0.name == "GEO" }
+    let geo = ArtificialSatellite.parse(csv: Self.csv).filter { $0.name == "GEO" }
     scene.satellites = [.geostationary: .init(satellites: geo, downloaded: Date())]
     return scene
   }
@@ -180,6 +180,32 @@ final class SatelliteTests: XCTestCase {
     XCTAssertNil(scene.satelliteObstacle)
   }
 
+  func test_names_overlapNeitherEachOtherNorTheEdge() {
+    let scene = makeScene()
+    func ring(_ count: Int, revolutions: Double, inclination: Double) -> SatelliteFeed.Elements {
+      let satellites = (0..<count).map {
+        ArtificialSatellite(name: "", epoch: scene.days, revolutions: revolutions, eccentricity: 0,
+                            inclination: inclination, node: 0, perigee: 0, meanAnomaly: Double($0 * 360 / count))
+      }
+      return .init(satellites: satellites, downloaded: Date())
+    }
+    scene.satellites = [.iss: ring(1, revolutions: 15.49, inclination: 51.6), .gps: ring(30, revolutions: 2, inclination: 55),
+                        .geostationary: ring(90, revolutions: 1, inclination: 0)]
+    scene.rate = .hour
+    scene.show(.satellites, animated: false)
+    var mostNames = 0
+    for _ in 0..<300 {
+      scene.advance(by: 1.0 / 30)
+      let frames = scene.satelliteLayer.labelFrames
+      mostNames = max(mostNames, frames.count)
+      for (index, frame) in frames.enumerated() {
+        XCTAssertFalse(frames[(index + 1)...].contains { $0.intersects(frame) })
+        XCTAssertTrue(CGRect(x: -200, y: -250, width: 400, height: 500).insetBy(dx: -0.5, dy: -0.5).contains(frame))
+      }
+    }
+    XCTAssertEqual(mostNames, 3)
+  }
+
   func test_scene_hidesSatellitesFromFarAway() {
     let scene = makeScene()
     scene.rate = .minute
@@ -192,7 +218,7 @@ final class SatelliteTests: XCTestCase {
   func test_thousandsOfSatellites_moveQuickly() {
     let scene = makeScene()
     let many = (0..<10_000).map { index in
-      Satellite(name: "S", epoch: scene.days, revolutions: 15.06, eccentricity: 0.0001, inclination: 53,
+      ArtificialSatellite(name: "S", epoch: scene.days, revolutions: 15.06, eccentricity: 0.0001, inclination: 53,
                 node: Double(index % 72) * 5, perigee: 90, meanAnomaly: Double(index) * 2.6)
     }
     scene.satellites = [.starlink: .init(satellites: many, downloaded: Date())]
