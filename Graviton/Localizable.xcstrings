@@ -893,6 +893,17 @@
         }
       }
     },
+    "Stationary suns": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stehende Sonnen"
+          }
+        }
+      }
+    },
     "Stop recording": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -1098,6 +1109,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zwei oder drei Sonnen nähern sich in Spiralen, senden Wellen aus, die den Raum verbiegen, und verschmelzen."
+          }
+        }
+      }
+    },
+    "Two or three suns stay in place instead of orbiting each other. They send out no gravitational waves meanwhile.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei oder drei Sonnen bleiben stehen, statt sich umeinander zu drehen. Gravitationswellen senden sie dabei nicht aus."
           }
         }
       }
