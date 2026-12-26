@@ -106,6 +106,7 @@ final class EffectsEngine {
       model.suns.kinds = model.suns.kinds.map { _ in .star }
     }
     model.isAntigravityOn = isOn(.antigravity)
+    model.areSunsFixed = isOn(.fixedSuns)
     model.applySuns()
 
     if switchedOn.contains(.wormhole) {
@@ -434,7 +435,7 @@ final class EffectsEngine {
   }
 
   private func updateInspiral(dt: CGFloat) {
-    guard isOn(.gravitationalWaves), model.suns.count > 1 else { return }
+    guard isOn(.gravitationalWaves), model.suns.count > 1, !model.areSunsFixed else { return }
     model.suns.inspiralTime += dt
     let separation = model.suns.separation
     if separation <= EffectMath.mergeSeparation {

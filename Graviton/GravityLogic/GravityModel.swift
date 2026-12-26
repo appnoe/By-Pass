@@ -70,6 +70,8 @@ public class GravityModel {
   var suns = SunSystem.single
   /// The first sun repels instead of attracting.
   var isAntigravityOn = false
+  /// Two or three suns stay where they are instead of orbiting each other.
+  var areSunsFixed = false
   /// All suns are shown as black holes.
   var showsBlackHoles = false
   private weak var scene: SKScene?
@@ -335,7 +337,7 @@ public class GravityModel {
   /// Advances the orbiting suns by `dt` seconds of simulation time.
   /// Call once per frame; updates both visual nodes and gravity-field positions.
   public func updateSunOrbit(dt: CGFloat) {
-    guard suns.count >= 2 else { return }
+    guard suns.count >= 2, !areSunsFixed else { return }
     let spinUp = suns.inspiralTime > 0 ? EffectMath.inspiralSpinUp(separation: suns.separation) : 1
     suns.angle = (suns.angle + suns.angularVelocity * spinUp * dt).truncatingRemainder(dividingBy: 2 * .pi)
 

@@ -6,8 +6,8 @@ By-Pass is an interactive lab for Newtonian physics on iPhone, iPad, Mac and App
 
 ## Features
 
-- Planets with a launch gesture and a live orbit preview (single-sun mode)
-- One sun, a binary star or three suns in a Lagrange triangle
+- Planets with a launch gesture and a live orbit preview (one sun or stationary suns)
+- One sun, a binary star or three suns in a Lagrange triangle, orbiting each other or stationary
 - Gravity between all planets, procedurally generated planet textures
 - Fast forward, screenshots and screen recordings to the photo library
 - Optional cosmic effects, each with its own switch: shattering planets, tidal forces, comets, asteroid showers, black holes, supernovae, gravitational waves, curved spacetime, a wormhole, antigravity, finger gravity and time reversal

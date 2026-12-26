@@ -75,6 +75,25 @@ final class GameSceneTests: XCTestCase {
     XCTAssertEqual(sut.model.satelliteNodes.count, 1)
   }
 
+  func test_orbitPreview_withSeveralSunsOnlyWhileTheyAreFixed() {
+    sut.model.setNumberOfBlackHoles(to: 2, in: sut)
+    // a drag always adds the velocity indicator, the preview is a second node
+    func dragShowsPreview() -> Bool {
+      let touch = FakeTouch(at: CGPoint(x: 250, y: 0))
+      sut.touchesBegan([touch], with: FakeEvent([touch]))
+      let before = sut.children.count
+      touch.point = CGPoint(x: 250, y: -150)
+      sut.touchesMoved([touch], with: FakeEvent([touch]))
+      let added = sut.children.count - before
+      sut.touchesCancelled([touch], with: FakeEvent([touch]))
+      return added == 2
+    }
+
+    XCTAssertFalse(dragShowsPreview())
+    sut.setEffects([.fixedSuns])
+    XCTAssertTrue(dragShowsPreview())
+  }
+
   func test_cancelledTouch_discardsPlanetInsteadOfLaunchingIt() {
     let touch = FakeTouch(at: CGPoint(x: 100, y: 0))
     sut.touchesBegan([touch], with: FakeEvent([touch]))
@@ -91,7 +110,7 @@ final class GameSceneTests: XCTestCase {
 
 private final class FakeTouch: UITouch {
   var fakePhase: UITouch.Phase = .began
-  private let point: CGPoint
+  var point: CGPoint
 
   init(at point: CGPoint) {
     self.point = point

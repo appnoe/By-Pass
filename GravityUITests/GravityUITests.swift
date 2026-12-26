@@ -158,7 +158,7 @@ final class GravityUITests: XCTestCase {
 
   /// Runs every effect on its own for a few seconds and keeps a picture of it.
   func test_everyEffect_runsOnItsOwn() throws {
-    let names = ["collisions", "tides", "comets", "asteroids", "blackHole", "supernova", "gravitationalWaves",
+    let names = ["fixedSuns", "collisions", "tides", "comets", "asteroids", "blackHole", "supernova", "gravitationalWaves",
                  "spacetimeGrid", "wormhole", "antigravity", "fingerGravity", "timeReversal", "impactFeedback"]
     let baseArguments = app.launchArguments
     for name in names {
@@ -170,6 +170,9 @@ final class GravityUITests: XCTestCase {
       switch name {
       case "supernova":
         center.press(forDuration: 2)
+      case "fixedSuns":
+        app.buttons["3 suns"].tap()
+        sleep(4)
       case "gravitationalWaves":
         app.buttons["2 suns"].tap()
         app.buttons["Fast forward"].tap()

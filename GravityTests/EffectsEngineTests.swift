@@ -56,6 +56,40 @@ final class EffectsEngineTests: XCTestCase {
     XCTAssertLessThanOrEqual(scene.children.count, nodesBefore + transient)
   }
 
+  // MARK: - Stationary suns
+
+  func test_fixedSuns_stopTheOrbitWhereItIsAndLetItContinue() {
+    for count in [2, 3] {
+      model.setNumberOfBlackHoles(to: count, in: scene)
+      model.updateSunOrbit(dt: 0.5)
+      let stopped = model.activeSunPositions()
+
+      scene.setEffects([.fixedSuns])
+      model.updateSunOrbit(dt: 0.5)
+      XCTAssertEqual(model.activeSunPositions(), stopped)
+      // SpriteKit stores positions in single precision
+      for position in [model.secondCenter.position, model.secondGravityNode.position] {
+        XCTAssertEqual(position.x, stopped[1].x, accuracy: 0.001)
+        XCTAssertEqual(position.y, stopped[1].y, accuracy: 0.001)
+      }
+
+      scene.setEffects([])
+      model.updateSunOrbit(dt: 0.5)
+      XCTAssertNotEqual(model.activeSunPositions(), stopped)
+    }
+  }
+
+  func test_fixedSuns_doNotSpiralInwards() {
+    model.setNumberOfBlackHoles(to: 2, in: scene)
+    scene.setEffects([.fixedSuns, .gravitationalWaves])
+    let before = model.activeSunPositions()
+
+    run(seconds: EffectMath.inspiralDuration + 5)
+
+    XCTAssertEqual(model.activeSunPositions(), before)
+    XCTAssertTrue(sut.waves.isEmpty)
+  }
+
   // MARK: - Collisions
 
   func test_collisionsOff_planetsKeepBouncing() {
