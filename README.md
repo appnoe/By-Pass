@@ -91,7 +91,7 @@ scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
 
 ## Credits
 
-By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser. Satellite orbits: [CelesTrak](https://celestrak.org). The app asks for them only when satellites are switched on, at most once a day, and never in tests: CelesTrak [blocks](https://celestrak.org/usage-policy.php) whoever asks too often.
+By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser. Satellite orbits: [CelesTrak](https://celestrak.org). The app asks for them only when satellites are switched on, at most once a day after a successful download and two hours after a refusal, and never in tests: CelesTrak [blocks](https://celestrak.org/usage-policy.php) whoever asks too often.
 
 ## Licence
 

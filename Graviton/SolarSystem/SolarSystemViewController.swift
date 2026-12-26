@@ -71,7 +71,7 @@ final class SolarSystemViewController: UIViewController {
   private var music: SKAudioNode?
   private var hasAppeared = false
 
-  private let satelliteFeed = SatelliteFeed()
+  private let satelliteFeed = SatelliteFeed.shared
   /// Always starts empty: only tapping the switch contacts CelesTrak.
   private var satelliteGroups: Set<SatelliteGroup> = []
   private var satelliteTask: Task<Void, Never>?
@@ -102,9 +102,6 @@ final class SolarSystemViewController: UIViewController {
     skView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     skView.ignoresSiblingOrder = true
     skView.preferredFramesPerSecond = 120
-    // everything in the picture is also in the controls, and VoiceOver would
-    // have to go through thousands of satellites
-    skView.accessibilityElementsHidden = true
     view.addSubview(skView)
 
     setupControls()
@@ -336,6 +333,8 @@ final class SolarSystemViewController: UIViewController {
     }
     satelliteButton.menu = UIMenu(title: String(localized: "Orbit data from CelesTrak"), children: actions)
     satelliteButton.setActive(!satelliteGroups.isEmpty)
+    // VoiceOver would have to go through thousands of dots
+    skView.accessibilityElementsHidden = !satelliteGroups.isEmpty
     satelliteButton.accessibilityValue = satelliteGroups.isEmpty ? String(localized: "Off") : String(localized: "On")
   }
 

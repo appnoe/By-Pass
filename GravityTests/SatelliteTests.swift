@@ -69,8 +69,10 @@ final class SatelliteTests: XCTestCase {
       self.isOffline = isOffline
     }
 
-    func answer(_ url: URL) throws -> (data: Data, status: Int) {
+    func answer(_ url: URL) async throws -> (data: Data, status: Int) {
       urls.append(url)
+      // long enough for a second question to arrive meanwhile
+      try await Task.sleep(for: .milliseconds(50))
       if isOffline { throw URLError(.notConnectedToInternet) }
       return (Data(SatelliteTests.csv.utf8), status)
     }
@@ -127,6 +129,16 @@ final class SatelliteTests: XCTestCase {
     _ = try await feed(server, hoursLater: 2.1).elements(of: .gps)
     urls = await server.urls
     XCTAssertEqual(urls.count, 2)
+  }
+
+  func test_feed_keepsThePauseWithoutRoomForFiles() async throws {
+    try Data().write(to: folder)  // a file where the folder should be
+    let server = Server()
+    await server.set(status: 403)
+    let feed = feed(server)
+    for _ in 0..<2 { _ = try? await feed.elements(of: .gps) }
+    let urls = await server.urls
+    XCTAssertEqual(urls.count, 1)
   }
 
   func test_feed_waitsOnlyOnceForAServerThatIsDown() async throws {

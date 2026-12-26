@@ -188,19 +188,25 @@ actor SatelliteFeed {
 
   enum Failure: Error { case unavailable }
 
+  /// One for the whole app, so that reopening the solar system neither repeats a
+  /// download that is still running nor forgets a pause.
+  static let shared = SatelliteFeed()
+
   typealias Load = @Sendable (URL) async throws -> (data: Data, status: Int)
 
   static let refreshInterval: TimeInterval = 86_400
   static let pauseAfterRefusal: TimeInterval = 2 * 3_600
   /// Spares the other groups from waiting for the same silent server.
   static let pauseWithoutConnection: TimeInterval = 60
-  /// Older elements would put the satellites in the wrong place.
+  /// After the download. Older elements would put the satellites in the wrong place.
   static let longestUse: TimeInterval = SolarSystem.satelliteDays * 86_400
 
   private let folder: URL
   private let load: Load
   private let now: @Sendable () -> Date
-  private var unreachableUntil = Date.distantPast
+  // kept in memory as well, in case the device has no room for the files
+  private var silentUntil = Date.distantPast
+  private var recent: [SatelliteGroup: Elements] = [:]
   private var running: [SatelliteGroup: Task<Elements, Error>] = [:]
 
   init(folder: URL = SatelliteFeed.defaultFolder, now: @escaping @Sendable () -> Date = { Date() },
@@ -210,10 +216,16 @@ actor SatelliteFeed {
     self.load = load
   }
 
+  #if DEBUG
+  /// Tests bring their own orbits, with them the app never asks CelesTrak.
+  private static var testFolder: URL? {
+    UserDefaults.standard.string(forKey: "satellites.folder").map { URL(filePath: $0) }
+  }
+  #endif
+
   static var defaultFolder: URL {
     #if DEBUG
-    // tests bring their own orbits instead of asking CelesTrak again and again
-    if let path = UserDefaults.standard.string(forKey: "satellites.folder") { return URL(filePath: path) }
+    if let testFolder { return testFolder }
     #endif
     return URL.cachesDirectory.appending(path: "satellites")
   }
@@ -227,7 +239,7 @@ actor SatelliteFeed {
   }
 
   private func fetch(_ group: SatelliteGroup) async throws -> Elements {
-    let stored = stored(group)
+    let stored = stored(group) ?? recent[group]
     if let stored, now().timeIntervalSince(stored.downloaded) < SatelliteFeed.refreshInterval { return stored }
     do {
       return try await refresh(group)
@@ -238,26 +250,32 @@ actor SatelliteFeed {
   }
 
   private func refresh(_ group: SatelliteGroup) async throws -> Elements {
-    guard now() >= max(pausedUntil, unreachableUntil) else { throw Failure.unavailable }
+    guard now() >= max(pausedUntil, silentUntil) else { throw Failure.unavailable }
     var address = URLComponents(string: "https://celestrak.org/NORAD/elements/gp.php")!
     address.queryItems = [group.query, URLQueryItem(name: "FORMAT", value: "CSV")]
     let data: Data, status: Int
     do {
       (data, status) = try await load(address.url!)
     } catch {
-      unreachableUntil = now().addingTimeInterval(SatelliteFeed.pauseWithoutConnection)
+      silentUntil = now().addingTimeInterval(SatelliteFeed.pauseWithoutConnection)
       throw error
     }
     let satellites = status == 200 ? ArtificialSatellite.parse(csv: String(decoding: data, as: UTF8.self)) : []
     guard !satellites.isEmpty else {
-      try? save(Data(), as: "pause", date: now().addingTimeInterval(SatelliteFeed.pauseAfterRefusal))
+      silentUntil = now().addingTimeInterval(SatelliteFeed.pauseAfterRefusal)
+      try? save(Data(), as: "pause", date: silentUntil)
       throw Failure.unavailable
     }
     try? save(data, as: group.rawValue + ".csv", date: now())
-    return Elements(satellites: satellites, downloaded: now())
+    let elements = Elements(satellites: satellites, downloaded: now())
+    recent[group] = elements
+    return elements
   }
 
   private static let download: Load = { url in
+    #if DEBUG
+    if testFolder != nil { throw Failure.unavailable }
+    #endif
     let configuration = URLSessionConfiguration.ephemeral
     configuration.timeoutIntervalForRequest = 15
     let session = URLSession(configuration: configuration)
@@ -281,13 +299,13 @@ actor SatelliteFeed {
   }
 
   private func date(of file: URL) -> Date? {
-    try? FileManager.default.attributesOfItem(atPath: file.path())[.modificationDate] as? Date
+    try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false))[.modificationDate] as? Date
   }
 
   private func save(_ data: Data, as name: String, date: Date) throws {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let file = folder.appending(path: name)
     try data.write(to: file, options: .atomic)
-    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path())
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path(percentEncoded: false))
   }
 }
