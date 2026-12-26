@@ -211,8 +211,11 @@ extension GameViewController {
     guard presentedViewController == nil else { return }
     gameScene?.setSound(enabled: false)
     contentView.skView.isPaused = true
+    // VoiceOver would still find the controls behind the new screen
+    contentView.accessibilityElementsHidden = true
     present(SolarSystemViewController { [weak self] in
       self?.contentView.skView.isPaused = false
+      self?.contentView.accessibilityElementsHidden = false
       self?.applySoundSetting()
     }, animated: true)
   }

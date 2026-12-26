@@ -184,4 +184,19 @@ final class SolarSystemTests: XCTestCase {
       XCTAssertFalse(scene.children.isEmpty)
     }
   }
+
+  @MainActor
+  func test_music_playsOnlyWhenSoundIsOn() throws {
+    let defaults = UserDefaults.standard
+    let before = defaults.object(forKey: "soundEnabled")
+    defer { defaults.set(before, forKey: "soundEnabled") }
+    for isOn in [false, true] {
+      defaults.set(isOn, forKey: "soundEnabled")
+      let controller = SolarSystemViewController {}
+      controller.loadViewIfNeeded()
+      let skView = try XCTUnwrap(controller.view.subviews.lazy.compactMap { $0 as? SKView }.first)
+      let music = try XCTUnwrap(skView.scene).children.filter { $0 is SKAudioNode }
+      XCTAssertEqual(music.count, isOn ? 1 : 0)
+    }
+  }
 }

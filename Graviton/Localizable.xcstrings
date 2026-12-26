@@ -52,7 +52,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ km Durchmesser, 109-mal so breit wie die Erde.\nLicht braucht von hier bis zur Erde %2$@."
+            "value": "%1$@ km Durchmesser, das 109-Fache der Erde.\nLicht braucht von hier bis zur Erde %2$@."
           }
         }
       }
@@ -926,13 +926,13 @@
         }
       }
     },
-    "Sunlight takes %@ and alone warms it to about %@ °C": {
+    "Sunlight takes %@ and alone\nwarms it to about %@ °C": {
       "extractionState": "extracted_with_value",
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sonnenlicht braucht %1$@ und wärmt allein auf etwa %2$@ °C"
+            "value": "Sonnenlicht braucht %1$@\nund wärmt allein auf etwa %2$@ °C"
           }
         }
       }

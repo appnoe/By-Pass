@@ -175,12 +175,6 @@ final class GravityUITests: XCTestCase {
     app.buttons["Inner planets"].tap()
     sleep(3)
     takeScreenshot(named: "solar_inner")
-    app.buttons["Brightness of the Sun"].tap()
-    app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.55)
-    sleep(1)
-    takeScreenshot(named: "solar_brighter")
-    app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.29)
-    app.buttons["Brightness of the Sun"].tap()
 
     app.buttons["Light travel time"].tap()
     sleep(1)
@@ -200,15 +194,89 @@ final class GravityUITests: XCTestCase {
       takeScreenshot(named: "solar_\(name)")
     }
 
+    app.buttons["Back to the simulation"].tap()
+    XCTAssertTrue(open.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Clear"].isHittable)
+  }
+
+  func test_solarSystem_landscapeAndBrightness() throws {
+    let open = app.buttons["Solar system"]
+    XCTAssertTrue(open.waitForExistence(timeout: 15))
+    open.tap()
+    XCTAssertTrue(app.staticTexts["solar.title"].waitForExistence(timeout: 5))
     rotateToLandscape(watching: "Back to the simulation")
+    app.buttons["Inner planets"].tap()
+    sleep(4)
+    takeScreenshot(named: "solar_landscape")
     for label in ["Speed of time", "Sound", "Back to the simulation"] {
       XCTAssertTrue(app.buttons[label].isHittable, "\(label) not reachable in landscape")
     }
-    takeScreenshot(named: "solar_landscape")
+    app.buttons["All planets"].tap()
+    sleep(5)
+    takeScreenshot(named: "solar_landscape_all")
+    XCUIDevice.shared.orientation = .portrait
+    sleep(2)
+
+    app.buttons["Brightness of the Sun"].tap()
+    app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.55)
+    sleep(4)
+    takeScreenshot(named: "solar_brighter")
 
     app.buttons["Back to the simulation"].tap()
     XCTAssertTrue(open.waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["Clear"].isHittable)
+  }
+
+  func test_solarSystem_gesturesAndTime() throws {
+    let open = app.buttons["Solar system"]
+    XCTAssertTrue(open.waitForExistence(timeout: 15))
+    let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+'")).firstMatch
+    sleep(2)
+    let planets = try XCTUnwrap(Int(count.label))
+    open.tap()
+    let title = app.staticTexts["solar.title"], date = app.staticTexts["solar.date"]
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    sleep(5)
+
+    // the sun lies in the middle between the panel and the controls
+    let top = app.staticTexts["solar.title"].frame.maxY + 55, bottom = date.frame.minY
+    let sun = app.coordinate(withNormalizedOffset: .zero)
+      .withOffset(CGVector(dx: app.frame.midX, dy: (top + bottom) / 2))
+    sun.tap()
+    XCTAssertTrue(app.buttons["Inner planets"].isSelected)
+    sleep(4)
+    sun.tap()
+    XCTAssertEqual(title.label, "Sun")
+    sleep(5)
+
+    sun.press(forDuration: 0.05, thenDragTo: sun.withOffset(CGVector(dx: 80, dy: 60)))
+    XCTAssertEqual(title.label, "Solar system to scale")
+    let canvas = app.windows.firstMatch
+    canvas.pinch(withScale: 0.3, velocity: -2)
+    canvas.pinch(withScale: 2, velocity: 2)
+    takeScreenshot(named: "solar_moved")
+
+    let time = app.buttons["Speed of time"]
+    for rate in ["1 hour per second", "1 day per second", "1 month per second", "1 year per second", "Real time"] {
+      time.tap()
+      let item = app.buttons[rate]
+      XCTAssertTrue(item.waitForExistence(timeout: 3), "\(rate) missing")
+      if rate == "1 hour per second" { takeScreenshot(named: "solar_time_menu") }
+      item.tap()
+      sleep(2)
+      XCTAssertEqual(time.value as? String, rate)
+    }
+    let later = date.label
+    time.tap()
+    app.buttons["Back to today"].tap()
+    sleep(1)
+    XCTAssertNotEqual(date.label, later)
+    let today = Date().formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Locale(identifier: "en_US")))
+    XCTAssertTrue(date.label.hasPrefix(today), "\(date.label) is not \(today)")
+
+    app.buttons["Back to the simulation"].tap()
+    XCTAssertTrue(app.buttons["Clear"].waitForExistence(timeout: 5))
+    XCTAssertLessThanOrEqual(try XCTUnwrap(Int(count.label)), planets, "closing must not add planets")
   }
 
   /// Runs every effect on its own for a few seconds and keeps a picture of it.

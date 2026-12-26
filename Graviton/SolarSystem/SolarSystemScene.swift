@@ -433,8 +433,24 @@ final class SolarBodyNode: SKNode {
     dot.isHidden = !isInView || marker <= 0
     dot.alpha = marker
     label.isHidden = !isInView || (body == .sun ? camera.points(SolarSystem.astronomicalUnit) < 60 : !isSeparate)
-    let edge = body == .sun ? max(radius, 14) : max(camera.points(body.extent), 9 * marker)
-    label.position = CGPoint(x: 0, y: -edge - 5)
+    placeLabel(camera: camera, origin: origin, marker: marker)
+  }
+
+  /// Markers carry their name on the side facing away from the centre of their
+  /// orbit, where it covers no other body. A visible body has it underneath.
+  private func placeLabel(camera: SolarCamera, origin: SIMD2<Double>, marker: CGFloat) {
+    guard !label.isHidden else { return }
+    let size = label.frame.size
+    let edge = body == .sun ? max(camera.points(body.radius), 14) : max(camera.points(body.extent), 9 * marker)
+    let below = -edge - 5
+    var y = below
+    if body != .sun, position.y > camera.project(origin).y {
+      y += (edge + 5 + size.height - below) * marker
+    }
+    // stays on screen as long as the body does
+    let half = size.width / 2 + 6
+    let x = min(max(position.x, camera.viewport.minX + half), camera.viewport.maxX - half) - position.x
+    label.position = CGPoint(x: x, y: y)
   }
 
   private func drawSurface(radius: CGFloat, isInView: Bool, worldPosition: SIMD2<Double>, spin: Double, pixel: CGFloat) {

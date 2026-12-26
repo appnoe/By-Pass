@@ -55,7 +55,7 @@ enum SolarShaders {
     color *= 0.82 + 0.36 * fine;
 
     // polar cap and clouds
-    float cap = smoothstep(u_cover.x, u_cover.x + 0.04, q.z + (rough - 0.5) * 0.12);
+    float cap = smoothstep(u_cover.x, u_cover.x + 0.04, q.z + (rough - 0.5) * 0.16 + (fine - 0.5) * 0.12);
     color = mix(color, vec3(0.93, 0.96, 1.0), cap);
     float cloud = smoothstep(0.5, 0.72, bpFbm(q * 3.2 + vec3(rough * 1.5, 2.0, 9.0)));
     color = mix(color, vec3(1.0), cloud * u_cover.y);
@@ -103,7 +103,9 @@ enum SolarShaders {
     float grain = bpFbm(n * 14.0 + vec3(flow * 2.0, u_time * 0.05, 0.0));
     float heat = 0.55 + 0.75 * (0.6 * grain + 0.4 * flow);
     float limb = 0.42 + 0.58 * pow(z, 0.55);
-    vec3 color = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.93, 0.66), clamp((heat - 0.62) * 2.2, 0.0, 1.0)) * limb * 1.15;
+    vec3 color = mix(vec3(1.0, 0.42, 0.06), vec3(1.0, 0.93, 0.66), clamp((heat - 0.62) * 2.2, 0.0, 1.0));
+    // the rim is not only darker but also redder
+    color *= vec3(pow(limb, 0.45), pow(limb, 1.1), pow(limb, 1.9)) * 1.15;
     // corona
     float streams = 0.75 + 0.5 * bpFbm(vec3(p / max(r, 0.001) * 2.5, u_time * 0.04));
     float corona = exp(-max(r - 1.0, 0.0) * 3.2 / streams) * 0.75 * (1.0 - smoothstep(u_extent * 0.55, u_extent, r));
@@ -133,6 +135,8 @@ enum SolarShaders {
     color = mix(color, vec3(0.13, 0.30, 0.86), smoothstep(1.5, 4.0, t));
 
     float glow = mix(0.36, 0.20, smoothstep(-3.0, 1.5, t));
+    // right at the sun its corona is the light, not the tint
+    glow *= mix(0.12, 1.0, smoothstep(-6.5, -3.2, log2(r)));
     float rim = 1.0 - smoothstep(29.5, 42.0, r);
 
     // habitable zone, with soft edges

@@ -32,7 +32,10 @@ final class SolarSystemViewController: UIViewController {
     case heliopause = "solar.heliopause"
 
     var isOn: Bool {
-      get { UserDefaults.standard.object(forKey: rawValue) as? Bool ?? (self == .temperature) }
+      get {
+        let defaults = UserDefaults.standard
+        return defaults.object(forKey: rawValue) == nil ? self == .temperature : defaults.bool(forKey: rawValue)
+      }
       nonmutating set { UserDefaults.standard.set(newValue, forKey: rawValue) }
     }
   }
@@ -59,6 +62,10 @@ final class SolarSystemViewController: UIViewController {
   private let brightnessLabel = UILabel()
   private var brightnessGroup: UIVisualEffectView!
   private var bottomArea = UIStackView()
+  private var portraitPanel: [NSLayoutConstraint] = []
+  private var landscapePanel: [NSLayoutConstraint] = []
+  /// As wide as the dock on a narrow screen, otherwise as wide as its content.
+  private var narrowPicker: NSLayoutConstraint!
   private var music: SKAudioNode?
   private var hasAppeared = false
 
@@ -159,6 +166,7 @@ final class SolarSystemViewController: UIViewController {
 
     bottomArea = UIStackView(arrangedSubviews: [brightnessGroup, readings, picker, dock])
     bottomArea.axis = .vertical
+    bottomArea.alignment = .center
     bottomArea.spacing = 9
     bottomArea.translatesAutoresizingMaskIntoConstraints = false
     view.addSubview(bottomArea)
@@ -167,6 +175,11 @@ final class SolarSystemViewController: UIViewController {
     let safeArea = view.safeAreaLayoutGuide
     let wide = infoPanel.widthAnchor.constraint(equalToConstant: 370)
     wide.priority = .defaultHigh
+    portraitPanel = [infoPanel.centerXAnchor.constraint(equalTo: view.centerXAnchor), wide]
+    // beside the planet, there is no room for both on top of each other
+    landscapePanel = [infoPanel.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 10),
+                      infoPanel.widthAnchor.constraint(equalToConstant: 250)]
+    narrowPicker = picker.widthAnchor.constraint(equalTo: dock.widthAnchor)
     NSLayoutConstraint.activate([
       bottomArea.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor, constant: -12),
       bottomArea.centerXAnchor.constraint(equalTo: view.centerXAnchor),
@@ -174,12 +187,24 @@ final class SolarSystemViewController: UIViewController {
       brightnessLabel.widthAnchor.constraint(equalToConstant: 88),
       brightnessGroup.heightAnchor.constraint(equalToConstant: 44),
       picker.heightAnchor.constraint(equalToConstant: 42),
+      picker.widthAnchor.constraint(lessThanOrEqualTo: safeArea.widthAnchor, constant: -20),
+      brightnessGroup.widthAnchor.constraint(equalTo: dock.widthAnchor),
+      readings.widthAnchor.constraint(equalTo: dock.widthAnchor),
 
       infoPanel.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 8),
-      infoPanel.centerXAnchor.constraint(equalTo: view.centerXAnchor),
       infoPanel.leadingAnchor.constraint(greaterThanOrEqualTo: safeArea.leadingAnchor, constant: 10),
-      wide,
     ])
+    arrangePanel()
+  }
+
+  private var isLow: Bool { view.bounds.height < 500 }
+
+  private func arrangePanel() {
+    narrowPicker.isActive = view.bounds.width < 500
+    let (old, new) = isLow ? (portraitPanel, landscapePanel) : (landscapePanel, portraitPanel)
+    guard new.contains(where: { !$0.isActive }) else { return }
+    NSLayoutConstraint.deactivate(old)
+    NSLayoutConstraint.activate(new)
   }
 
   private func setupGestures() {
@@ -190,11 +215,14 @@ final class SolarSystemViewController: UIViewController {
     skView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap(_:))))
   }
 
+  override func viewWillLayoutSubviews() {
+    super.viewWillLayoutSubviews()
+    arrangePanel()
+  }
+
   override func viewDidLayoutSubviews() {
     super.viewDidLayoutSubviews()
     let bottom = bottomArea.convert(bottomArea.bounds, to: view).minY
-    // in landscape the panel would leave hardly any room, there it covers a bit of space
-    let isLow = view.bounds.height < 500
     let top = isLow ? view.safeAreaInsets.top : infoPanel.frame.maxY
     let area = CGRect(x: 0, y: top, width: view.bounds.width, height: max(bottom - top, 100))
     scene.layout(size: view.bounds.size, clearArea: area.insetBy(dx: 6, dy: 6))
@@ -213,6 +241,7 @@ final class SolarSystemViewController: UIViewController {
 
   private func close() {
     skView.isPaused = true
+    music?.removeFromParent()
     onClose()
     dismiss(animated: true)
   }
@@ -376,11 +405,12 @@ final class SolarSystemViewController: UIViewController {
       let au = (distance / SolarSystem.astronomicalUnit).formatted(.number.precision(.fractionLength(2)))
       lines = [String(localized: "\(diameter) km across, \(au) AU from the Sun")]
     }
-    lines.append(String(localized: "Sunlight takes \(SolarFormat.lightTime(SolarSystem.lightTime(distance))) and alone warms it to about \(celsius) °C"))
+    lines.append(String(localized: "Sunlight takes \(SolarFormat.lightTime(SolarSystem.lightTime(distance))) and alone\nwarms it to about \(celsius) °C"))
     if SolarSystem.habitableZone(luminosity: scene.luminosity).contains(distance / SolarSystem.astronomicalUnit) {
       lines.append(String(localized: "In the habitable zone"))
     }
-    return lines.joined(separator: "\n")
+    // number and unit stay on the same line
+    return lines.joined(separator: "\n").replacing(/(\d) (km|AU|AE|°C)/) { "\($0.1)\u{A0}\($0.2)" }
   }
 }
 
@@ -516,6 +546,7 @@ private final class SolarTargetPicker: UIView {
       if let color { configuration.image = SolarTargetPicker.disc(color) }
       configuration.baseForegroundColor = HUDStyle.idle
       button.configuration = configuration
+      button.setContentCompressionResistancePriority(.required, for: .horizontal)
       buttons.append((target, button))
     }
 
@@ -526,7 +557,11 @@ private final class SolarTargetPicker: UIView {
     scrollView.contentInset = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
     scrollView.addSubview(stack)
     glass.contentView.addSubview(scrollView)
+    let fitting = widthAnchor.constraint(equalTo: stack.widthAnchor, constant: 16)
+    // below the resistance of the names against being squeezed
+    fitting.priority = UILayoutPriority(500)
     NSLayoutConstraint.activate([
+      fitting,
       glass.topAnchor.constraint(equalTo: topAnchor),
       glass.leadingAnchor.constraint(equalTo: leadingAnchor),
       glass.bottomAnchor.constraint(equalTo: bottomAnchor),
