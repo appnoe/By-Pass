@@ -122,6 +122,47 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(emptyCount.waitForExistence(timeout: 5))
   }
 
+  /// The app once hung on an iPad while the menu was laid out.
+  func test_effectsMenu_opensAgainAndAfterRotation() throws {
+    let effects = app.buttons["Effects"]
+    XCTAssertTrue(effects.waitForExistence(timeout: 15))
+    let firstSwitch = app.switches["effect.fixedSuns"]
+
+    for isLandscape in [false, true] {
+      if isLandscape { rotateToLandscape() }
+      for _ in 0..<3 {
+        effects.tap()
+        XCTAssertTrue(firstSwitch.waitForExistence(timeout: 5))
+        let hittable = expectation(for: NSPredicate(format: "isHittable == true"), evaluatedWith: firstSwitch)
+        wait(for: [hittable], timeout: 5)
+        app.buttons["Done"].tap()
+        XCTAssertTrue(firstSwitch.waitForNonExistence(timeout: 5))
+      }
+    }
+  }
+
+  /// On an iPad the dock stays usable beside the menu.
+  func test_effectsMenu_givesWayToOtherScreens() throws {
+    try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
+    let effects = app.buttons["Effects"]
+    XCTAssertTrue(effects.waitForExistence(timeout: 15))
+    let firstSwitch = app.switches["effect.fixedSuns"]
+
+    effects.tap()
+    XCTAssertTrue(firstSwitch.waitForExistence(timeout: 5))
+    rotateToLandscape()
+    XCTAssertTrue(firstSwitch.exists)
+    effects.tap()
+    XCTAssertTrue(firstSwitch.waitForNonExistence(timeout: 5))
+
+    effects.tap()
+    XCTAssertTrue(firstSwitch.waitForExistence(timeout: 5))
+    app.buttons["Info"].tap()
+    let imprint = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'HRB 74943'")).firstMatch
+    XCTAssertTrue(imprint.waitForExistence(timeout: 5))
+    XCTAssertFalse(firstSwitch.exists)
+  }
+
   func test_effectsSheet_switchesEffectsIndividually() throws {
     let effects = app.buttons["Effects"]
     XCTAssertTrue(effects.waitForExistence(timeout: 15))

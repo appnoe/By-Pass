@@ -1,7 +1,7 @@
 import Foundation
 
 /// The optional cosmic effects. Each one is switched on and off separately in
-/// the effects sheet; all of them are off by default.
+/// the effects menu; all of them are off by default.
 enum Effect: String, CaseIterable, Sendable {
   case fixedSuns
   case collisions

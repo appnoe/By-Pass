@@ -151,18 +151,39 @@ extension GameViewController {
   }
 
   @objc func effectsTapped(_ sender: UIButton) {
-    let navigation = UINavigationController(rootViewController: EffectsViewController { [weak self] in
-      self?.applyEffects()
-    })
-    navigation.overrideUserInterfaceStyle = .dark
-    navigation.view.tintColor = HUDStyle.ember
-    if let sheet = navigation.sheetPresentationController {
+    // the dock stays usable while the menu is open
+    if let menu = presentedViewController as? EffectsViewController {
+      menu.dismiss(animated: true)
+      return
+    }
+    let menu = EffectsViewController { [weak self] in self?.applyEffects() }
+    menu.overrideUserInterfaceStyle = .dark
+    menu.view.tintColor = HUDStyle.ember
+    if UIDevice.current.userInterfaceIdiom == .pad {
+      menu.modalPresentationStyle = .popover
+      menu.popoverPresentationController?.sourceView = sender
+      menu.popoverPresentationController?.backgroundColor = EffectsViewController.backgroundColor
+      menu.popoverPresentationController?.passthroughViews = [contentView]
+    }
+    // in a narrow window on iPad the popover turns into a sheet
+    if let sheet = menu.popoverPresentationController?.adaptiveSheetPresentationController
+      ?? menu.sheetPresentationController {
       sheet.detents = [.medium(), .large()]
       sheet.prefersGrabberVisible = true
       // keep the simulation visible while trying out effects
       sheet.largestUndimmedDetentIdentifier = .medium
     }
-    present(navigation, animated: true)
+    present(menu, animated: true)
+  }
+
+  /// The dock works while the effects menu is open, but only one screen can be
+  /// presented at a time.
+  private func presentReplacingMenu(_ controller: UIViewController) {
+    guard let menu = presentedViewController as? EffectsViewController else {
+      present(controller, animated: true)
+      return
+    }
+    menu.dismiss(animated: true) { [weak self] in self?.present(controller, animated: true) }
   }
 
   private func applyEffects() {
@@ -203,21 +224,21 @@ extension GameViewController {
       sheet.prefersGrabberVisible = true
       sheet.preferredCornerRadius = 24
     }
-    present(infoVC, animated: true)
+    presentReplacingMenu(infoVC)
   }
 
   /// The simulation rests while the solar system is on screen.
   @objc func solarSystemTapped(_ sender: UIButton) {
-    guard presentedViewController == nil else { return }
+    guard presentedViewController == nil || presentedViewController is EffectsViewController else { return }
     gameScene?.setSound(enabled: false)
     contentView.skView.isPaused = true
     // VoiceOver would still find the controls behind the new screen
     contentView.accessibilityElementsHidden = true
-    present(SolarSystemViewController { [weak self] in
+    presentReplacingMenu(SolarSystemViewController { [weak self] in
       self?.contentView.skView.isPaused = false
       self?.contentView.accessibilityElementsHidden = false
       self?.applySoundSetting()
-    }, animated: true)
+    })
   }
 
   @objc func sun1Tapped(_ sender: UIButton) { setSunCount(1) }
@@ -306,7 +327,7 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
         UIApplication.shared.open(url)
       }
     })
-    present(alert, animated: true)
+    presentReplacingMenu(alert)
   }
 
   private func startVideoRecording() {
@@ -329,7 +350,7 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
         self?.contentView.captureButton.setRecording(false)
         if let previewVC = previewVC {
           previewVC.previewControllerDelegate = self
-          self?.present(previewVC, animated: true)
+          self?.presentReplacingMenu(previewVC)
         }
       }
     }
