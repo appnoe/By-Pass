@@ -166,7 +166,8 @@ struct SolarSurface {
   let detail: SIMD4<Float>
   /// Edge of the polar cap (above 1: none), cloud cover, rings (1: Saturn), unused.
   var cover = SIMD4<Float>(2, 0, 0, 0)
-  /// Tilt of the axis in radians. Its direction is not modelled.
+  /// Tilt of the axis in radians. Its direction is only modelled for the Earth,
+  /// whose north pole leans towards the top like the orbits of its satellites.
   var tilt: Float = 0
 
   init?(of body: SolarBody) {
@@ -180,7 +181,7 @@ struct SolarSurface {
       detail = [1.6, 7, 0.75, 7]; cover = [2, 0.12, 0, 0]; tilt = 0.046
     case .earth:
       dark = [0.03, 0.15, 0.38]; light = [0.24, 0.40, 0.16]; air = [0.35, 0.62, 1.0]
-      detail = [1.9, 0, 0, 0]; cover = [0.93, 0.75, 0, 0]; tilt = 0.409
+      detail = [1.9, 0, 0, 0]; cover = [0.93, 0.75, 0, 0]; tilt = -0.409
     case .mars:
       dark = [0.42, 0.19, 0.10]; light = [0.80, 0.44, 0.24]; air = [0.55, 0.32, 0.20]
       detail = [2.3, 0, 0, 0]; cover = [0.965, 0.04, 0, 0]; tilt = 0.440

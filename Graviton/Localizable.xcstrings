@@ -68,6 +68,28 @@
         }
       }
     },
+    "%lld GPS and %lld geostationary satellites": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$lld GPS- und %2$lld geostationäre Satelliten"
+          }
+        }
+      }
+    },
+    "%lld Starlink satellites": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld Starlink-Satelliten"
+          }
+        }
+      }
+    },
     "1 day per second": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -86,6 +108,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 Stunde pro Sekunde"
+          }
+        }
+      }
+    },
+    "1 minute per second": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 Minute pro Sekunde"
           }
         }
       }
@@ -530,6 +563,17 @@
         }
       }
     },
+    "Geostationary": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geostationär"
+          }
+        }
+      }
+    },
     "Gravitational waves": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -559,6 +603,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Zum Zurückspulen halten"
+          }
+        }
+      }
+    },
+    "ISS %@ km above the ground": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ISS in %@ km Höhe"
+          }
+        }
+      }
+    },
+    "ISS, GPS and geostationary": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ISS, GPS und geostationäre"
           }
         }
       }
@@ -647,6 +713,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lichtlaufzeit"
+          }
+        }
+      }
+    },
+    "Loading orbit data …": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bahndaten werden geladen …"
           }
         }
       }
@@ -750,6 +827,39 @@
         }
       }
     },
+    "Orbit data could not be loaded. Please try again later.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Bahndaten konnten nicht geladen werden. Bitte später erneut versuchen."
+          }
+        }
+      }
+    },
+    "Orbit data from CelesTrak": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bahndaten von CelesTrak"
+          }
+        }
+      }
+    },
+    "Orbits to scale, dots enlarged": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bahnen maßstäblich, Punkte vergrößert"
+          }
+        }
+      }
+    },
     "Planets too close to a sun are stretched and torn into a stream of debris.": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -779,6 +889,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "Echtzeit"
+          }
+        }
+      }
+    },
+    "Satellite orbits are only known for the days around today.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satellitenbahnen sind nur für die Tage um heute bekannt."
+          }
+        }
+      }
+    },
+    "Satellites": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satelliten"
+          }
+        }
+      }
+    },
+    "Satellites appear at up to 1 hour per second.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satelliten erscheinen bei höchstens 1 Stunde pro Sekunde."
+          }
+        }
+      }
+    },
+    "Satellites around the Earth": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satelliten um die Erde"
           }
         }
       }
@@ -1043,6 +1197,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Der Sonnenwind bläst eine Blase in den interstellaren Raum. Sie endet etwa 120 AE von der Sonne entfernt. Ihre genaue Form ist nicht bekannt."
+          }
+        }
+      }
+    },
+    "Thousands of satellites": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tausende Satelliten"
           }
         }
       }

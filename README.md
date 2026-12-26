@@ -10,6 +10,7 @@ By-Pass is an interactive lab for Newtonian physics on iPhone, iPad, Mac and App
 - One sun, a binary star or three suns in a Lagrange triangle, orbiting each other or stationary
 - Gravity between all planets, procedurally generated planet textures
 - The real solar system in its own mode: sizes, distances and positions true to scale, temperature zones with the habitable zone, light travel time and the solar wind bubble
+- Real satellites around the Earth on their current orbits: ISS, GPS, geostationary satellites and, with its own switch, Starlink
 - Fast forward, screenshots and screen recordings to the photo library
 - Optional cosmic effects, each with its own switch: shattering planets, tidal forces, comets, asteroid showers, black holes, supernovae, gravitational waves, curved spacetime, a wormhole, antigravity, finger gravity and time reversal
 - Liquid Glass control dock, background music with on/off switch
@@ -41,7 +42,7 @@ Project layout:
 |---|---|
 | `Graviton/GravityLogic` | Physics model (`GravityModel`), planets, sun and emitter nodes |
 | `Graviton/GravityLogic/Effects` | Optional effects: settings, maths, nodes and the engine that runs them |
-| `Graviton/SolarSystem` | Solar system mode: orbits, camera, shaders, scene and its controls |
+| `Graviton/SolarSystem` | Solar system mode: orbits, satellites, camera, shaders, scene and its controls |
 | `Graviton/Zen` | Scene, view controller, control dock, splash, onboarding, info sheet |
 | `GravityTests`, `GravityUITests` | Unit and UI tests |
 | `docs` | Privacy policy as published on appnoe.de |
@@ -90,7 +91,7 @@ scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
 
 ## Credits
 
-By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser.
+By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser. Satellite orbits: [CelesTrak](https://celestrak.org). The app asks for them only when satellites are switched on, at most once a day, and never in tests: CelesTrak [blocks](https://celestrak.org/usage-policy.php) whoever asks too often.
 
 ## Licence
 

@@ -199,6 +199,69 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Clear"].isHittable)
   }
 
+  /// Made up orbits, so that tests do not ask CelesTrak: it blocks whoever asks too often.
+  private func writeSatellites() throws -> URL {
+    let folder = FileManager.default.temporaryDirectory.appending(path: "bypass-satellites")
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let epoch = Date().formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false).timeZone(separator: .omitted))
+      .replacingOccurrences(of: "Z", with: ".000000")
+    func write(_ name: String, count: Int, motion: Double, inclination: Double, planes: Int) throws {
+      var csv = "OBJECT_NAME,EPOCH,MEAN_MOTION,ECCENTRICITY,INCLINATION,RA_OF_ASC_NODE,ARG_OF_PERICENTER,MEAN_ANOMALY,MEAN_MOTION_DOT\n"
+      for index in 0..<count {
+        let node = Double(index % planes) * 360 / Double(planes)
+        let anomaly = (Double(index) * 360 / Double(count) * 7).truncatingRemainder(dividingBy: 360)
+        csv += "\(name) \(index),\(epoch),\(motion),.0002,\(inclination),\(node),0,\(anomaly),0\n"
+      }
+      try csv.write(to: folder.appending(path: name + ".csv"), atomically: true, encoding: .utf8)
+    }
+    try write("iss", count: 1, motion: 15.49, inclination: 51.64, planes: 1)
+    try write("gps", count: 31, motion: 2.0056, inclination: 55, planes: 6)
+    try write("geostationary", count: 560, motion: 1.0027, inclination: 0.05, planes: 1)
+    try write("starlink", count: 9_000, motion: 15.06, inclination: 53, planes: 72)
+    return folder
+  }
+
+  func test_solarSystem_satellites() throws {
+    let folder = try writeSatellites()
+    app.terminate()
+    app.launchArguments += ["-satellites.folder", folder.path()]
+    app.launch()
+    let open = app.buttons["Solar system"]
+    XCTAssertTrue(open.waitForExistence(timeout: 15))
+    open.tap()
+    let title = app.staticTexts["solar.title"]
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    sleep(5)
+
+    let satellites = app.buttons["Satellites"]
+    XCTAssertTrue(satellites.isHittable)
+    satellites.tap()
+    sleep(1)
+    takeScreenshot(named: "satellites_menu")
+    app.buttons["ISS, GPS and geostationary"].tap()
+    XCTAssertEqual(title.label, "Satellites around the Earth")
+    XCTAssertEqual(app.buttons["Speed of time"].value as? String, "1 minute per second")
+    XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '31 GPS and 560'")).firstMatch
+      .waitForExistence(timeout: 5))
+    sleep(5)
+    takeScreenshot(named: "satellites_basic")
+
+    satellites.tap()
+    app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Starlink'")).firstMatch.tap()
+    sleep(5)
+    takeScreenshot(named: "satellites_starlink")
+
+    rotateToLandscape(watching: "Back to the simulation")
+    sleep(2)
+    takeScreenshot(named: "satellites_landscape")
+    XCTAssertTrue(satellites.isHittable)
+    XCUIDevice.shared.orientation = .portrait
+    sleep(2)
+
+    app.buttons["Back to the simulation"].tap()
+    XCTAssertTrue(app.buttons["Clear"].waitForExistence(timeout: 5))
+  }
+
   func test_solarSystem_landscapeAndBrightness() throws {
     let open = app.buttons["Solar system"]
     XCTAssertTrue(open.waitForExistence(timeout: 15))
@@ -257,7 +320,7 @@ final class GravityUITests: XCTestCase {
     takeScreenshot(named: "solar_moved")
 
     let time = app.buttons["Speed of time"]
-    for rate in ["1 hour per second", "1 day per second", "1 month per second", "1 year per second", "Real time"] {
+    for rate in ["1 minute per second", "1 hour per second", "1 day per second", "1 month per second", "1 year per second", "Real time"] {
       time.tap()
       let item = app.buttons[rate]
       XCTAssertTrue(item.waitForExistence(timeout: 3), "\(rate) missing")

@@ -234,6 +234,9 @@ enum SolarSystem {
 
   /// 1 January 2000, 12:00 UTC.
   private static let epoch = Date(timeIntervalSince1970: 946_728_000)
+  /// Satellites are only shown this many days before and after their elements
+  /// were measured, later the air and small forces have moved them elsewhere.
+  static let satelliteDays = 14.0
   /// The orbital elements are fitted to 1800–2050 and drift slowly afterwards.
   static let days = date(year: 1800)...date(year: 3000)
 
@@ -244,11 +247,12 @@ enum SolarSystem {
 
 /// How fast time passes in the solar system.
 enum SolarTimeRate: CaseIterable, Sendable {
-  case realTime, hour, day, month, year
+  case realTime, minute, hour, day, month, year
 
   var daysPerSecond: Double {
     switch self {
     case .realTime: 1 / 86_400
+    case .minute:   1 / 1_440
     case .hour:     1 / 24
     case .day:      1
     case .month:    30.4375
@@ -259,6 +263,7 @@ enum SolarTimeRate: CaseIterable, Sendable {
   var title: String {
     switch self {
     case .realTime: String(localized: "Real time")
+    case .minute:   String(localized: "1 minute per second")
     case .hour:     String(localized: "1 hour per second")
     case .day:      String(localized: "1 day per second")
     case .month:    String(localized: "1 month per second")
