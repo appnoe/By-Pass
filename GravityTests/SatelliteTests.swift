@@ -84,9 +84,9 @@ final class SatelliteTests: XCTestCase {
     try? FileManager.default.removeItem(at: folder)
   }
 
-  private func feed(_ server: Server, hoursLater: Double = 0) -> SatelliteFeed {
+  private func feed(_ server: Server, hoursLater: Double = 0, bundled: String? = nil) -> SatelliteFeed {
     let date = noon.addingTimeInterval(hoursLater * 3_600)
-    return SatelliteFeed(folder: folder, now: { date }, load: { try await server.answer($0) })
+    return SatelliteFeed(folder: folder, bundled: { _ in bundled }, now: { date }, load: { try await server.answer($0) })
   }
 
   func test_feed_asksOncePerDay() async throws {
@@ -159,7 +159,7 @@ final class SatelliteTests: XCTestCase {
     let expected: [SatelliteGroup: ClosedRange<Int>] = [.iss: 1...1, .gps: 24...40, .geostationary: 400...800,
                                                         .starlink: 5_000...50_000]
     for (group, count) in expected {
-      let stored = await feed(Server()).storedElements(of: group)
+      let stored = await SatelliteFeed(folder: folder).storedElements(of: group)
       let elements = try XCTUnwrap(stored)
       XCTAssertTrue(count.contains(elements.satellites.count), "\(group): \(elements.satellites.count)")
       XCTAssertGreaterThan(elements.downloaded, Date(timeIntervalSince1970: 1_798_156_800), "24 December 2026")
@@ -167,6 +167,36 @@ final class SatelliteTests: XCTestCase {
         XCTAssertEqual(satellite.semiMajorAxis, 26_560, accuracy: 100)
       }
     }
+  }
+
+  func test_feed_prefersTheNewerOfDownloadedAndBundledOrbits() async throws {
+    let old = Self.header + Self.geo
+    let new = old.replacingOccurrences(of: "2026-12-25", with: "2027-02-25")
+    let server = Server()
+    let before = await feed(server, bundled: old).storedElements(of: .gps)
+    XCTAssertEqual(before?.satellites.count, 1, "bundled ones without any download")
+    _ = try await feed(server, bundled: old).elements(of: .gps)
+    let downloaded = await feed(server, bundled: old).storedElements(of: .gps)
+    XCTAssertEqual(downloaded?.satellites.count, 3)
+    let updated = await feed(server, bundled: new).storedElements(of: .gps)
+    XCTAssertEqual(updated?.satellites.count, 1, "an update of the app brought newer ones")
+  }
+
+  func test_feed_asksOncePerDayWithoutRoomForFiles() async throws {
+    try Data().write(to: folder)  // a file where the folder should be
+    let server = Server()
+    let feed = feed(server)
+    for _ in 0..<2 { _ = try await feed.elements(of: .gps) }
+    let urls = await server.urls
+    XCTAssertEqual(urls.count, 1)
+  }
+
+  func test_oldElements_doNotLeadToAbsurdSpeeds() {
+    let satellite = ArtificialSatellite(name: "", epoch: 0, revolutions: 15, revolutionsChange: -0.03, eccentricity: 0,
+                                        inclination: 53, node: 0, perigee: 0, meanAnomaly: 0)
+    let second = 1 / 86_400.0
+    let speed = simd_distance(satellite.position(at: 365), satellite.position(at: 365 + second))
+    XCTAssertTrue((6...9).contains(speed), "\(speed) km/s")
   }
 
   func test_feed_keepsStoredOrbitsOffline() async throws {

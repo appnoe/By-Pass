@@ -366,10 +366,10 @@ final class SolarSystemViewController: UIViewController {
     updateReadings()
     let groups = SatelliteGroup.allCases.filter(satelliteGroups.contains)
     satelliteTask = Task { [weak self, satelliteFeed] in
-      for group in groups {
+      for group in groups where self?.scene.satellites[group] == nil {
         let elements = await satelliteFeed.storedElements(of: group)
         guard let self, !Task.isCancelled else { return }
-        if scene.satellites[group] == nil { scene.satellites[group] = elements }
+        scene.satellites[group] = elements
         updateReadings()
       }
       for group in groups {
@@ -391,7 +391,7 @@ final class SolarSystemViewController: UIViewController {
     case nil: break
     }
     guard let oldest = scene.satellites.values.map(\.downloaded).min(),
-          Date().timeIntervalSince(oldest) > SolarSystem.satelliteDays * 86_400 else { return nil }
+          abs(scene.days - SolarSystem.days(of: oldest)) > SolarSystem.satelliteDays else { return nil }
     let date = oldest.formatted(date: .abbreviated, time: .omitted)
     return String(localized: "Positions approximate, orbit data from \(date)")
   }

@@ -98,7 +98,10 @@ struct ArtificialSatellite: Sendable, Equatable {
   /// Angle from the centre of the ellipse.
   func anomaly(at days: Double) -> Double {
     let time = days - epoch
-    let mean = meanAnomaly + (meanMotion + meanMotionChange * time) * time
+    // the change only holds for a while, over months it would lead to absurd speeds
+    let limit = SolarSystem.satelliteDays
+    let changing = min(max(time, -limit), limit)
+    let mean = meanAnomaly + meanMotion * time + meanMotionChange * changing * (2 * time - changing)
     return SolarSystem.eccentricAnomaly(mean: mean.remainder(dividingBy: 2 * .pi), eccentricity: eccentricity)
   }
 
@@ -204,12 +207,16 @@ actor SatelliteFeed {
 
   typealias Load = @Sendable (URL) async throws -> (data: Data, status: Int)
 
+  /// CSV that the app brings along.
+  typealias Bundled = @Sendable (SatelliteGroup) -> String?
+
   static let refreshInterval: TimeInterval = 86_400
   static let pauseAfterRefusal: TimeInterval = 2 * 3_600
   /// Spares the other groups from waiting for the same silent server.
   static let pauseWithoutConnection: TimeInterval = 60
 
   private let folder: URL
+  private let bundled: Bundled
   private let load: Load
   private let now: @Sendable () -> Date
   // kept in memory as well, in case the device has no room for the files
@@ -217,9 +224,11 @@ actor SatelliteFeed {
   private var recent: [SatelliteGroup: Elements] = [:]
   private var running: [SatelliteGroup: Task<Elements, Error>] = [:]
 
-  init(folder: URL = SatelliteFeed.defaultFolder, now: @escaping @Sendable () -> Date = { Date() },
+  init(folder: URL = SatelliteFeed.defaultFolder, bundled: @escaping Bundled = SatelliteFeed.readBundle,
+       now: @escaping @Sendable () -> Date = { Date() },
        load: @escaping Load = SatelliteFeed.download) {
     self.folder = folder
+    self.bundled = bundled
     self.now = now
     self.load = load
   }
@@ -240,10 +249,12 @@ actor SatelliteFeed {
 
   /// The newest orbits on the device, without asking CelesTrak.
   func storedElements(of group: SatelliteGroup) -> Elements? {
-    let bundled = Bundle.main.url(forResource: "satellites-" + group.rawValue, withExtension: "csv")
-      .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
-      .map { Elements(satellites: ArtificialSatellite.parse(csv: $0)) }
-    return [stored(group), recent[group], bundled].compactMap(\.self).max { $0.downloaded < $1.downloaded }
+    let bundled = bundled(group).map { Elements(satellites: ArtificialSatellite.parse(csv: $0)) }
+    return [downloaded(group), bundled].compactMap(\.self).max { $0.downloaded < $1.downloaded }
+  }
+
+  private func downloaded(_ group: SatelliteGroup) -> Elements? {
+    [stored(group), recent[group]].compactMap(\.self).max { $0.downloaded < $1.downloaded }
   }
 
   /// Orbits from today, from CelesTrak if necessary.
@@ -256,7 +267,7 @@ actor SatelliteFeed {
   }
 
   private func fetch(_ group: SatelliteGroup) async throws -> Elements {
-    if let stored = stored(group) ?? recent[group],
+    if let stored = downloaded(group),
        now().timeIntervalSince(stored.downloaded) < SatelliteFeed.refreshInterval { return stored }
     return try await refresh(group)
   }
@@ -282,6 +293,11 @@ actor SatelliteFeed {
     let elements = Elements(satellites: satellites, downloaded: now())
     recent[group] = elements
     return elements
+  }
+
+  private static let readBundle: Bundled = { group in
+    Bundle.main.url(forResource: "satellites-" + group.rawValue, withExtension: "csv")
+      .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
   }
 
   private static let download: Load = { url in
