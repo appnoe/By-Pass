@@ -171,6 +171,26 @@ final class DockButton: UIButton {
       }
     }.withRenderingMode(.alwaysTemplate)
   }
+
+  /// A satellite with two solar panels, flying to the upper right.
+  static func satelliteIcon() -> UIImage {
+    UIGraphicsImageRenderer(size: CGSize(width: 26, height: 26)).image { renderer in
+      let context = renderer.cgContext
+      context.translateBy(x: 13, y: 13)
+      context.rotate(by: -.pi / 4)
+      UIColor.black.set()
+      UIBezierPath(roundedRect: CGRect(x: -2.6, y: -3.8, width: 5.2, height: 7.6), cornerRadius: 1.4).fill()
+      context.setLineWidth(1.4)
+      for side in [-1.0, 1.0] {
+        context.move(to: CGPoint(x: side * 2.6, y: 0))
+        context.addLine(to: CGPoint(x: side * 5, y: 0))
+        context.stroke(CGRect(x: side * 8.2 - 3.2, y: -2.8, width: 6.4, height: 5.6))
+        context.move(to: CGPoint(x: side * 8.2, y: -2.8))
+        context.addLine(to: CGPoint(x: side * 8.2, y: 2.8))
+        context.strokePath()
+      }
+    }.withRenderingMode(.alwaysTemplate)
+  }
 }
 
 // MARK: - ShutterButton

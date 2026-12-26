@@ -13,9 +13,15 @@ final class SolarSystemScene: SKScene {
   /// What the camera shows. All of them follow the motion of the body.
   enum Target: Equatable {
     case allPlanets, innerPlanets, heliosphere, body(SolarBody)
+    /// The Earth with room for the geostationary satellites, or for Starlink.
+    case satellites, starlink
 
     var body: SolarBody {
-      if case .body(let body) = self { body } else { .sun }
+      switch self {
+      case .body(let body): body
+      case .satellites, .starlink: .earth
+      default: .sun
+      }
     }
 
     /// Kilometres that have to fit onto the screen.
@@ -24,6 +30,8 @@ final class SolarSystemScene: SKScene {
       case .allPlanets:   66 * SolarSystem.astronomicalUnit
       case .innerPlanets: 3.9 * SolarSystem.astronomicalUnit
       case .heliosphere:  275 * SolarSystem.astronomicalUnit
+      case .satellites:   97_000
+      case .starlink:     17_500
       case .body(let body): body.extent * (body == .saturn ? 2.5 : 3.2)
       }
     }
@@ -36,6 +44,15 @@ final class SolarSystemScene: SKScene {
   var showsLightRings = false
   var showsHeliopause = false
 
+  /// Orbital elements of the satellites that are switched on.
+  var satellites: [SatelliteGroup: SatelliteFeed.Elements] = [:] {
+    didSet {
+      satelliteLayer.setSatellites(satellites.mapValues(\.satellites))
+      // the name of the Earth would get lost in the shell of Starlink
+      bodyNodes[.earth]?.surroundings = satellites[.starlink] == nil ? 0 : 7_100
+    }
+  }
+
   private(set) var camera2D = SolarCamera()
   /// Body the camera moves along with, nil after panning.
   private(set) var followed: SolarBody? = .sun
@@ -43,6 +60,8 @@ final class SolarSystemScene: SKScene {
   private var flight: SolarFlight?
   /// Side of the square that is not covered by controls.
   private var clearSide: CGFloat = 400
+  /// Area without controls in the coordinates of the scene.
+  private var clearArea = CGRect(x: -200, y: -200, width: 400, height: 400)
 
   /// Called several times per second to refresh the readings.
   var onUpdate: (() -> Void)?
@@ -58,6 +77,7 @@ final class SolarSystemScene: SKScene {
   private let sunGlow = SKSpriteNode()
   private var bodyNodes: [SolarBody: SolarBodyNode] = [:]
   private var lightRings: [LightRing] = []
+  let satelliteLayer = SatelliteLayer()
 
   private let viewUniform = SKUniform(name: "u_view", vectorFloat4: .zero)
   private let starUniform = SKUniform(name: "u_star", vectorFloat4: .zero)
@@ -89,6 +109,7 @@ final class SolarSystemScene: SKScene {
       bodyNodes[body] = node
       addChild(node)
     }
+    addChild(satelliteLayer)
     updatePositions()
   }
 
@@ -101,6 +122,8 @@ final class SolarSystemScene: SKScene {
     guard size.width > 0, size.height > 0, clearArea.width > 0, clearArea.height > 0 else { return }
     let oldSide = clearSide
     clearSide = min(clearArea.width, clearArea.height)
+    self.clearArea = CGRect(x: -clearArea.width / 2, y: -clearArea.height / 2,
+                            width: clearArea.width, height: clearArea.height)
     anchorPoint = CGPoint(x: clearArea.midX / size.width, y: 1 - clearArea.midY / size.height)
     let viewport = CGRect(x: -anchorPoint.x * size.width, y: -anchorPoint.y * size.height,
                           width: size.width, height: size.height)
@@ -184,6 +207,17 @@ final class SolarSystemScene: SKScene {
 
   // MARK: - Time
 
+  /// Why satellites that are switched on cannot be seen right now.
+  enum SatelliteObstacle { case tooFast, wrongDate }
+
+  var satelliteObstacle: SatelliteObstacle? {
+    if rate.daysPerSecond > SolarTimeRate.hour.daysPerSecond { return .tooFast }
+    let isCurrent = satellites.values.allSatisfy {
+      abs(SolarSystem.days(of: $0.downloaded) - days) < SolarSystem.satelliteDays
+    }
+    return isCurrent ? nil : .wrongDate
+  }
+
   func returnToToday() {
     days = SolarSystem.days(of: Date())
     updatePositions()
@@ -246,6 +280,8 @@ final class SolarSystemScene: SKScene {
       node.update(camera: camera2D, position: position, origin: origin, orbit: body.orbit(at: days),
                   spin: spin[body] ?? 0, pixel: pixel)
     }
+    satelliteLayer.update(camera: camera2D, earth: positions[.earth] ?? .zero, days: days,
+                          isVisible: satelliteObstacle == nil, clearArea: clearArea, dt: dt)
     hideCrowdedLabels()
     drawSunGlow()
     drawLightRings()
@@ -261,6 +297,7 @@ final class SolarSystemScene: SKScene {
         || nodes.contains { $0 !== node && $0.markerFrame?.intersects(frame) == true }
       if isCovering { node.hideLabel() } else { names.append(frame) }
     }
+    satelliteLayer.placeLabels(avoiding: names)
   }
 
   private func drawSpace(dt: Double) {
@@ -367,6 +404,9 @@ final class SolarBodyNode: SKNode {
   /// Radius an orbit needs on screen before its body gets a ring and a name.
   static let labelDistance: CGFloat = 24
 
+  /// Kilometres around the centre that the name keeps clear of.
+  var surroundings = 0.0
+
   private let body: SolarBody
   private let color: UIColor
   private let orbitLine = SKShapeNode()
@@ -463,7 +503,7 @@ final class SolarBodyNode: SKNode {
   private func placeLabel(camera: SolarCamera, origin: SIMD2<Double>, marker: CGFloat) {
     guard !label.isHidden else { return }
     let size = label.frame.size
-    let edge = body == .sun ? max(camera.points(body.radius), 14) : max(camera.points(body.extent), 9 * marker)
+    let edge = body == .sun ? max(camera.points(body.radius), 14) : max(camera.points(max(body.extent, surroundings)), 9 * marker)
     let below = -edge - 5
     var y = below
     if body != .sun, position.y > camera.project(origin).y {

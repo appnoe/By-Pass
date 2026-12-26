@@ -1,5 +1,6 @@
 import SpriteKit
 import UIKit
+import simd
 
 /// Texts with numbers for the solar system mode.
 enum SolarFormat {
@@ -52,6 +53,7 @@ final class SolarSystemViewController: UIViewController {
   private let lightButton = DockButton(icon: "dot.radiowaves.left.and.right", accessibilityLabel: "Light travel time")
   private let heliopauseButton = DockButton(icon: "circle.dashed", activeIcon: "circle.dashed.inset.filled",
                                             accessibilityLabel: "Solar wind bubble")
+  private let satelliteButton = DockButton(image: DockButton.satelliteIcon(), accessibilityLabel: "Satellites")
   private let soundButton = DockButton(icon: "speaker.wave.2", accessibilityLabel: "Sound")
 
   private let infoPanel = SolarInfoPanel()
@@ -68,6 +70,13 @@ final class SolarSystemViewController: UIViewController {
   private var narrowPicker: NSLayoutConstraint!
   private var music: SKAudioNode?
   private var hasAppeared = false
+
+  private let satelliteFeed = SatelliteFeed.shared
+  /// Always starts empty: only tapping the switch contacts CelesTrak.
+  private var satelliteGroups: Set<SatelliteGroup> = []
+  private var satelliteTask: Task<Void, Never>?
+  private var isLoadingSatellites = false
+  private var hasSatelliteError = false
 
   init(onClose: @escaping () -> Void) {
     self.onClose = onClose
@@ -125,6 +134,9 @@ final class SolarSystemViewController: UIViewController {
 
     timeButton.showsMenuAsPrimaryAction = true
     updateTimeMenu()
+    satelliteButton.showsMenuAsPrimaryAction = true
+    satelliteButton.preferredMenuElementOrder = .fixed
+    updateSatelliteMenu()
 
     slider.minimumValue = Float(log10(SolarSystem.luminosities.lowerBound))
     slider.maximumValue = Float(log10(SolarSystem.luminosities.upperBound))
@@ -152,8 +164,9 @@ final class SolarSystemViewController: UIViewController {
   }
 
   private func setupLayout() {
-    let dockButtons = [closeButton, timeButton, temperatureButton, brightnessButton, lightButton, heliopauseButton, soundButton]
-    if min(view.bounds.width, view.bounds.height) < 7 * DockButton.regularWidth + 42 {
+    let dockButtons = [closeButton, timeButton, temperatureButton, brightnessButton, lightButton, heliopauseButton,
+                       satelliteButton, soundButton]
+    if min(view.bounds.width, view.bounds.height) < 8 * DockButton.regularWidth + 44 {
       dockButtons.forEach { $0.isCompact = true }
     }
     let dock = HUDStyle.glassGroup(containing: dockButtons, inset: 5)
@@ -241,6 +254,7 @@ final class SolarSystemViewController: UIViewController {
 
   private func close() {
     skView.isPaused = true
+    satelliteTask?.cancel()
     music?.removeFromParent()
     onClose()
     dismiss(animated: true)
@@ -302,6 +316,104 @@ final class SolarSystemViewController: UIViewController {
     }
     timeButton.menu = UIMenu(children: [UIMenu(options: [.displayInline, .singleSelection], children: rates), today])
     timeButton.accessibilityValue = scene.rate.title
+  }
+
+  // MARK: - Satellites
+
+  private func updateSatelliteMenu() {
+    let choices: [(title: String, subtitle: String?, groups: Set<SatelliteGroup>)] = [
+      (String(localized: "ISS, GPS and geostationary"), nil, SatelliteGroup.basic),
+      ("Starlink", String(localized: "Thousands of satellites"), [.starlink]),
+    ]
+    let actions = choices.map { choice in
+      UIAction(title: choice.title, subtitle: choice.subtitle,
+               state: satelliteGroups.isSuperset(of: choice.groups) ? .on : .off) { [weak self] _ in
+        self?.toggleSatellites(choice.groups)
+      }
+    }
+    satelliteButton.menu = UIMenu(title: String(localized: "Orbit data from CelesTrak"), children: actions)
+    satelliteButton.setActive(!satelliteGroups.isEmpty)
+    // VoiceOver would have to go through thousands of dots
+    skView.accessibilityElementsHidden = !satelliteGroups.isEmpty
+    satelliteButton.accessibilityValue = satelliteGroups.isEmpty ? String(localized: "Off") : String(localized: "On")
+  }
+
+  private func toggleSatellites(_ groups: Set<SatelliteGroup>) {
+    let isOn = !satelliteGroups.isSuperset(of: groups)
+    if isOn {
+      satelliteGroups.formUnion(groups)
+      // orbits are known for the days around today, and in months they would blur
+      if scene.satelliteObstacle == .tooFast {
+        scene.rate = .minute
+        updateTimeMenu()
+      }
+      if abs(scene.days - SolarSystem.days(of: Date())) > 1 { scene.returnToToday() }
+      fly(to: groups == [.starlink] ? .starlink : .satellites)
+    } else {
+      satelliteGroups.subtract(groups)
+      let target: SolarSystemScene.Target = groups == [.starlink] ? .starlink : .satellites
+      if scene.target == target {
+        fly(to: satelliteGroups.isEmpty ? .body(.earth) : target == .starlink ? .satellites : .starlink)
+      }
+    }
+    updateSatelliteMenu()
+    loadSatellites()
+  }
+
+  /// Shows every group as soon as it is there, small ones first.
+  private func loadSatellites() {
+    satelliteTask?.cancel()
+    scene.satellites = scene.satellites.filter { satelliteGroups.contains($0.key) }
+    let missing = SatelliteGroup.allCases.filter { satelliteGroups.contains($0) && scene.satellites[$0] == nil }
+    hasSatelliteError = false
+    isLoadingSatellites = !missing.isEmpty
+    updateReadings()
+    guard !missing.isEmpty else { return }
+    satelliteTask = Task { [weak self, satelliteFeed] in
+      var hasFailed = false
+      for group in missing {
+        let elements = try? await satelliteFeed.elements(of: group)
+        guard let self, !Task.isCancelled else { return }
+        if let elements { scene.satellites[group] = elements } else { hasFailed = true }
+      }
+      guard let self else { return }
+      isLoadingSatellites = false
+      hasSatelliteError = hasFailed
+      updateReadings()
+    }
+  }
+
+  /// What is going on with the satellites, nil if there is nothing to say.
+  private func satelliteStatus() -> String? {
+    if isLoadingSatellites { return String(localized: "Loading orbit data …") }
+    if hasSatelliteError {
+      return String(localized: "Orbit data could not be loaded. Please try again later.")
+    }
+    return switch scene.satelliteObstacle {
+    case .tooFast: String(localized: "Satellites appear at up to 1 hour per second.")
+    case .wrongDate: String(localized: "Satellite orbits are only known for the days around today.")
+    case nil: nil
+    }
+  }
+
+  private func satelliteText() -> String {
+    var lines: [String] = []
+    if let iss = scene.satellites[.iss]?.satellites.first {
+      let height = simd_length(iss.position(at: scene.days)) - SolarBody.earth.radius
+      lines.append(String(localized: "ISS \(SolarFormat.number(height)) km above the ground"))
+    }
+    if let gps = scene.satellites[.gps]?.satellites.count, let fixed = scene.satellites[.geostationary]?.satellites.count {
+      lines.append(String(localized: "\(gps) GPS and \(fixed) geostationary satellites"))
+    }
+    if let starlink = scene.satellites[.starlink]?.satellites.count {
+      lines.append(String(localized: "\(starlink) Starlink satellites"))
+    }
+    if let status = satelliteStatus() {
+      lines.append(status)
+    } else {
+      lines.append(String(localized: "Orbits to scale, dots enlarged"))
+    }
+    return SolarSystemViewController.keepingUnits(lines.joined(separator: "\n"))
   }
 
   private func toggleBrightness() {
@@ -372,6 +484,8 @@ final class SolarSystemViewController: UIViewController {
 
     if case .body(let body)? = scene.target {
       infoPanel.show(title: body.name, text: description(of: body))
+    } else if scene.target == .satellites || scene.target == .starlink {
+      infoPanel.show(title: String(localized: "Satellites around the Earth"), text: satelliteText())
     } else {
       infoPanel.show(title: String(localized: "Solar system to scale"), text: overviewText())
     }
@@ -409,8 +523,13 @@ final class SolarSystemViewController: UIViewController {
     if SolarSystem.habitableZone(luminosity: scene.luminosity).contains(distance / SolarSystem.astronomicalUnit) {
       lines.append(String(localized: "In the habitable zone"))
     }
-    // number and unit stay on the same line
-    return lines.joined(separator: "\n").replacing(/(\d) (km|AU|AE|°C)/) { "\($0.1)\u{A0}\($0.2)" }
+    if body == .earth, !satelliteGroups.isEmpty, let status = satelliteStatus() { lines.append(status) }
+    return SolarSystemViewController.keepingUnits(lines.joined(separator: "\n"))
+  }
+
+  /// Number and unit stay on the same line.
+  private static func keepingUnits(_ text: String) -> String {
+    text.replacing(/(\d) (km|AU|AE|°C)/) { "\($0.1)\u{A0}\($0.2)" }
   }
 }
 

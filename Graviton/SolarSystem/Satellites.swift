@@ -1,0 +1,311 @@
+import Foundation
+import simd
+
+/// The satellites that can be shown around the Earth.
+enum SatelliteGroup: String, CaseIterable, Sendable {
+  case iss, gps, geostationary, starlink
+
+  /// Switched on together. Starlink outnumbers all others and has its own switch.
+  static let basic: Set<SatelliteGroup> = [.iss, .gps, .geostationary]
+
+  /// Search term for CelesTrak.
+  fileprivate var query: URLQueryItem {
+    switch self {
+    case .iss:           URLQueryItem(name: "CATNR", value: "25544")
+    case .gps:           URLQueryItem(name: "GROUP", value: "gps-ops")
+    case .geostationary: URLQueryItem(name: "GROUP", value: "geo")
+    case .starlink:      URLQueryItem(name: "GROUP", value: "starlink")
+    }
+  }
+}
+
+// MARK: - Satellite
+
+/// Orbit of a satellite around the centre of the Earth.
+///
+/// A Kepler ellipse that turns slowly because the Earth is flattened. Compared
+/// with the full SGP4 model it is off by less than 60 km in the first week,
+/// which is a fraction of a point on screen, and it is fast enough to move
+/// thousands of satellites in every frame.
+struct ArtificialSatellite: Sendable, Equatable {
+  let name: String
+  /// Days since J2000 at which the elements are exact.
+  let epoch: Double
+  let eccentricity: Double
+  let semiMajorAxis: Double
+  /// Radians, as are all other angles.
+  let inclination: Double
+  let node: Double
+  let perigee: Double
+  let meanAnomaly: Double
+  /// Radians per day, and half of its change per day.
+  let meanMotion: Double
+  let meanMotionChange: Double
+  /// Radians per day by which the flattened Earth turns the orbit.
+  private let nodeRate: Double
+  private let perigeeRate: Double
+
+  /// - Parameters:
+  ///   - revolutions: Per day.
+  ///   - revolutionsChange: Half the change of `revolutions` per day.
+  init(name: String, epoch: Double, revolutions: Double, revolutionsChange: Double = 0, eccentricity: Double,
+       inclination: Double, node: Double, perigee: Double, meanAnomaly: Double) {
+    func radians(_ degrees: Double) -> Double { degrees * .pi / 180 }
+    self.name = name
+    self.epoch = epoch
+    self.eccentricity = eccentricity
+    self.inclination = radians(inclination)
+    self.node = radians(node)
+    self.perigee = radians(perigee)
+    self.meanAnomaly = radians(meanAnomaly)
+    meanMotion = revolutions * 2 * .pi
+    meanMotionChange = revolutionsChange * 2 * .pi
+
+    // WGS 72, the constants the published elements are made for
+    let gravity = 398_600.8 * 86_400 * 86_400, earthRadius = 6_378.135, flattening = 1.082616e-3
+    semiMajorAxis = cbrt(gravity / (meanMotion * meanMotion))
+    let ratio = earthRadius / (semiMajorAxis * (1 - eccentricity * eccentricity))
+    let turn = 1.5 * flattening * ratio * ratio * meanMotion
+    let sine = sin(self.inclination)
+    nodeRate = -turn * cos(self.inclination)
+    perigeeRate = turn * (2 - 2.5 * sine * sine)
+  }
+
+  /// Axes of the ellipse at a certain time, in kilometres. x and y lie in the
+  /// plane of the Earth's orbit like all of the solar system, z points north.
+  struct Ellipse {
+    let major: SIMD3<Double>
+    let minor: SIMD3<Double>
+    let eccentricity: Double
+
+    func point(at anomaly: Double) -> SIMD3<Double> {
+      major * (cos(anomaly) - eccentricity) + minor * sin(anomaly)
+    }
+  }
+
+  func ellipse(at days: Double) -> Ellipse {
+    let node = self.node + nodeRate * (days - epoch), perigee = self.perigee + perigeeRate * (days - epoch)
+    let (cw, sw, cn, sn) = (cos(perigee), sin(perigee), cos(node), sin(node))
+    let (ci, si) = (cos(inclination), sin(inclination))
+    let major = SIMD3(cw * cn - sw * sn * ci, cw * sn + sw * cn * ci, sw * si)
+    let minor = SIMD3(-sw * cn - cw * sn * ci, -sw * sn + cw * cn * ci, cw * si)
+    return Ellipse(major: ArtificialSatellite.toEcliptic(major, at: days) * semiMajorAxis,
+                   minor: ArtificialSatellite.toEcliptic(minor, at: days)
+                     * (semiMajorAxis * (1 - eccentricity * eccentricity).squareRoot()),
+                   eccentricity: eccentricity)
+  }
+
+  /// Angle from the centre of the ellipse.
+  func anomaly(at days: Double) -> Double {
+    let time = days - epoch
+    let mean = meanAnomaly + (meanMotion + meanMotionChange * time) * time
+    return SolarSystem.eccentricAnomaly(mean: mean.remainder(dividingBy: 2 * .pi), eccentricity: eccentricity)
+  }
+
+  /// Position relative to the centre of the Earth.
+  func position(at days: Double) -> SIMD3<Double> { ellipse(at: days).point(at: anomaly(at: days)) }
+
+  /// Satellite orbits refer to the equator and the equinox of date, the planets
+  /// to the ecliptic and the equinox of J2000.
+  private static func toEcliptic(_ p: SIMD3<Double>, at days: Double) -> SIMD3<Double> {
+    let tilt = 23.4393 * Double.pi / 180
+    let y = p.y * cos(tilt) + p.z * sin(tilt)
+    let z = p.z * cos(tilt) - p.y * sin(tilt)
+    let precession = -1.397 * days / 36_525 * .pi / 180
+    return SIMD3(p.x * cos(precession) - y * sin(precession), p.x * sin(precession) + y * cos(precession), z)
+  }
+}
+
+// MARK: - CSV
+
+extension ArtificialSatellite {
+
+  /// Reads orbital elements in the CSV format of CelesTrak. Lines that cannot be
+  /// read are left out.
+  static func parse(csv: String) -> [ArtificialSatellite] {
+    var lines = csv.split(whereSeparator: \.isNewline)[...]
+    guard let header = lines.popFirst().map(fields) else { return [] }
+    let columns = ["OBJECT_NAME", "EPOCH", "MEAN_MOTION", "ECCENTRICITY", "INCLINATION", "RA_OF_ASC_NODE",
+                   "ARG_OF_PERICENTER", "MEAN_ANOMALY", "MEAN_MOTION_DOT"].compactMap { header.firstIndex(of: $0) }
+    guard columns.count == 9 else { return [] }
+
+    return lines.compactMap { line in
+      let values = fields(line)
+      guard values.count == header.count, let epoch = days(ofEpoch: values[columns[1]]) else { return nil }
+      let numbers = columns[2...].compactMap { Double(values[$0]) }.filter(\.isFinite)
+      guard numbers.count == 7, numbers[0] > 0, (0..<1).contains(numbers[1]) else { return nil }
+      return ArtificialSatellite(name: values[columns[0]], epoch: epoch, revolutions: numbers[0], revolutionsChange: numbers[6],
+                       eccentricity: numbers[1], inclination: numbers[2], node: numbers[3], perigee: numbers[4],
+                       meanAnomaly: numbers[5])
+    }
+  }
+
+  /// Fields of a line; quoted ones may contain commas.
+  private static func fields(_ line: Substring) -> [String] {
+    guard line.contains("\"") else {
+      return line.split(separator: ",", omittingEmptySubsequences: false).map(String.init)
+    }
+    var fields = [""]
+    var isQuoted = false
+    for character in line {
+      if character == "\"" {
+        isQuoted.toggle()
+      } else if character == ",", !isQuoted {
+        fields.append("")
+      } else {
+        fields[fields.count - 1].append(character)
+      }
+    }
+    return fields
+  }
+
+  /// "2026-12-26T04:12:33.123456" in UTC as days since J2000.
+  private static func days(ofEpoch text: String) -> Double? {
+    let parts = text.split { "-T:Z".contains($0) }.compactMap { Double($0) }
+    guard parts.count == 6, parts.allSatisfy({ $0 >= 0 && $0 < 10_000 }) else { return nil }
+    // Julian day number (Fliegel & Van Flandern 1968)
+    let (year, month, day) = (Int(parts[0]), Int(parts[1]), Int(parts[2]))
+    let shift = (month - 14) / 12
+    let julian = (1_461 * (year + 4_800 + shift)) / 4 + (367 * (month - 2 - 12 * shift)) / 12
+      - (3 * ((year + 4_900 + shift) / 100)) / 4 + day - 32_075
+    return Double(julian - 2_451_545) - 0.5 + (parts[3] + (parts[4] + parts[5] / 60) / 60) / 24
+  }
+}
+
+// MARK: - SatelliteFeed
+
+/// Loads orbital elements from CelesTrak and keeps them on the device.
+///
+/// CelesTrak is free and blocks whoever asks too often: at most one download per
+/// group and two hours, and silence after every answer that is not a 200. We ask
+/// once a day at most, orbits hardly change in that time.
+actor SatelliteFeed {
+
+  struct Elements: Sendable {
+    let satellites: [ArtificialSatellite]
+    let downloaded: Date
+  }
+
+  enum Failure: Error { case unavailable }
+
+  /// One for the whole app, so that reopening the solar system neither repeats a
+  /// download that is still running nor forgets a pause.
+  static let shared = SatelliteFeed()
+
+  typealias Load = @Sendable (URL) async throws -> (data: Data, status: Int)
+
+  static let refreshInterval: TimeInterval = 86_400
+  static let pauseAfterRefusal: TimeInterval = 2 * 3_600
+  /// Spares the other groups from waiting for the same silent server.
+  static let pauseWithoutConnection: TimeInterval = 60
+  /// After the download. Older elements would put the satellites in the wrong place.
+  static let longestUse: TimeInterval = SolarSystem.satelliteDays * 86_400
+
+  private let folder: URL
+  private let load: Load
+  private let now: @Sendable () -> Date
+  // kept in memory as well, in case the device has no room for the files
+  private var silentUntil = Date.distantPast
+  private var recent: [SatelliteGroup: Elements] = [:]
+  private var running: [SatelliteGroup: Task<Elements, Error>] = [:]
+
+  init(folder: URL = SatelliteFeed.defaultFolder, now: @escaping @Sendable () -> Date = { Date() },
+       load: @escaping Load = SatelliteFeed.download) {
+    self.folder = folder
+    self.now = now
+    self.load = load
+  }
+
+  #if DEBUG
+  /// Tests bring their own orbits, with them the app never asks CelesTrak.
+  private static var testFolder: URL? {
+    UserDefaults.standard.string(forKey: "satellites.folder").map { URL(filePath: $0) }
+  }
+  #endif
+
+  static var defaultFolder: URL {
+    #if DEBUG
+    if let testFolder { return testFolder }
+    #endif
+    return URL.cachesDirectory.appending(path: "satellites")
+  }
+
+  func elements(of group: SatelliteGroup) async throws -> Elements {
+    if let task = running[group] { return try await task.value }
+    let task = Task { try await fetch(group) }
+    running[group] = task
+    defer { running[group] = nil }
+    return try await task.value
+  }
+
+  private func fetch(_ group: SatelliteGroup) async throws -> Elements {
+    let stored = stored(group) ?? recent[group]
+    if let stored, now().timeIntervalSince(stored.downloaded) < SatelliteFeed.refreshInterval { return stored }
+    do {
+      return try await refresh(group)
+    } catch {
+      if let stored, now().timeIntervalSince(stored.downloaded) < SatelliteFeed.longestUse { return stored }
+      throw error
+    }
+  }
+
+  private func refresh(_ group: SatelliteGroup) async throws -> Elements {
+    guard now() >= max(pausedUntil, silentUntil) else { throw Failure.unavailable }
+    var address = URLComponents(string: "https://celestrak.org/NORAD/elements/gp.php")!
+    address.queryItems = [group.query, URLQueryItem(name: "FORMAT", value: "CSV")]
+    let data: Data, status: Int
+    do {
+      (data, status) = try await load(address.url!)
+    } catch {
+      silentUntil = now().addingTimeInterval(SatelliteFeed.pauseWithoutConnection)
+      throw error
+    }
+    let satellites = status == 200 ? ArtificialSatellite.parse(csv: String(decoding: data, as: UTF8.self)) : []
+    guard !satellites.isEmpty else {
+      silentUntil = now().addingTimeInterval(SatelliteFeed.pauseAfterRefusal)
+      try? save(Data(), as: "pause", date: silentUntil)
+      throw Failure.unavailable
+    }
+    try? save(data, as: group.rawValue + ".csv", date: now())
+    let elements = Elements(satellites: satellites, downloaded: now())
+    recent[group] = elements
+    return elements
+  }
+
+  private static let download: Load = { url in
+    #if DEBUG
+    if testFolder != nil { throw Failure.unavailable }
+    #endif
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.timeoutIntervalForRequest = 15
+    let session = URLSession(configuration: configuration)
+    defer { session.finishTasksAndInvalidate() }
+    let (data, response) = try await session.data(from: url)
+    return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+  }
+
+  // MARK: Files
+
+  // The modification date of a file says when it was downloaded, or for the
+  // pause when it is over.
+
+  private var pausedUntil: Date { date(of: folder.appending(path: "pause")) ?? .distantPast }
+
+  private func stored(_ group: SatelliteGroup) -> Elements? {
+    let file = folder.appending(path: group.rawValue + ".csv")
+    guard let date = date(of: file), let text = try? String(contentsOf: file, encoding: .utf8) else { return nil }
+    let satellites = ArtificialSatellite.parse(csv: text)
+    return satellites.isEmpty ? nil : Elements(satellites: satellites, downloaded: date)
+  }
+
+  private func date(of file: URL) -> Date? {
+    try? FileManager.default.attributesOfItem(atPath: file.path(percentEncoded: false))[.modificationDate] as? Date
+  }
+
+  private func save(_ data: Data, as name: String, date: Date) throws {
+    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+    let file = folder.appending(path: name)
+    try data.write(to: file, options: .atomic)
+    try FileManager.default.setAttributes([.modificationDate: date], ofItemAtPath: file.path(percentEncoded: false))
+  }
+}
