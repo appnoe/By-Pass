@@ -121,7 +121,7 @@ private final class Swarm: SKNode {
     // readable in front of thousands of dots
     let size = CGSize(width: label.frame.width + 6, height: label.frame.height + 4)
     let backdrop = SKShapeNode(rectOf: size, cornerRadius: 4)
-    backdrop.fillColor = UIColor.black.withAlphaComponent(0.6)
+    backdrop.fillColor = UIColor.black.withAlphaComponent(0.75)
     backdrop.lineWidth = 0
     backdrop.zPosition = -0.02
     label.addChild(backdrop)
