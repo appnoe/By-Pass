@@ -3,6 +3,7 @@ import Foundation
 /// The optional cosmic effects. Each one is switched on and off separately in
 /// the effects sheet; all of them are off by default.
 enum Effect: String, CaseIterable, Sendable {
+  case fixedSuns
   case collisions
   case tides
   case comets
@@ -21,6 +22,7 @@ enum Effect: String, CaseIterable, Sendable {
 
   var title: String {
     switch self {
+    case .fixedSuns:          String(localized: "Stationary suns")
     case .collisions:         String(localized: "Shattering planets")
     case .tides:              String(localized: "Tidal forces")
     case .comets:             String(localized: "Comets")
@@ -39,6 +41,7 @@ enum Effect: String, CaseIterable, Sendable {
 
   var explanation: String {
     switch self {
+    case .fixedSuns:          String(localized: "Two or three suns stay in place instead of orbiting each other. They send out no gravitational waves meanwhile.")
     case .collisions:         String(localized: "Colliding planets merge, lose chunks or shatter, depending on their speed.")
     case .tides:              String(localized: "Planets too close to a sun are stretched and torn into a stream of debris.")
     case .comets:             String(localized: "Comets pass by. Their tails point away from the sun and grow near it.")
@@ -57,6 +60,7 @@ enum Effect: String, CaseIterable, Sendable {
 
   var symbolName: String {
     switch self {
+    case .fixedSuns:          "pin.fill"
     case .collisions:         "burst.fill"
     case .tides:              "water.waves"
     case .comets:             "moon.stars.fill"

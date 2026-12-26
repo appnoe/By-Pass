@@ -254,7 +254,8 @@ class GameScene: SKScene {
   private func updateTrajectoryPreview(for touch: UITouch) {
     trajectoryNodes[touch.hash]?.removeFromParent()
 
-    guard !model.secondGravityNode.isEnabled else { return }
+    // the preview does not know where moving suns will be
+    guard model.suns.count == 1 || model.areSunsFixed else { return }
     guard let satellite = model.temporaryNodes[touch.hash] else { return }
 
     let input = touch.location(in: self)
