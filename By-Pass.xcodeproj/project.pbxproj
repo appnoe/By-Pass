@@ -7,6 +7,12 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		944BCE44F855A1D68692356C /* SolarSystemModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1A41272A75DE863217D68366 /* SolarSystemModel.swift */; };
+		90433ED9D418B88693720792 /* SolarSystemCamera.swift in Sources */ = {isa = PBXBuildFile; fileRef = FFBDBB091611D9D29135AA0E /* SolarSystemCamera.swift */; };
+		F7D6D959108BDA2019098BB0 /* SolarSystemShaders.swift in Sources */ = {isa = PBXBuildFile; fileRef = A07464993195CD0FE9DB4873 /* SolarSystemShaders.swift */; };
+		EB9088897D23A8CFBD987D08 /* SolarSystemScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0B2CE77A8589DE0CE2D85B8 /* SolarSystemScene.swift */; };
+		A2EA9500D58A00EAB9777A8A /* SolarSystemViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F58F892A1FA4F9F9F20D1BC8 /* SolarSystemViewController.swift */; };
+		B9CD4E687AA8B1D23F1D912B /* SolarSystemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAE2A61FFE86AE34060F0ED8 /* SolarSystemTests.swift */; };
 		CF56F8952F69E3060072A4E2 /* OnboardingOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF56F8942F69E3060072A4E2 /* OnboardingOverlayView.swift */; };
 		CFE884152F661B66006183C5 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE884142F661B66006183C5 /* SceneDelegate.swift */; };
 		CFE884172F66B314006183C5 /* SplashViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE884162F66B314006183C5 /* SplashViewController.swift */; };
@@ -67,6 +73,12 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
+		1A41272A75DE863217D68366 /* SolarSystemModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarSystemModel.swift; sourceTree = "<group>"; };
+		FFBDBB091611D9D29135AA0E /* SolarSystemCamera.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarSystemCamera.swift; sourceTree = "<group>"; };
+		A07464993195CD0FE9DB4873 /* SolarSystemShaders.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarSystemShaders.swift; sourceTree = "<group>"; };
+		E0B2CE77A8589DE0CE2D85B8 /* SolarSystemScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarSystemScene.swift; sourceTree = "<group>"; };
+		F58F892A1FA4F9F9F20D1BC8 /* SolarSystemViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarSystemViewController.swift; sourceTree = "<group>"; };
+		CAE2A61FFE86AE34060F0ED8 /* SolarSystemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarSystemTests.swift; sourceTree = "<group>"; };
 		CF56F8942F69E3060072A4E2 /* OnboardingOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingOverlayView.swift; sourceTree = "<group>"; };
 		CF8163DC2F66D2980000646F /* buildnumber.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = buildnumber.xcconfig; sourceTree = "<group>"; };
 		CFE884142F661B66006183C5 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
@@ -179,6 +191,18 @@
 			path = GravityLogic;
 			sourceTree = "<group>";
 		};
+		99927F52786FEBAB82AACF92 /* SolarSystem */ = {
+			isa = PBXGroup;
+			children = (
+				1A41272A75DE863217D68366 /* SolarSystemModel.swift */,
+				FFBDBB091611D9D29135AA0E /* SolarSystemCamera.swift */,
+				A07464993195CD0FE9DB4873 /* SolarSystemShaders.swift */,
+				E0B2CE77A8589DE0CE2D85B8 /* SolarSystemScene.swift */,
+				F58F892A1FA4F9F9F20D1BC8 /* SolarSystemViewController.swift */,
+			);
+			path = SolarSystem;
+			sourceTree = "<group>";
+		};
 		F272AE1F2A110E32003B5178 /* Zen */ = {
 			isa = PBXGroup;
 			children = (
@@ -236,6 +260,7 @@
 				F2B5FF0C2A194DF9005C53A1 /* Config.xcconfig */,
 				F2BD5C5A2773C4DC00136C85 /* AppDelegate.swift */,
 				F272AE1F2A110E32003B5178 /* Zen */,
+				99927F52786FEBAB82AACF92 /* SolarSystem */,
 				F23AFF852EFE870D0046B0D1 /* GravityLogic */,
 				F2BD5C672773C4DE00136C85 /* Assets.xcassets */,
 				F2BD5C692773C4DE00136C85 /* LaunchScreen.storyboard */,
@@ -253,6 +278,7 @@
 				840AC12BE5F677FFA0FAB989 /* EffectMathTests.swift */,
 				80BA8E5E19F09669162CD2C3 /* GravityModelTests.swift */,
 				F2D604152781AB09003958A2 /* GameSceneTests.swift */,
+				CAE2A61FFE86AE34060F0ED8 /* SolarSystemTests.swift */,
 			);
 			path = GravityTests;
 			sourceTree = "<group>";
@@ -440,6 +466,11 @@
 				45FA4179B5035B209ED6D28D /* EffectsViewController.swift in Sources */,
 				F2BD5C5B2773C4DC00136C85 /* AppDelegate.swift in Sources */,
 				F2A21E3C277B0F7C00EA5825 /* GameView.swift in Sources */,
+				944BCE44F855A1D68692356C /* SolarSystemModel.swift in Sources */,
+				90433ED9D418B88693720792 /* SolarSystemCamera.swift in Sources */,
+				F7D6D959108BDA2019098BB0 /* SolarSystemShaders.swift in Sources */,
+				EB9088897D23A8CFBD987D08 /* SolarSystemScene.swift in Sources */,
+				A2EA9500D58A00EAB9777A8A /* SolarSystemViewController.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -452,6 +483,7 @@
 				181E6BA1EB6430990E98CFDB /* EffectMathTests.swift in Sources */,
 				4E0C56CEBEA32F863CAAE49C /* GravityModelTests.swift in Sources */,
 				F2D604162781AB09003958A2 /* GameSceneTests.swift in Sources */,
+				B9CD4E687AA8B1D23F1D912B /* SolarSystemTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

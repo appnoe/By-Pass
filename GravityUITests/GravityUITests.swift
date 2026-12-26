@@ -156,6 +156,61 @@ final class GravityUITests: XCTestCase {
     XCTAssertFalse(rewind.exists)
   }
 
+  func test_solarSystem_opensFliesAndCloses() throws {
+    app.terminate()
+    app.launchArguments += ["-solar.temperature", "YES"]
+    app.launch()
+    let open = app.buttons["Solar system"]
+    XCTAssertTrue(open.waitForExistence(timeout: 15))
+    XCTAssertTrue(open.isHittable)
+
+    open.tap()
+
+    let title = app.staticTexts["solar.title"]
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    XCTAssertEqual(title.label, "Solar system to scale")
+    sleep(5)
+    takeScreenshot(named: "solar_all")
+
+    app.buttons["Inner planets"].tap()
+    sleep(3)
+    takeScreenshot(named: "solar_inner")
+    app.buttons["Brightness of the Sun"].tap()
+    app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.55)
+    sleep(1)
+    takeScreenshot(named: "solar_brighter")
+    app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.29)
+    app.buttons["Brightness of the Sun"].tap()
+
+    app.buttons["Light travel time"].tap()
+    sleep(1)
+    takeScreenshot(named: "solar_light")
+    app.buttons["Light travel time"].tap()
+
+    let bubble = app.buttons["Solar wind bubble"]
+    bubble.tap()
+    sleep(4)
+    takeScreenshot(named: "solar_bubble")
+    bubble.tap()
+
+    for name in ["Sun", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"] {
+      app.buttons[name].tap()
+      sleep(5)
+      XCTAssertEqual(title.label, name)
+      takeScreenshot(named: "solar_\(name)")
+    }
+
+    rotateToLandscape(watching: "Back to the simulation")
+    for label in ["Speed of time", "Sound", "Back to the simulation"] {
+      XCTAssertTrue(app.buttons[label].isHittable, "\(label) not reachable in landscape")
+    }
+    takeScreenshot(named: "solar_landscape")
+
+    app.buttons["Back to the simulation"].tap()
+    XCTAssertTrue(open.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Clear"].isHittable)
+  }
+
   /// Runs every effect on its own for a few seconds and keeps a picture of it.
   func test_everyEffect_runsOnItsOwn() throws {
     let names = ["collisions", "tides", "comets", "asteroids", "blackHole", "supernova", "gravitationalWaves",
@@ -188,15 +243,15 @@ final class GravityUITests: XCTestCase {
 extension GravityUITests {
   /// Rotates and waits for the end of the animation: until then buttons have no
   /// valid tap point and swallow taps.
-  func rotateToLandscape() {
+  func rotateToLandscape(watching label: String = "Info") {
     XCUIDevice.shared.orientation = .landscapeLeft
-    let info = app.buttons["Info"]
+    let button = app.buttons[label]
     var lastFrame = CGRect.null
     let settled = XCTNSPredicateExpectation(predicate: NSPredicate { [app] _, _ in
       MainActor.assumeIsolated {
         guard let app, app.frame.width > app.frame.height else { return false }
-        defer { lastFrame = info.frame }
-        return info.frame == lastFrame
+        defer { lastFrame = button.frame }
+        return button.frame == lastFrame
       }
     }, object: nil)
     XCTAssertEqual(XCTWaiter().wait(for: [settled], timeout: 10), .completed, "rotation did not finish")

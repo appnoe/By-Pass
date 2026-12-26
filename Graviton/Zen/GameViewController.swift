@@ -38,6 +38,8 @@ class GameViewController: UIViewController {
     contentView.rewindButton.addTarget(self, action: #selector(rewindReleased),
                                        for: [.touchUpInside, .touchUpOutside, .touchCancel])
 
+    contentView.solarSystemButton.addTarget(self, action: #selector(solarSystemTapped), for: .touchUpInside)
+
     // Capture (tap = screenshot, long press = video)
     contentView.captureButton.addTarget(self, action: #selector(cameraTapped), for: .touchUpInside)
     let longPress = UILongPressGestureRecognizer(target: self, action: #selector(cameraLongPressed(_:)))
@@ -202,6 +204,17 @@ extension GameViewController {
       sheet.preferredCornerRadius = 24
     }
     present(infoVC, animated: true)
+  }
+
+  /// The simulation rests while the solar system is on screen.
+  @objc func solarSystemTapped(_ sender: UIButton) {
+    guard presentedViewController == nil else { return }
+    gameScene?.setSound(enabled: false)
+    contentView.skView.isPaused = true
+    present(SolarSystemViewController { [weak self] in
+      self?.contentView.skView.isPaused = false
+      self?.applySoundSetting()
+    }, animated: true)
   }
 
   @objc func sun1Tapped(_ sender: UIButton) { setSunCount(1) }

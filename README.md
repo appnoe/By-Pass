@@ -9,6 +9,7 @@ By-Pass is an interactive lab for Newtonian physics on iPhone, iPad, Mac and App
 - Planets with a launch gesture and a live orbit preview (single-sun mode)
 - One sun, a binary star or three suns in a Lagrange triangle
 - Gravity between all planets, procedurally generated planet textures
+- The real solar system in its own mode: sizes, distances and positions true to scale, temperature zones with the habitable zone, light travel time and the solar wind bubble
 - Fast forward, screenshots and screen recordings to the photo library
 - Optional cosmic effects, each with its own switch: shattering planets, tidal forces, comets, asteroid showers, black holes, supernovae, gravitational waves, curved spacetime, a wormhole, antigravity, finger gravity and time reversal
 - Liquid Glass control dock, background music with on/off switch
@@ -40,6 +41,7 @@ Project layout:
 |---|---|
 | `Graviton/GravityLogic` | Physics model (`GravityModel`), planets, sun and emitter nodes |
 | `Graviton/GravityLogic/Effects` | Optional effects: settings, maths, nodes and the engine that runs them |
+| `Graviton/SolarSystem` | Solar system mode: orbits, camera, shaders, scene and its controls |
 | `Graviton/Zen` | Scene, view controller, control dock, splash, onboarding, info sheet |
 | `GravityTests`, `GravityUITests` | Unit and UI tests |
 | `docs` | Privacy policy as published on appnoe.de |

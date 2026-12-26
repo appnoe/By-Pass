@@ -1,0 +1,529 @@
+import SpriteKit
+import UIKit
+import simd
+
+/// Our solar system with one common scale for sizes and distances. One scene
+/// unit is one point on screen; the camera is part of the model.
+///
+/// At most zoom levels the planets are far smaller than a pixel. They are never
+/// enlarged: a dot with a ring marks where they are, and fades as soon as the
+/// planet itself is large enough to be seen.
+final class SolarSystemScene: SKScene {
+
+  /// What the camera shows. All of them follow the motion of the body.
+  enum Target: Equatable {
+    case allPlanets, innerPlanets, heliosphere, body(SolarBody)
+
+    var body: SolarBody {
+      if case .body(let body) = self { body } else { .sun }
+    }
+
+    /// Kilometres that have to fit onto the screen.
+    var width: Double {
+      switch self {
+      case .allPlanets:   66 * SolarSystem.astronomicalUnit
+      case .innerPlanets: 3.9 * SolarSystem.astronomicalUnit
+      case .heliosphere:  275 * SolarSystem.astronomicalUnit
+      case .body(let body): body.extent * (body == .saturn ? 2.5 : 3.2)
+      }
+    }
+  }
+
+  private(set) var days = SolarSystem.days(of: Date())
+  var rate = SolarTimeRate.day
+  var luminosity = 1.0
+  var showsTemperature = true
+  var showsLightRings = false
+  var showsHeliopause = false
+
+  private(set) var camera2D = SolarCamera()
+  /// Body the camera moves along with, nil after panning.
+  private(set) var followed: SolarBody? = .sun
+  private(set) var target: Target?
+  private var flight: SolarFlight?
+  /// Side of the square that is not covered by controls.
+  private var clearSide: CGFloat = 400
+
+  /// Called several times per second to refresh the readings.
+  var onUpdate: (() -> Void)?
+  var onTargetChange: (() -> Void)?
+  private var sinceUpdate = 0.0
+
+  private var lastUpdateTime: TimeInterval?
+  private(set) var positions: [SolarBody: SIMD2<Double>] = [:]
+  private var spin: [SolarBody: Double] = [:]
+
+  private let space = SKSpriteNode(color: .black, size: .zero)
+  private let stars = SKSpriteNode()
+  private let sunGlow = SKSpriteNode()
+  private var bodyNodes: [SolarBody: SolarBodyNode] = [:]
+  private var lightRings: [LightRing] = []
+
+  private let viewUniform = SKUniform(name: "u_view", vectorFloat4: .zero)
+  private let starUniform = SKUniform(name: "u_star", vectorFloat4: .zero)
+  private let zoneUniform = SKUniform(name: "u_zone", vectorFloat4: .zero)
+  private let pixelsUniform = SKUniform(name: "u_pixels", vectorFloat2: .zero)
+  /// Fade the layers in and out instead of switching them.
+  private var temperatureAlpha = 1.0
+  private var heliopauseAlpha = 0.0
+
+  override init(size: CGSize) {
+    super.init(size: size)
+    scaleMode = .resizeFill
+    backgroundColor = .black
+
+    space.zPosition = -100
+    space.shader = SKShader(source: SolarShaders.space,
+                            uniforms: [viewUniform, starUniform, zoneUniform, pixelsUniform])
+    addChild(space)
+    stars.zPosition = -90
+    stars.blendMode = .add
+    addChild(stars)
+    sunGlow.texture = SolarSystemScene.glowTexture
+    sunGlow.blendMode = .add
+    sunGlow.zPosition = 2
+    addChild(sunGlow)
+
+    for body in SolarBody.allCases {
+      let node = SolarBodyNode(body: body)
+      bodyNodes[body] = node
+      addChild(node)
+    }
+    updatePositions()
+  }
+
+  required init?(coder aDecoder: NSCoder) { fatalError() }
+
+  // MARK: - Layout
+
+  /// The camera's centre goes to the middle of the area without controls.
+  func layout(size: CGSize, clearArea: CGRect) {
+    guard size.width > 0, size.height > 0, clearArea.width > 0, clearArea.height > 0 else { return }
+    let oldSide = clearSide
+    clearSide = min(clearArea.width, clearArea.height)
+    anchorPoint = CGPoint(x: clearArea.midX / size.width, y: 1 - clearArea.midY / size.height)
+    let viewport = CGRect(x: -anchorPoint.x * size.width, y: -anchorPoint.y * size.height,
+                          width: size.width, height: size.height)
+    if viewport.size != camera2D.viewport.size || stars.texture == nil {
+      stars.texture = SKTexture(image: SolarSystemScene.starImage(size: size))
+      stars.size = size
+      // the same section of space stays visible after a rotation
+      camera2D.kmPerPoint *= Double(oldSide / clearSide)
+    }
+    camera2D.viewport = viewport
+    let middle = CGPoint(x: viewport.midX, y: viewport.midY)
+    stars.position = middle
+    space.position = middle
+    space.size = size
+  }
+
+  // MARK: - Camera
+
+  func show(_ target: Target, animated: Bool) {
+    self.target = target
+    let body = target.body
+    followed = body
+    let center = positions[body] ?? .zero
+    if animated {
+      flight = SolarFlight(to: body, startOffset: camera2D.center - center,
+                           startWidth: camera2D.kmPerPoint * Double(clearSide), endWidth: target.width)
+    } else {
+      flight = nil
+      camera2D.center = center
+      camera2D.kmPerPoint = target.width / Double(clearSide)
+    }
+    onTargetChange?()
+  }
+
+  func pan(by translation: CGPoint) {
+    flight = nil
+    followed = nil
+    camera2D.center -= SIMD2(Double(translation.x), Double(translation.y)) * camera2D.kmPerPoint
+    let limit = 200 * SolarSystem.astronomicalUnit
+    let distance = simd_length(camera2D.center)
+    if distance > limit { camera2D.center *= limit / distance }
+    if target != nil {
+      target = nil
+      onTargetChange?()
+    }
+  }
+
+  /// Zooms around a point of the scene, or around the body the camera follows.
+  func zoom(by factor: CGFloat, around point: CGPoint) {
+    guard factor > 0 else { return }
+    flight = nil
+    let anchor = camera2D.unproject(point)
+    let widest = 330 * SolarSystem.astronomicalUnit / Double(clearSide)
+    camera2D.kmPerPoint = min(max(camera2D.kmPerPoint / Double(factor), closestZoom), widest)
+    if followed == nil {
+      camera2D.center += anchor - camera2D.unproject(point)
+    }
+  }
+
+  /// Bodies may fill the screen, but not much more than that.
+  private var closestZoom: Double {
+    let side = Double(clearSide)
+    let near = SolarBody.allCases.filter { simd_distance(positions[$0] ?? .zero, camera2D.center) < 3 * $0.radius }
+    return near.map { $0.radius / side }.max() ?? 2_000 / side
+  }
+
+  /// What a tap at this place means. In the crowd around the sun a tap shows the
+  /// inner planets first.
+  func target(at point: CGPoint) -> Target? {
+    var best: (body: SolarBody, distance: CGFloat)?
+    for (body, node) in bodyNodes where !node.isHidden {
+      let radius = camera2D.points(body.radius)
+      let distance = max(hypot(node.position.x - point.x, node.position.y - point.y) - radius, 0)
+      if distance < 30, distance < best?.distance ?? .infinity { best = (body, distance) }
+    }
+    guard let best else { return nil }
+    let isCrowded = camera2D.points(SolarSystem.astronomicalUnit) < SolarBodyNode.labelDistance
+    if isCrowded, [.sun, .mercury, .venus, .earth, .mars].contains(best.body) { return .innerPlanets }
+    return .body(best.body)
+  }
+
+  // MARK: - Time
+
+  func returnToToday() {
+    days = SolarSystem.days(of: Date())
+    updatePositions()
+  }
+
+  override func update(_ currentTime: TimeInterval) {
+    let frameTime = min(max(lastUpdateTime.map { currentTime - $0 } ?? 0, 0), 1.0 / 15)
+    lastUpdateTime = currentTime
+    advance(by: frameTime)
+  }
+
+  /// One frame of `dt` real seconds.
+  func advance(by dt: Double) {
+    let range = SolarSystem.days
+    days = min(max(days + dt * rate.daysPerSecond, range.lowerBound), range.upperBound)
+    updatePositions()
+    // faster than an hour per second the rotation would only flicker
+    let turned = dt * min(rate.daysPerSecond, SolarTimeRate.hour.daysPerSecond) * 24
+    for body in SolarBody.allCases {
+      spin[body] = (spin[body, default: 0] + turned / body.rotationHours * 2 * .pi)
+        .truncatingRemainder(dividingBy: 2 * .pi)
+    }
+
+    moveCamera(dt: dt)
+    draw(dt: dt)
+
+    sinceUpdate += dt
+    if sinceUpdate >= 0.1 {
+      sinceUpdate = 0
+      onUpdate?()
+    }
+  }
+
+  private func updatePositions() {
+    for body in SolarBody.allCases {
+      positions[body] = body.position(at: days)
+    }
+  }
+
+  private func moveCamera(dt: Double) {
+    guard let followed, let center = positions[followed] else { return }
+    guard var flight else {
+      camera2D.center = center
+      return
+    }
+    let view = flight.advance(by: dt)
+    camera2D.center = center + view.offset
+    camera2D.kmPerPoint = view.width / Double(clearSide)
+    self.flight = flight.isFinished ? nil : flight
+  }
+
+  // MARK: - Drawing
+
+  private func draw(dt: Double) {
+    drawSpace(dt: dt)
+    let pixel = 1 / (view?.contentScaleFactor ?? 2)
+    for body in SolarBody.allCases {
+      guard let node = bodyNodes[body], let position = positions[body] else { continue }
+      let origin = body.parent.flatMap { positions[$0] } ?? .zero
+      node.update(camera: camera2D, position: position, origin: origin, orbit: body.orbit(at: days),
+                  spin: spin[body] ?? 0, pixel: pixel)
+    }
+    drawSunGlow()
+    drawLightRings()
+  }
+
+  private func drawSpace(dt: Double) {
+    let step = dt * 3
+    temperatureAlpha += min(max((showsTemperature ? 1 : 0) - temperatureAlpha, -step), step)
+    heliopauseAlpha += min(max((showsHeliopause ? 1 : 0) - heliopauseAlpha, -step), step)
+
+    let au = SolarSystem.astronomicalUnit
+    let middle = camera2D.unproject(CGPoint(x: camera2D.viewport.midX, y: camera2D.viewport.midY)) / au
+    let size = SIMD2(Double(camera2D.viewport.width), Double(camera2D.viewport.height)) * camera2D.kmPerPoint / au
+    viewUniform.vectorFloat4Value = SIMD4(Float(middle.x), Float(middle.y), Float(size.x), Float(size.y))
+    // close to a planet the tint steps back, space around it should look dark
+    let closeness = min(max((log10(size.x) + 3.5) / 2.5, 0), 1)
+    starUniform.vectorFloat4Value = SIMD4(Float(luminosity.squareRoot()),
+                                          Float(temperatureAlpha * (0.4 + 0.6 * closeness)),
+                                          Float(heliopauseAlpha), 0)
+    let zone = SolarSystem.habitableZone
+    zoneUniform.vectorFloat4Value = SIMD4(Float(zone.lowerBound), Float(zone.upperBound),
+                                          Float(SolarSystem.heliopause), 0)
+    let scale = view?.contentScaleFactor ?? 2
+    pixelsUniform.vectorFloat2Value = SIMD2(Float(camera2D.viewport.width * scale),
+                                            Float(camera2D.viewport.height * scale))
+  }
+
+  /// Glare that keeps the sun visible while its disc is smaller than a pixel.
+  private func drawSunGlow() {
+    let disc = camera2D.points(SolarBody.sun.radius)
+    sunGlow.position = camera2D.project(.zero)
+    let brightness = 1 + 0.16 * CGFloat(log10(luminosity))
+    let side = min(max(20 + 5 * camera2D.points(SolarSystem.astronomicalUnit) / 12, 20), 56) * brightness
+    sunGlow.size = CGSize(width: side, height: side)
+    sunGlow.alpha = 1 - min(max((disc - 3) / 8, 0), 1)
+    sunGlow.isHidden = sunGlow.alpha <= 0 || !camera2D.viewport.insetBy(dx: -side, dy: -side).contains(sunGlow.position)
+  }
+
+  private func drawLightRings() {
+    var used = 0
+    if showsLightRings {
+      let step = SolarScale.lightStep(spacing: 64 * camera2D.kmPerPoint)
+      let spacing = step * SolarSystem.speedOfLight
+      let viewport = camera2D.viewport
+      let sun = camera2D.project(.zero)
+      let nearest = hypot(max(viewport.minX - sun.x, 0, sun.x - viewport.maxX),
+                          max(viewport.minY - sun.y, 0, sun.y - viewport.maxY))
+      let farthest = hypot(max(abs(viewport.minX - sun.x), abs(viewport.maxX - sun.x)),
+                           max(abs(viewport.minY - sun.y), abs(viewport.maxY - sun.y)))
+      let first = max(Int(Double(nearest) * camera2D.kmPerPoint / spacing), 1)
+      let last = Int(Double(farthest) * camera2D.kmPerPoint / spacing)
+      // labels run from the sun to the upper left, or towards the camera
+      let side = Double(clearSide) * camera2D.kmPerPoint
+      let direction = simd_normalize(camera2D.center + SIMD2(-0.34, 0.6) * side)
+      if first <= last {
+        for index in first...min(last, first + 23) {
+          if used == lightRings.count {
+            let ring = LightRing()
+            lightRings.append(ring)
+            addChild(ring)
+          }
+          lightRings[used].update(camera: camera2D, seconds: Double(index) * step, direction: direction)
+          used += 1
+        }
+      }
+    }
+    for ring in lightRings[used...] { ring.isHidden = true }
+  }
+
+  // MARK: - Textures
+
+  private static let glowTexture: SKTexture = {
+    let size = CGSize(width: 128, height: 128)
+    return SKTexture(image: UIGraphicsImageRenderer(size: size).image { renderer in
+      let colors = [UIColor(red: 1, green: 0.97, blue: 0.85, alpha: 1),
+                    UIColor(red: 1, green: 0.86, blue: 0.5, alpha: 0.85),
+                    UIColor(red: 1, green: 0.6, blue: 0.2, alpha: 0.22),
+                    UIColor(red: 1, green: 0.5, blue: 0.1, alpha: 0)].map(\.cgColor)
+      guard let gradient = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray,
+                                      locations: [0, 0.16, 0.42, 1]) else { return }
+      let center = CGPoint(x: 64, y: 64)
+      renderer.cgContext.drawRadialGradient(gradient, startCenter: center, startRadius: 0,
+                                            endCenter: center, endRadius: 64, options: [])
+    })
+  }()
+
+  /// Stars are so far away that they do not move with the camera.
+  private static func starImage(size: CGSize) -> UIImage {
+    UIGraphicsImageRenderer(size: size).image { renderer in
+      for _ in 0..<Int(size.width * size.height / 1_500) {
+        let radius = CGFloat.random(in: 0.25...0.7)
+        let tint = CGFloat.random(in: 0.8...1)
+        UIColor(red: tint, green: 0.92, blue: 1, alpha: .random(in: 0.15...0.65)).setFill()
+        renderer.cgContext.fillEllipse(in: CGRect(x: .random(in: 0...size.width), y: .random(in: 0...size.height),
+                                                  width: 2 * radius, height: 2 * radius))
+      }
+    }
+  }
+}
+
+// MARK: - SolarBodyNode
+
+/// A body in its true size, its orbit and the marker that shows where it is.
+@MainActor
+final class SolarBodyNode: SKNode {
+
+  /// Radius an orbit needs on screen before its body gets a ring and a name.
+  static let labelDistance: CGFloat = 24
+
+  private let body: SolarBody
+  private let color: UIColor
+  private let orbitLine = SKShapeNode()
+  private let ring = SKShapeNode(circleOfRadius: 8)
+  private let dot = SKShapeNode(circleOfRadius: 1.6)
+  private let label = SKLabelNode()
+
+  /// Created when the body is large enough to be seen for the first time.
+  private lazy var surface = makeSurface()
+  private let pixelUniform = SKUniform(name: "u_pixel", float: 0.01)
+  private let spinUniform = SKUniform(name: "u_spin", float: 0)
+  private let sunUniform = SKUniform(name: "u_sun", vectorFloat2: .zero)
+
+  /// Size of the drawn square in body radii.
+  private var extent: Double {
+    switch body {
+    case .sun: 2.2
+    case .saturn: 2.35
+    default: 1.15
+    }
+  }
+
+  init(body: SolarBody) {
+    self.body = body
+    color = body.markerColor
+    super.init()
+    zPosition = body.isMoon ? 5 : 6
+
+    orbitLine.strokeColor = color
+    orbitLine.lineWidth = 1
+    orbitLine.alpha = 0.4
+    // the orbit is drawn in scene coordinates below all bodies
+    orbitLine.zPosition = -10
+    ring.strokeColor = color
+    ring.lineWidth = 1.2
+    ring.fillColor = .clear
+    dot.fillColor = color
+    dot.lineWidth = 0
+    label.attributedText = NSAttributedString(string: body.name, attributes: [
+      .font: UIFont.systemFont(ofSize: 12, weight: .semibold),
+      .foregroundColor: UIColor.white.withAlphaComponent(0.85),
+    ])
+    label.verticalAlignmentMode = .top
+    label.zPosition = 2
+    if body != .sun {
+      for node in [orbitLine, ring, dot] { addChild(node) }
+    }
+    addChild(label)
+  }
+
+  required init?(coder aDecoder: NSCoder) { fatalError() }
+
+  func update(camera: SolarCamera, position worldPosition: SIMD2<Double>, origin: SIMD2<Double>,
+              orbit: SolarOrbit?, spin: Double, pixel: CGFloat) {
+    let radius = camera.points(body.radius)
+    let orbitRadius = orbit.map { camera.points($0.semiMajorAxis) } ?? .infinity
+    // moons only show up once they are clear of their planet
+    isHidden = body.isMoon && orbitRadius < SolarBodyNode.labelDistance
+    guard !isHidden else { return }
+    position = camera.project(worldPosition)
+
+    if let orbit {
+      orbitLine.path = camera.path(of: orbit, around: origin)
+      orbitLine.position = CGPoint(x: -position.x, y: -position.y)
+      // the line would run across the disc
+      orbitLine.alpha = 0.4 * (1 - min(max((radius - 20) / 60, 0), 0.75))
+    }
+
+    let reach = radius * CGFloat(extent) + 40
+    let isInView = camera.viewport.insetBy(dx: -reach, dy: -reach).contains(position)
+    drawSurface(radius: radius, isInView: isInView, worldPosition: worldPosition, spin: spin, pixel: pixel)
+
+    let isSeparate = orbitRadius >= SolarBodyNode.labelDistance
+    let marker = 1 - min(max((radius - 2) / 6, 0), 1)
+    ring.isHidden = !isInView || !isSeparate || marker <= 0
+    ring.alpha = marker * 0.9
+    dot.isHidden = !isInView || marker <= 0
+    dot.alpha = marker
+    label.isHidden = !isInView || (body == .sun ? camera.points(SolarSystem.astronomicalUnit) < 60 : !isSeparate)
+    let edge = body == .sun ? max(radius, 14) : max(camera.points(body.extent), 9 * marker)
+    label.position = CGPoint(x: 0, y: -edge - 5)
+  }
+
+  private func drawSurface(radius: CGFloat, isInView: Bool, worldPosition: SIMD2<Double>, spin: Double, pixel: CGFloat) {
+    guard isInView, radius > pixel / 2 else {
+      if surface.parent != nil { surface.removeFromParent() }
+      return
+    }
+    if surface.parent == nil { addChild(surface) }
+    let side = 2 * radius * CGFloat(extent)
+    surface.size = CGSize(width: side, height: side)
+    pixelUniform.floatValue = Float(min(pixel / radius, 0.5))
+    spinUniform.floatValue = Float(spin)
+    let toSun = simd_length(worldPosition) > 0 ? -simd_normalize(worldPosition) : .zero
+    sunUniform.vectorFloat2Value = SIMD2(Float(toSun.x), Float(toSun.y))
+  }
+
+  private func makeSurface() -> SKSpriteNode {
+    let sprite = SKSpriteNode(color: .white, size: .zero)
+    let extentUniform = SKUniform(name: "u_extent", float: Float(extent))
+    if let look = SolarSurface(of: body) {
+      sprite.shader = SKShader(source: SolarShaders.body, uniforms: [
+        extentUniform, pixelUniform, spinUniform, sunUniform,
+        SKUniform(name: "u_dark", vectorFloat3: look.dark),
+        SKUniform(name: "u_light", vectorFloat3: look.light),
+        SKUniform(name: "u_air", vectorFloat3: look.air),
+        SKUniform(name: "u_detail", vectorFloat4: look.detail),
+        SKUniform(name: "u_cover", vectorFloat4: look.cover),
+        SKUniform(name: "u_tilt", float: look.tilt),
+      ])
+    } else {
+      sprite.shader = SKShader(source: SolarShaders.sun, uniforms: [extentUniform, pixelUniform])
+    }
+    sprite.zPosition = 1
+    return sprite
+  }
+}
+
+extension SolarBody {
+  var markerColor: UIColor {
+    switch self {
+    case .sun:      HUDStyle.sun
+    case .mercury:  UIColor(red: 0.74, green: 0.69, blue: 0.64, alpha: 1)
+    case .venus:    UIColor(red: 0.97, green: 0.84, blue: 0.56, alpha: 1)
+    case .earth:    UIColor(red: 0.42, green: 0.72, blue: 1.00, alpha: 1)
+    case .mars:     UIColor(red: 0.96, green: 0.50, blue: 0.32, alpha: 1)
+    case .jupiter:  UIColor(red: 0.92, green: 0.74, blue: 0.55, alpha: 1)
+    case .saturn:   UIColor(red: 0.94, green: 0.83, blue: 0.58, alpha: 1)
+    case .uranus:   UIColor(red: 0.60, green: 0.90, blue: 0.92, alpha: 1)
+    case .neptune:  UIColor(red: 0.48, green: 0.68, blue: 1.00, alpha: 1)
+    case .io:       UIColor(red: 0.93, green: 0.84, blue: 0.45, alpha: 1)
+    case .moon, .europa, .ganymede, .callisto: UIColor(white: 0.78, alpha: 1)
+    }
+  }
+}
+
+// MARK: - LightRing
+
+/// How far light from the sun gets in a certain time.
+@MainActor
+private final class LightRing: SKNode {
+
+  private let line = SKShapeNode()
+  private let label = SKLabelNode()
+  private var seconds = 0.0
+
+  override init() {
+    super.init()
+    zPosition = -20
+    line.strokeColor = UIColor(red: 1, green: 0.93, blue: 0.72, alpha: 1)
+    line.lineWidth = 0.7
+    line.alpha = 0.38
+    addChild(line)
+    label.verticalAlignmentMode = .center
+    addChild(label)
+  }
+
+  required init?(coder aDecoder: NSCoder) { fatalError() }
+
+  func update(camera: SolarCamera, seconds: Double, direction: SIMD2<Double>) {
+    isHidden = false
+    let radius = seconds * SolarSystem.speedOfLight
+    line.path = camera.path(of: .circle(radius: radius), around: .zero)
+    label.position = camera.project(direction * radius)
+    label.position.y += 8
+    guard seconds != self.seconds else { return }
+    self.seconds = seconds
+    label.attributedText = NSAttributedString(string: SolarFormat.lightTime(seconds), attributes: [
+      .font: UIFont.monospacedDigitSystemFont(ofSize: 10, weight: .medium),
+      .foregroundColor: UIColor(red: 1, green: 0.93, blue: 0.72, alpha: 0.8),
+    ])
+  }
+}

@@ -71,13 +71,17 @@ final class DockButton: UIButton {
 
   private var icon: String
   private let activeIcon: String
+  /// Drawn icon for things that have no system symbol.
+  private let customImage: UIImage?
   private var isActive = false
   private let glow = CAGradientLayer()
   private var widthConstraint: NSLayoutConstraint!
 
-  init(icon: String, activeIcon: String? = nil, accessibilityLabel label: String.LocalizationValue) {
+  init(icon: String = "", activeIcon: String? = nil, image: UIImage? = nil,
+       accessibilityLabel label: String.LocalizationValue) {
     self.icon = icon
     self.activeIcon = activeIcon ?? icon
+    customImage = image
     super.init(frame: .zero)
     accessibilityLabel = String(localized: label)
     translatesAutoresizingMaskIntoConstraints = false
@@ -130,7 +134,7 @@ final class DockButton: UIButton {
   private func updateIcon() {
     var config = UIButton.Configuration.plain()
     config.contentInsets = .zero
-    config.image = UIImage(systemName: isActive ? activeIcon : icon)?.withConfiguration(
+    config.image = customImage ?? UIImage(systemName: isActive ? activeIcon : icon)?.withConfiguration(
       UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
     )
     config.baseForegroundColor = isActive ? HUDStyle.sun : HUDStyle.idle
@@ -145,6 +149,27 @@ final class DockButton: UIButton {
     glow.frame = CGRect(x: bounds.midX - side / 2, y: bounds.midY - side / 2, width: side, height: side)
     glow.cornerRadius = side / 2
     CATransaction.commit()
+  }
+
+  /// A sun with two planets on their orbits.
+  static func solarSystemIcon() -> UIImage {
+    UIGraphicsImageRenderer(size: CGSize(width: 26, height: 26)).image { renderer in
+      let context = renderer.cgContext
+      func circle(_ x: CGFloat, _ y: CGFloat, _ radius: CGFloat) -> CGRect {
+        CGRect(x: 13 + x - radius, y: 13 + y - radius, width: 2 * radius, height: 2 * radius)
+      }
+      UIColor.black.set()
+      context.fillEllipse(in: circle(0, 0, 3))
+      context.setLineWidth(1.4)
+      context.strokeEllipse(in: circle(0, 0, 6.6))
+      context.strokeEllipse(in: circle(0, 0, 11))
+      for planet in [circle(4.7, -4.7, 1.9), circle(-9.5, 5.5, 2.3)] {
+        context.setBlendMode(.clear)
+        context.fillEllipse(in: planet.insetBy(dx: -1.4, dy: -1.4))
+        context.setBlendMode(.normal)
+        context.fillEllipse(in: planet)
+      }
+    }.withRenderingMode(.alwaysTemplate)
   }
 }
 
@@ -420,6 +445,7 @@ class GameView: UIView {
   let learningLegend = LearningLegendView()
   let sunPickerView = SunPickerView()
   let rewindButton = DockButton(icon: "backward", activeIcon: "backward.fill", accessibilityLabel: "Hold to rewind")
+  let solarSystemButton = DockButton(image: DockButton.solarSystemIcon(), accessibilityLabel: "Solar system")
   private let rewindGroup: UIVisualEffectView
 
   /// Only visible while the time reversal effect is switched on.
@@ -468,6 +494,8 @@ class GameView: UIView {
     let sunGroup = HUDStyle.glassGroup(containing: [sunPickerView], inset: 4)
     addSubview(sunGroup)
     addSubview(rewindGroup)
+    let solarSystemGroup = HUDStyle.glassGroup(containing: [solarSystemButton], inset: 0)
+    addSubview(solarSystemGroup)
 
     NSLayoutConstraint.activate([
       // ── Bottom-centre: control dock ───────────────────────────
@@ -475,7 +503,7 @@ class GameView: UIView {
       controlDock.centerXAnchor.constraint(equalTo: centerXAnchor),
       controlDock.leadingAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor, constant: 10),
 
-      // ── Row above the dock: suns · planet count · rewind ──────
+      // ── Row above the dock: suns · planet count · rewind · solar system
       sunGroup.bottomAnchor.constraint(equalTo: controlDock.topAnchor, constant: -10),
       sunGroup.leadingAnchor.constraint(equalTo: controlDock.leadingAnchor),
 
@@ -483,7 +511,10 @@ class GameView: UIView {
       satellitesCountLabel.centerXAnchor.constraint(equalTo: controlDock.centerXAnchor),
 
       rewindGroup.centerYAnchor.constraint(equalTo: sunGroup.centerYAnchor),
-      rewindGroup.trailingAnchor.constraint(equalTo: controlDock.trailingAnchor),
+      rewindGroup.trailingAnchor.constraint(equalTo: solarSystemGroup.leadingAnchor, constant: -8),
+
+      solarSystemGroup.centerYAnchor.constraint(equalTo: sunGroup.centerYAnchor),
+      solarSystemGroup.trailingAnchor.constraint(equalTo: controlDock.trailingAnchor),
 
       // ── Top-centre: learning mode legend ──────────────────────
       learningLegend.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 12),
