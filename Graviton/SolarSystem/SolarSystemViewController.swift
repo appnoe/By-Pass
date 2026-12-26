@@ -75,8 +75,6 @@ final class SolarSystemViewController: UIViewController {
   /// Always starts empty: only tapping the switch contacts CelesTrak.
   private var satelliteGroups: Set<SatelliteGroup> = []
   private var satelliteTask: Task<Void, Never>?
-  private var isLoadingSatellites = false
-  private var hasSatelliteError = false
 
   init(onClose: @escaping () -> Void) {
     self.onClose = onClose
@@ -331,7 +329,7 @@ final class SolarSystemViewController: UIViewController {
         self?.toggleSatellites(choice.groups)
       }
     }
-    satelliteButton.menu = UIMenu(title: String(localized: "Orbit data from CelesTrak"), children: actions)
+    satelliteButton.menu = UIMenu(title: String(localized: "Orbit data: U.S. Space Command via CelesTrak"), children: actions)
     satelliteButton.setActive(!satelliteGroups.isEmpty)
     // VoiceOver would have to go through thousands of dots
     skView.accessibilityElementsHidden = !satelliteGroups.isEmpty
@@ -360,40 +358,42 @@ final class SolarSystemViewController: UIViewController {
     loadSatellites()
   }
 
-  /// Shows every group as soon as it is there, small ones first.
+  /// Shows the orbits on the device at once and replaces them with those of
+  /// today as soon as they are there.
   private func loadSatellites() {
     satelliteTask?.cancel()
     scene.satellites = scene.satellites.filter { satelliteGroups.contains($0.key) }
-    let missing = SatelliteGroup.allCases.filter { satelliteGroups.contains($0) && scene.satellites[$0] == nil }
-    hasSatelliteError = false
-    isLoadingSatellites = !missing.isEmpty
     updateReadings()
-    guard !missing.isEmpty else { return }
+    let groups = SatelliteGroup.allCases.filter(satelliteGroups.contains)
     satelliteTask = Task { [weak self, satelliteFeed] in
-      var hasFailed = false
-      for group in missing {
+      for group in groups {
+        let elements = await satelliteFeed.storedElements(of: group)
+        guard let self, !Task.isCancelled else { return }
+        if scene.satellites[group] == nil { scene.satellites[group] = elements }
+        updateReadings()
+      }
+      for group in groups {
         let elements = try? await satelliteFeed.elements(of: group)
         guard let self, !Task.isCancelled else { return }
-        if let elements { scene.satellites[group] = elements } else { hasFailed = true }
+        if let elements, elements.downloaded != scene.satellites[group]?.downloaded {
+          scene.satellites[group] = elements
+          updateReadings()
+        }
       }
-      guard let self else { return }
-      isLoadingSatellites = false
-      hasSatelliteError = hasFailed
-      updateReadings()
     }
   }
 
   /// What is going on with the satellites, nil if there is nothing to say.
   private func satelliteStatus() -> String? {
-    if isLoadingSatellites { return String(localized: "Loading orbit data …") }
-    if hasSatelliteError {
-      return String(localized: "Orbit data could not be loaded. Please try again later.")
+    switch scene.satelliteObstacle {
+    case .tooFast: return String(localized: "Satellites appear at up to 1 hour per second.")
+    case .wrongDate: return String(localized: "Satellite orbits are only known for the days around today.")
+    case nil: break
     }
-    return switch scene.satelliteObstacle {
-    case .tooFast: String(localized: "Satellites appear at up to 1 hour per second.")
-    case .wrongDate: String(localized: "Satellite orbits are only known for the days around today.")
-    case nil: nil
-    }
+    guard let oldest = scene.satellites.values.map(\.downloaded).min(),
+          Date().timeIntervalSince(oldest) > SolarSystem.satelliteDays * 86_400 else { return nil }
+    let date = oldest.formatted(date: .abbreviated, time: .omitted)
+    return String(localized: "Positions approximate, orbit data from \(date)")
   }
 
   private func satelliteText() -> String {

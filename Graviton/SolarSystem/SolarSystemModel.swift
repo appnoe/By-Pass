@@ -234,8 +234,8 @@ enum SolarSystem {
 
   /// 1 January 2000, 12:00 UTC.
   private static let epoch = Date(timeIntervalSince1970: 946_728_000)
-  /// Satellites are only shown this many days before and after their elements
-  /// were downloaded, later the air and small forces have moved them elsewhere.
+  /// Satellites are only shown this many days before and after today, and orbits
+  /// that are older are called approximate: the air and small forces change them.
   static let satelliteDays = 14.0
   /// The orbital elements are fitted to 1800–2050 and drift slowly afterwards.
   static let days = date(year: 1800)...date(year: 3000)

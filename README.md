@@ -58,7 +58,7 @@ Branching follows git flow: `main`, `develop`, `feature/*`, `fix/*`, `release/*`
 scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
 ```
 
-1. Bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on `release/<version>`, merge into `main` and `develop`, tag.
+1. Bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on `release/<version>`, refresh the satellite orbits with `scripts/update-satellites.sh`, merge into `main` and `develop`, tag.
 2. Archive and upload from the tag:
 
    ```bash
@@ -91,7 +91,7 @@ scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
 
 ## Credits
 
-By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser. Satellite orbits: [CelesTrak](https://celestrak.org). The app asks for them only when satellites are switched on, at most once a day after a successful download and two hours after a refusal, and never in tests: CelesTrak [blocks](https://celestrak.org/usage-policy.php) whoever asks too often.
+By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser. Satellite orbits: U.S. Space Command ([Space-Track.org](https://www.space-track.org/documentation)) via [CelesTrak](https://celestrak.org). The app brings orbits along and asks for new ones only when satellites are switched on, at most once a day after a successful download and two hours after a refusal, and never in tests: CelesTrak [blocks](https://celestrak.org/usage-policy.php) whoever asks too often.
 
 ## Licence
 

@@ -155,16 +155,31 @@ final class SatelliteTests: XCTestCase {
     XCTAssertEqual(urls.count, 1)
   }
 
-  func test_feed_usesStoredOrbitsOfflineUntilTheyAreTooOld() async throws {
+  func test_app_bringsOrbitsOfAllGroups() async throws {
+    let expected: [SatelliteGroup: ClosedRange<Int>] = [.iss: 1...1, .gps: 24...40, .geostationary: 400...800,
+                                                        .starlink: 5_000...50_000]
+    for (group, count) in expected {
+      let stored = await feed(Server()).storedElements(of: group)
+      let elements = try XCTUnwrap(stored)
+      XCTAssertTrue(count.contains(elements.satellites.count), "\(group): \(elements.satellites.count)")
+      XCTAssertGreaterThan(elements.downloaded, Date(timeIntervalSince1970: 1_798_156_800), "24 December 2026")
+      for satellite in elements.satellites where group == .gps {
+        XCTAssertEqual(satellite.semiMajorAxis, 26_560, accuracy: 100)
+      }
+    }
+  }
+
+  func test_feed_keepsStoredOrbitsOffline() async throws {
     let server = Server()
     _ = try await feed(server).elements(of: .geostationary)
     await server.set(isOffline: true)
-    let later = try await feed(server, hoursLater: 10 * 24).elements(of: .geostationary)
-    XCTAssertEqual(later.satellites.count, 3)
+    let later = feed(server, hoursLater: 10 * 24)
     do {
-      _ = try await feed(server, hoursLater: 15 * 24).elements(of: .geostationary)
+      _ = try await later.elements(of: .geostationary)
       XCTFail("must fail")
     } catch {}
+    let stored = await later.storedElements(of: .geostationary)
+    XCTAssertEqual(stored?.satellites.count, 3)
   }
 
   // MARK: - Scene

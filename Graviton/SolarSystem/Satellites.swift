@@ -179,11 +179,21 @@ extension ArtificialSatellite {
 /// CelesTrak is free and blocks whoever asks too often: at most one download per
 /// group and two hours, and silence after every answer that is not a 200. We ask
 /// once a day at most, orbits hardly change in that time.
+///
+/// CelesTrak is not always there. Every version of the app therefore brings
+/// orbits along (`scripts/update-satellites.sh`), so that there is always
+/// something to see.
 actor SatelliteFeed {
 
   struct Elements: Sendable {
     let satellites: [ArtificialSatellite]
     let downloaded: Date
+
+    /// Orbits that were not downloaded by the app are as old as their elements.
+    init(satellites: [ArtificialSatellite], downloaded: Date? = nil) {
+      self.satellites = satellites
+      self.downloaded = downloaded ?? SolarSystem.date(ofDays: satellites.map(\.epoch).max() ?? 0)
+    }
   }
 
   enum Failure: Error { case unavailable }
@@ -198,8 +208,6 @@ actor SatelliteFeed {
   static let pauseAfterRefusal: TimeInterval = 2 * 3_600
   /// Spares the other groups from waiting for the same silent server.
   static let pauseWithoutConnection: TimeInterval = 60
-  /// After the download. Older elements would put the satellites in the wrong place.
-  static let longestUse: TimeInterval = SolarSystem.satelliteDays * 86_400
 
   private let folder: URL
   private let load: Load
@@ -230,6 +238,15 @@ actor SatelliteFeed {
     return URL.cachesDirectory.appending(path: "satellites")
   }
 
+  /// The newest orbits on the device, without asking CelesTrak.
+  func storedElements(of group: SatelliteGroup) -> Elements? {
+    let bundled = Bundle.main.url(forResource: "satellites-" + group.rawValue, withExtension: "csv")
+      .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+      .map { Elements(satellites: ArtificialSatellite.parse(csv: $0)) }
+    return [stored(group), recent[group], bundled].compactMap(\.self).max { $0.downloaded < $1.downloaded }
+  }
+
+  /// Orbits from today, from CelesTrak if necessary.
   func elements(of group: SatelliteGroup) async throws -> Elements {
     if let task = running[group] { return try await task.value }
     let task = Task { try await fetch(group) }
@@ -239,14 +256,9 @@ actor SatelliteFeed {
   }
 
   private func fetch(_ group: SatelliteGroup) async throws -> Elements {
-    let stored = stored(group) ?? recent[group]
-    if let stored, now().timeIntervalSince(stored.downloaded) < SatelliteFeed.refreshInterval { return stored }
-    do {
-      return try await refresh(group)
-    } catch {
-      if let stored, now().timeIntervalSince(stored.downloaded) < SatelliteFeed.longestUse { return stored }
-      throw error
-    }
+    if let stored = stored(group) ?? recent[group],
+       now().timeIntervalSince(stored.downloaded) < SatelliteFeed.refreshInterval { return stored }
+    return try await refresh(group)
   }
 
   private func refresh(_ group: SatelliteGroup) async throws -> Elements {
