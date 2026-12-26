@@ -67,8 +67,11 @@ final class EffectsEngineTests: XCTestCase {
       scene.setEffects([.fixedSuns])
       model.updateSunOrbit(dt: 0.5)
       XCTAssertEqual(model.activeSunPositions(), stopped)
-      XCTAssertEqual(model.secondCenter.position, stopped[1])
-      XCTAssertEqual(model.secondGravityNode.position, stopped[1])
+      // SpriteKit stores positions in single precision
+      for position in [model.secondCenter.position, model.secondGravityNode.position] {
+        XCTAssertEqual(position.x, stopped[1].x, accuracy: 0.001)
+        XCTAssertEqual(position.y, stopped[1].y, accuracy: 0.001)
+      }
 
       scene.setEffects([])
       model.updateSunOrbit(dt: 0.5)
