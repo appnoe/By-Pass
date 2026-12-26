@@ -192,12 +192,15 @@ actor SatelliteFeed {
 
   static let refreshInterval: TimeInterval = 86_400
   static let pauseAfterRefusal: TimeInterval = 2 * 3_600
+  /// Spares the other groups from waiting for the same silent server.
+  static let pauseWithoutConnection: TimeInterval = 60
   /// Older elements would put the satellites in the wrong place.
   static let longestUse: TimeInterval = SolarSystem.satelliteDays * 86_400
 
   private let folder: URL
   private let load: Load
   private let now: @Sendable () -> Date
+  private var unreachableUntil = Date.distantPast
   private var running: [SatelliteGroup: Task<Elements, Error>] = [:]
 
   init(folder: URL = SatelliteFeed.defaultFolder, now: @escaping @Sendable () -> Date = { Date() },
@@ -235,10 +238,16 @@ actor SatelliteFeed {
   }
 
   private func refresh(_ group: SatelliteGroup) async throws -> Elements {
-    guard now() >= pausedUntil else { throw Failure.unavailable }
+    guard now() >= max(pausedUntil, unreachableUntil) else { throw Failure.unavailable }
     var address = URLComponents(string: "https://celestrak.org/NORAD/elements/gp.php")!
     address.queryItems = [group.query, URLQueryItem(name: "FORMAT", value: "CSV")]
-    let (data, status) = try await load(address.url!)
+    let data: Data, status: Int
+    do {
+      (data, status) = try await load(address.url!)
+    } catch {
+      unreachableUntil = now().addingTimeInterval(SatelliteFeed.pauseWithoutConnection)
+      throw error
+    }
     let satellites = status == 200 ? ArtificialSatellite.parse(csv: String(decoding: data, as: UTF8.self)) : []
     guard !satellites.isEmpty else {
       try? save(Data(), as: "pause", date: now().addingTimeInterval(SatelliteFeed.pauseAfterRefusal))
@@ -250,7 +259,7 @@ actor SatelliteFeed {
 
   private static let download: Load = { url in
     let configuration = URLSessionConfiguration.ephemeral
-    configuration.timeoutIntervalForRequest = 30
+    configuration.timeoutIntervalForRequest = 15
     let session = URLSession(configuration: configuration)
     defer { session.finishTasksAndInvalidate() }
     let (data, response) = try await session.data(from: url)

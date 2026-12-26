@@ -129,6 +129,20 @@ final class SatelliteTests: XCTestCase {
     XCTAssertEqual(urls.count, 2)
   }
 
+  func test_feed_waitsOnlyOnceForAServerThatIsDown() async throws {
+    let server = Server()
+    await server.set(isOffline: true)
+    let feed = feed(server)
+    for group in SatelliteGroup.allCases {
+      do {
+        _ = try await feed.elements(of: group)
+        XCTFail("must fail")
+      } catch {}
+    }
+    let urls = await server.urls
+    XCTAssertEqual(urls.count, 1)
+  }
+
   func test_feed_usesStoredOrbitsOfflineUntilTheyAreTooOld() async throws {
     let server = Server()
     _ = try await feed(server).elements(of: .geostationary)
