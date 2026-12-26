@@ -246,8 +246,21 @@ final class SolarSystemScene: SKScene {
       node.update(camera: camera2D, position: position, origin: origin, orbit: body.orbit(at: days),
                   spin: spin[body] ?? 0, pixel: pixel)
     }
+    hideCrowdedLabels()
     drawSunGlow()
     drawLightRings()
+  }
+
+  /// A name only appears where it covers neither another marker nor another name.
+  private func hideCrowdedLabels() {
+    let nodes = SolarBody.allCases.compactMap { bodyNodes[$0] }
+    var names: [CGRect] = []
+    for node in nodes {
+      guard let frame = node.labelFrame else { continue }
+      let isCovering = names.contains { $0.intersects(frame) }
+        || nodes.contains { $0 !== node && $0.markerFrame?.intersects(frame) == true }
+      if isCovering { node.hideLabel() } else { names.append(frame) }
+    }
   }
 
   private func drawSpace(dt: Double) {
@@ -435,6 +448,15 @@ final class SolarBodyNode: SKNode {
     label.isHidden = !isInView || (body == .sun ? camera.points(SolarSystem.astronomicalUnit) < 60 : !isSeparate)
     placeLabel(camera: camera, origin: origin, marker: marker)
   }
+
+  /// Places on screen, nil while not visible.
+  var labelFrame: CGRect? {
+    isHidden || label.isHidden ? nil : label.frame.offsetBy(dx: position.x, dy: position.y)
+  }
+  var markerFrame: CGRect? {
+    isHidden || ring.isHidden ? nil : CGRect(x: position.x - 9, y: position.y - 9, width: 18, height: 18)
+  }
+  func hideLabel() { label.isHidden = true }
 
   /// Markers carry their name on the side facing away from the centre of their
   /// orbit, where it covers no other body. A visible body has it underneath.

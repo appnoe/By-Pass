@@ -185,6 +185,21 @@ final class SolarSystemTests: XCTestCase {
     }
   }
 
+  func test_names_neverOverlap() {
+    let scene = makeScene()
+    for target in [SolarSystemScene.Target.allPlanets, .innerPlanets, .heliosphere, .body(.jupiter)] {
+      scene.show(target, animated: false)
+      scene.rate = .month
+      for _ in 0..<600 {
+        scene.advance(by: 1.0 / 15)
+        let frames = scene.children.compactMap { ($0 as? SolarBodyNode)?.labelFrame }
+        for (index, frame) in frames.enumerated() {
+          XCTAssertFalse(frames[(index + 1)...].contains { $0.intersects(frame) }, "\(target)")
+        }
+      }
+    }
+  }
+
   @MainActor
   func test_music_playsOnlyWhenSoundIsOn() throws {
     let defaults = UserDefaults.standard
