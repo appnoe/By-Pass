@@ -29,7 +29,7 @@ final class EffectsViewController: UIViewController {
     tableView.backgroundColor = .clear
     tableView.allowsSelection = false
     tableView.dataSource = self
-    tableView.register(UITableViewCell.self, forCellReuseIdentifier: "effect")
+    tableView.register(EffectCell.self, forCellReuseIdentifier: "effect")
     setupLayout()
     updateAllOffButton()
   }
@@ -51,6 +51,10 @@ final class EffectsViewController: UIViewController {
     doneButton.configuration?.title = String(localized: "Done")
     doneButton.addAction(UIAction { [weak self] _ in self?.dismiss(animated: true) }, for: .touchUpInside)
 
+    for button in [allOffButton, doneButton] {
+      button.configuration?.baseForegroundColor = HUDStyle.ember
+    }
+
     let header = UIView()
     // larger text would not fit into one row
     header.maximumContentSizeCategory = .accessibilityMedium
@@ -65,6 +69,8 @@ final class EffectsViewController: UIViewController {
     let safeArea = view.safeAreaLayoutGuide
     let centered = titleLabel.centerXAnchor.constraint(equalTo: header.centerXAnchor)
     centered.priority = .defaultHigh
+    // in a popover the list would scroll into the arrow
+    let isPad = UIDevice.current.userInterfaceIdiom == .pad
     NSLayoutConstraint.activate([
       header.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 14),
       header.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 8),
@@ -84,7 +90,7 @@ final class EffectsViewController: UIViewController {
       tableView.topAnchor.constraint(equalTo: header.bottomAnchor),
       tableView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
       tableView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-      tableView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+      tableView.bottomAnchor.constraint(equalTo: isPad ? safeArea.bottomAnchor : view.bottomAnchor),
     ])
   }
 
@@ -115,14 +121,7 @@ extension EffectsViewController: UITableViewDataSource {
     let cell = tableView.dequeueReusableCell(withIdentifier: "effect", for: indexPath)
     let effect = Effect.allCases[indexPath.row]
 
-    var content = UIListContentConfiguration.subtitleCell()
-    content.text = effect.title
-    content.secondaryText = effect.explanation
-    content.secondaryTextProperties.color = .secondaryLabel
-    content.image = UIImage(systemName: effect.symbolName)
-    content.imageProperties.tintColor = HUDStyle.ember
-    content.imageProperties.reservedLayoutSize = CGSize(width: 30, height: 30)
-    cell.contentConfiguration = content
+    (cell as? EffectCell)?.show(effect)
 
     let toggle = UISwitch()
     toggle.onTintColor = HUDStyle.ember
@@ -136,5 +135,59 @@ extension EffectsViewController: UITableViewDataSource {
     }, for: .valueChanged)
     cell.accessoryView = toggle
     return cell
+  }
+}
+
+// MARK: - EffectCell
+
+/// Symbol, title and explanation of an effect.
+///
+/// Lays out its labels itself: with `UIListContentConfiguration` UIKit measures
+/// some texts one line too short at certain widths and cuts off their end.
+private final class EffectCell: UITableViewCell {
+
+  private let symbolView = UIImageView()
+  private let titleLabel = UILabel()
+  private let explanationLabel = UILabel()
+
+  override init(style: UITableViewCell.CellStyle, reuseIdentifier: String?) {
+    super.init(style: style, reuseIdentifier: reuseIdentifier)
+    symbolView.tintColor = HUDStyle.ember
+    symbolView.contentMode = .center
+    symbolView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .body, scale: .large)
+    symbolView.setContentHuggingPriority(.required, for: .horizontal)
+    symbolView.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+    titleLabel.font = .preferredFont(forTextStyle: .body)
+    explanationLabel.font = .preferredFont(forTextStyle: .subheadline)
+    explanationLabel.textColor = .secondaryLabel
+    for label in [titleLabel, explanationLabel] {
+      label.numberOfLines = 0
+      label.adjustsFontForContentSizeCategory = true
+    }
+
+    let texts = UIStackView(arrangedSubviews: [titleLabel, explanationLabel])
+    texts.axis = .vertical
+    let row = UIStackView(arrangedSubviews: [symbolView, texts])
+    row.alignment = .center
+    row.spacing = 16
+    row.translatesAutoresizingMaskIntoConstraints = false
+    contentView.addSubview(row)
+    let margins = contentView.layoutMarginsGuide
+    NSLayoutConstraint.activate([
+      symbolView.widthAnchor.constraint(greaterThanOrEqualToConstant: 30),
+      row.topAnchor.constraint(equalTo: margins.topAnchor),
+      row.leadingAnchor.constraint(equalTo: margins.leadingAnchor),
+      row.trailingAnchor.constraint(equalTo: margins.trailingAnchor),
+      row.bottomAnchor.constraint(equalTo: margins.bottomAnchor),
+    ])
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  func show(_ effect: Effect) {
+    symbolView.image = UIImage(systemName: effect.symbolName)
+    titleLabel.text = effect.title
+    explanationLabel.text = effect.explanation
   }
 }
