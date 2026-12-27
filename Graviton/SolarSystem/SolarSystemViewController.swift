@@ -230,6 +230,17 @@ final class SolarSystemViewController: UIViewController {
     scene.layout(size: view.bounds.size, clearArea: area.insetBy(dx: 6, dy: 6))
   }
 
+  override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+    super.viewWillTransition(to: size, with: coordinator)
+    coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.fitTarget() }
+  }
+
+  /// Fits what is in view into the area that the controls leave free now.
+  private func fitTarget() {
+    guard hasAppeared, let target = scene.target else { return }
+    fly(to: target)
+  }
+
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
     guard !hasAppeared else { return }
@@ -400,10 +411,9 @@ final class SolarSystemViewController: UIViewController {
       viewMenu.alpha = 0
       UIView.animate(withDuration: 0.2) { self.viewMenu.alpha = 1 }
     }
-    // fits what is in view into the area that the menu leaves free
     view.setNeedsLayout()
     view.layoutIfNeeded()
-    if let target = scene.target { fly(to: target) }
+    fitTarget()
     UIAccessibility.post(notification: .layoutChanged, argument: show ? viewMenu.temperatureTile : viewButton)
   }
 
