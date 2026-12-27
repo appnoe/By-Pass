@@ -182,6 +182,26 @@ final class OrbitTrailTests: XCTestCase {
     XCTAssertEqual(try XCTUnwrap(paths(of: planet).last).currentPoint.x, planet.position.x, accuracy: 0.01)
   }
 
+  func test_rewind_ontoTheJump_drawsNoLineThroughTheWormhole() {
+    let planet = makePlanet()
+    fly(planet, frames: 0...30)
+    planet.trail.interrupt()
+    fly(planet, frames: 90...120)
+
+    place(planet, at: 90 * frame)
+    layer.update(planets: [planet], time: 90 * frame, realTime: frame, isRewinding: true, displayScale: 1)
+    fly(planet, frames: 91...100)
+
+    for path in paths(of: planet) {
+      var last: CGPoint?
+      path.applyWithBlock { element in
+        let point = element.pointee.points[0]
+        if let last { XCTAssertLessThan(hypot(point.x - last.x, point.y - last.y), 14) }
+        last = point
+      }
+    }
+  }
+
   func test_line_goesWithItsPlanetAndComesBackWithIt() {
     let planet = makePlanet()
     fly(planet, frames: 0...30)

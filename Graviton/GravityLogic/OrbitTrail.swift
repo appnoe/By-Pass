@@ -29,6 +29,8 @@ final class OrbitTrail: SKNode {
   private struct Piece {
     let node: SKShapeNode
     let color: UIColor
+    /// Nothing connects it with the piece before.
+    let isAfterJump: Bool
     var samples: [Sample]
   }
 
@@ -73,18 +75,24 @@ final class OrbitTrail: SKNode {
       }
     } else {
       isInterrupted = false
-      addPiece(color: color, start: sample)
+      addPiece(color: color, start: sample, isAfterJump: true)
     }
     removeExpired(now: now)
   }
 
   /// Takes back what was drawn at `time` or later and ends the line at the planet.
-  func rewind(to position: CGPoint, velocity: CGVector, time: CGFloat) {
+  func rewind(to position: CGPoint, velocity: CGVector, time: CGFloat, now: CGFloat) {
     isInterrupted = false
+    let head = Sample(position: position, velocity: velocity, time: time, birth: now)
+    self.head = head
     while let last = pieces.last {
       let kept = last.samples.filter { $0.time < time }
       if kept.count == last.samples.count { break }
-      if kept.isEmpty {
+      if kept.isEmpty, last.isAfterJump, last.samples[0].time == time {
+        // the planet has just jumped, it is not back at the piece before yet
+        pieces[pieces.count - 1].samples = [head]
+        break
+      } else if kept.isEmpty {
         last.node.removeFromParent()
         pieces.removeLast()
       } else {
@@ -92,25 +100,21 @@ final class OrbitTrail: SKNode {
         break
       }
     }
-    guard !pieces.isEmpty else {
-      head = nil
-      return
-    }
-    head = Sample(position: position, velocity: velocity, time: time, birth: 0)
-    redraw(pieces.count - 1)
+    if !pieces.isEmpty { redraw(pieces.count - 1) }
+    removeExpired(now: now)
   }
 
-  private func addPiece(color: UIColor, start: Sample) {
+  private func addPiece(color: UIColor, start: Sample, isAfterJump: Bool = false) {
     let node = SKShapeNode()
     node.strokeColor = color
     node.lineWidth = lineWidth
     node.lineJoin = .round
     node.alpha = 0.7
     addChild(node)
-    pieces.append(Piece(node: node, color: color, samples: [start]))
+    pieces.append(Piece(node: node, color: color, isAfterJump: isAfterJump, samples: [start]))
   }
 
-  func removeExpired(now: CGFloat) {
+  private func removeExpired(now: CGFloat) {
     var isChanged = false
     while let sample = pieces.first?.samples.first, now - sample.birth > OrbitTrail.lifetime {
       if pieces[0].samples.count > 2 || (pieces.count == 1 && pieces[0].samples.count == 2) {
@@ -196,8 +200,7 @@ final class OrbitTrailLayer: SKNode {
       trail.lineWidth = OrbitTrailLayer.lineWidth / max(displayScale, 0.01)
       let velocity = planet.physicsBody?.velocity ?? .zero
       if isRewinding {
-        trail.rewind(to: planet.position, velocity: velocity, time: time)
-        trail.removeExpired(now: now)
+        trail.rewind(to: planet.position, velocity: velocity, time: time, now: now)
       } else {
         trail.advance(to: planet.position, velocity: velocity, color: planet.trailColor, time: time, now: now)
       }
