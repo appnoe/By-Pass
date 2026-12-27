@@ -79,6 +79,37 @@ final class GravityModelTests: XCTestCase {
     }
   }
 
+  func test_launch_sameDragGivesTheSameShapeOfOrbitAtEveryZoom() {
+    let sun = sut.activeSunPositions()[0]
+    func orbit(zoom: CGFloat) -> [CGPoint] {
+      // the same places on the display, in points of the zoomed scene
+      let start = CGPoint(x: sun.x + 200 * zoom, y: sun.y)
+      let finger = CGPoint(x: start.x - 30 * zoom, y: start.y - 190 * zoom)
+      let velocity = sut.launchVelocity(from: start, to: finger, zoom: zoom)
+      return sut.trajectoryPoints(from: start, velocity: velocity, zoom: zoom)
+        .map { CGPoint(x: ($0.x - sun.x) / zoom, y: ($0.y - sun.y) / zoom) }
+    }
+
+    let normal = orbit(zoom: 1)
+    XCTAssertEqual(normal.count, 360)
+    for zoom in [0.5, 2, 4] as [CGFloat] {
+      let zoomed = orbit(zoom: zoom)
+      XCTAssertEqual(zoomed.count, 360)
+      for (p, q) in zip(normal, zoomed) {
+        XCTAssertEqual(distance(p, q), 0, accuracy: 12, "zoom \(zoom)")
+      }
+    }
+  }
+
+  func test_random_planetsNeverEscape() throws {
+    let sun = sut.activeSunPositions()[0]
+    for planet in Satellite.random(amount: 500, sceneSize: GameScene.baseSize, direction: .random) {
+      let velocity = try XCTUnwrap(planet.physicsBody?.velocity)
+      let r = CGVector(dx: planet.position.x - sun.x, dy: planet.position.y - sun.y)
+      XCTAssertNotNil(OrbitMath.period(relativePosition: r, velocity: velocity, gm: GravityModel.gravityStrength))
+    }
+  }
+
   func test_trajectory_stopsWhenHittingTheSun() {
     let sun = sut.activeSunPositions()[0]
 

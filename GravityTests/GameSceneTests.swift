@@ -78,6 +78,21 @@ final class GameSceneTests: XCTestCase {
     XCTAssertTrue(dragShowsPreview())
   }
 
+  func test_zoomedOut_sameDragLaunchesSlower() throws {
+    func launchSpeed(zoom: CGFloat) throws -> CGFloat {
+      sut.applyPinchScale(zoom)
+      let touch = FakeTouch(at: CGPoint(x: 200 * zoom, y: 0))
+      sut.touchesBegan([touch], with: FakeEvent([touch]))
+      touch.point.y = -100 * zoom
+      touch.fakePhase = .ended
+      sut.touchesEnded([touch], with: FakeEvent([touch]))
+      return try XCTUnwrap(sut.model.satelliteNodes.last?.physicsBody?.velocity.dy)
+    }
+
+    XCTAssertEqual(try launchSpeed(zoom: 1), 60, accuracy: 0.01)
+    XCTAssertEqual(try launchSpeed(zoom: 4), 30, accuracy: 0.01)
+  }
+
   func test_cancelledTouch_discardsPlanetInsteadOfLaunchingIt() {
     let touch = FakeTouch(at: CGPoint(x: 100, y: 0))
     sut.touchesBegan([touch], with: FakeEvent([touch]))
