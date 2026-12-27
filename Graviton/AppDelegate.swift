@@ -13,6 +13,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // Background music mixes with other audio and respects the silent switch
     try? AVAudioSession.sharedInstance().setCategory(.ambient)
     UserDefaults.standard.register(defaults: ["soundEnabled": true])
+    #if DEBUG
+    // UI tests start with `-resetTips 1` to see all tips again
+    if UserDefaults.standard.bool(forKey: "resetTips") { try? Tips.resetDatastore() }
+    #endif
     try? Tips.configure()
     return true
   }

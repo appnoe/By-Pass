@@ -50,46 +50,57 @@ final class GravityUITests: XCTestCase {
   }
 
   /// Tips point at controls. What they do not cover stays usable meanwhile.
-  func test_tips_appearAndGiveWay() throws {
+  /// Waits for every tip before the next tap: a tap while a tip fades in can get lost.
+  func test_tips_appearGiveWayAndStayAway() throws {
     app.terminate()
     let index = try XCTUnwrap(app.launchArguments.firstIndex(of: "-com.apple.TipKit.HideAllTips"))
-    app.launchArguments[index] = "-com.apple.TipKit.ShowAllTips"
+    app.launchArguments[index] = "-resetTips"
     app.launch()
-    let effectsTip = app.staticTexts["Try cosmic effects"]
-    XCTAssertTrue(effectsTip.waitForExistence(timeout: 20))
-    sleep(1)
+    func waitForTip(_ title: String) -> XCUIElement {
+      let tip = app.staticTexts[title]
+      XCTAssertTrue(tip.waitForExistence(timeout: 20), "\(title) did not appear")
+      sleep(1)
+      return tip
+    }
+    let solarSystem = app.buttons["Solar system"], back = app.buttons["Back to the simulation"]
+
+    let effectsTip = waitForTip("Try cosmic effects")
     takeScreenshot(named: "tip_effects")
     app.buttons["Clear"].tap()
     XCTAssertTrue(app.staticTexts["0"].waitForExistence(timeout: 5))
     XCTAssertTrue(effectsTip.exists)
-
     app.buttons["Effects"].tap()
     XCTAssertTrue(effectTile("fixedSuns").waitForExistence(timeout: 5))
     XCTAssertFalse(effectsTip.exists)
     app.buttons["Done"].tap()
 
-    let solarSystem = app.buttons["Solar system"]
-    XCTAssertTrue(effectTile("fixedSuns").waitForNonExistence(timeout: 5))
+    _ = waitForTip("Visit our solar system")
     solarSystem.tap()
-    let timeTip = app.staticTexts["Speed up time"]
-    let back = app.buttons["Back to the simulation"]
-    XCTAssertTrue(timeTip.waitForExistence(timeout: 10))
-    sleep(1)
+    let timeTip = waitForTip("Speed up time")
     takeScreenshot(named: "tip_time")
     // closing the screen takes the tip along
     back.tap()
     XCTAssertTrue(back.waitForNonExistence(timeout: 5))
     XCTAssertFalse(timeTip.exists)
 
+    let captureTip = waitForTip("Photo or video")
+    app.buttons["Close"].tap()
+    XCTAssertTrue(captureTip.waitForNonExistence(timeout: 5))
     solarSystem.tap()
-    XCTAssertTrue(timeTip.waitForExistence(timeout: 10))
+    _ = waitForTip("Speed up time")
     app.buttons["Speed of time"].tap()
     let rate = app.buttons["1 day per second"]
     XCTAssertTrue(rate.waitForExistence(timeout: 3))
     rate.tap()
     back.tap()
-    XCTAssertTrue(solarSystem.waitForExistence(timeout: 5))
-    XCTAssertTrue(app.buttons["Clear"].isHittable)
+    XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+
+    // used and closed tips never come back
+    app.terminate()
+    app.launchArguments.removeSubrange(index...index + 1)
+    app.launch()
+    _ = waitForTip("See the physics")
+    XCTAssertFalse(effectsTip.exists)
   }
 
   func test_dock_isReachableInLandscape() throws {
