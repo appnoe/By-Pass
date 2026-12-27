@@ -547,9 +547,9 @@ final class SolarSystemViewController: UIViewController {
 
 // MARK: - TiltGestureRecognizer
 
-/// Two fingers moving up or down side by side. If only one of them moves, or
-/// they move apart, the touches are left to the pinch.
-final class TiltGestureRecognizer: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
+/// Two fingers moving up or down side by side. As long as only one of them
+/// moves, or they move apart, this waits and the pinch can take the touches.
+final class TiltGestureRecognizer: UIPanGestureRecognizer {
 
   private var starts: [(touch: UITouch, point: CGPoint)] = []
 
@@ -557,12 +557,31 @@ final class TiltGestureRecognizer: UIPanGestureRecognizer, UIGestureRecognizerDe
     super.init(target: target, action: action)
     minimumNumberOfTouches = 2
     maximumNumberOfTouches = 2
-    delegate = self
   }
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-    starts += touches.map { ($0, $0.location(in: view)) }
+    for touch in touches where !starts.contains(where: { $0.touch === touch }) {
+      starts.append((touch, touch.location(in: view)))
+    }
     super.touchesBegan(touches, with: event)
+  }
+
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+    // the pan can only begin with a movement it gets to know about
+    guard state != .possible || TiltGestureRecognizer.isTilt(moves) else { return }
+    super.touchesMoved(touches, with: event)
+  }
+
+  // a second finger that lands a little later is reported twice, and the first
+  // report ends at once
+  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+    super.touchesEnded(touches, with: event)
+    starts.removeAll { touches.contains($0.touch) }
+  }
+
+  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+    super.touchesCancelled(touches, with: event)
+    starts.removeAll { touches.contains($0.touch) }
   }
 
   override func reset() {
@@ -570,11 +589,11 @@ final class TiltGestureRecognizer: UIPanGestureRecognizer, UIGestureRecognizerDe
     starts = []
   }
 
-  func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-    TiltGestureRecognizer.isTilt(starts.map { start in
+  private var moves: [CGVector] {
+    starts.map { start in
       let point = start.touch.location(in: view)
       return CGVector(dx: point.x - start.point.x, dy: point.y - start.point.y)
-    })
+    }
   }
 
   /// Whether fingers that moved this far mean to tilt. A resting finger
