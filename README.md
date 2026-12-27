@@ -11,6 +11,7 @@ By-Pass is an interactive lab for Newtonian physics on iPhone, iPad, Mac and App
 - Gravity between all planets, procedurally generated planet textures
 - The real solar system in its own mode: sizes, distances and positions true to scale, temperature zones with the habitable zone, light travel time and the solar wind bubble; two fingers tilt the view as on a map
 - Real satellites around the Earth on their current orbits: ISS, GPS, geostationary satellites and, with its own switch, Starlink
+- The James Webb Space Telescope on its true path around L2, 1.5 million km beyond the Earth
 - Fast forward, screenshots and screen recordings to the photo library
 - Optional cosmic effects, each with its own switch: shattering planets, tidal forces, comets, asteroid showers, black holes, supernovae, gravitational waves, curved spacetime, a wormhole, antigravity, finger gravity and time reversal
 - Liquid Glass control dock, background music with on/off switch
@@ -91,7 +92,7 @@ scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
 
 ## Credits
 
-By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser. Satellite orbits: U.S. Space Command ([Space-Track.org](https://www.space-track.org/documentation)) via [CelesTrak](https://celestrak.org). The app brings orbits along and asks for new ones only when satellites are switched on, at most once a day after a successful download and two hours after a refusal, and never in tests: CelesTrak [blocks](https://celestrak.org/usage-policy.php) whoever asks too often.
+By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser. Satellite orbits: U.S. Space Command ([Space-Track.org](https://www.space-track.org/documentation)) via [CelesTrak](https://celestrak.org). Path of the James Webb Space Telescope: [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), flown until December 2026, planned until December 2031, brought along by the app and never downloaded. The app brings orbits along and asks for new ones only when satellites are switched on, at most once a day after a successful download and two hours after a refusal, and never in tests: CelesTrak [blocks](https://celestrak.org/usage-policy.php) whoever asks too often.
 
 ## Licence
 

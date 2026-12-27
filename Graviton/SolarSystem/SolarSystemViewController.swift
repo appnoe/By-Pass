@@ -32,6 +32,7 @@ final class SolarSystemViewController: UIViewController {
     case temperature = "solar.temperature"
     case lightRings = "solar.lightRings"
     case heliopause = "solar.heliopause"
+    case webb = "solar.webb"
 
     var isOn: Bool {
       get {
@@ -66,6 +67,7 @@ final class SolarSystemViewController: UIViewController {
     .init(tip: .view, anchor: viewButton),
     // these wait until the view menu is open
     .init(tip: .satellites, anchor: viewMenu.satelliteTile),
+    .init(tip: .webb, anchor: viewMenu.webbTile),
     .init(tip: .lightTime, anchor: viewMenu.lightTile),
     .init(tip: .heliopause, anchor: viewMenu.heliopauseTile),
     .init(tip: .temperature, anchor: viewMenu.temperatureTile),
@@ -157,7 +159,8 @@ final class SolarSystemViewController: UIViewController {
   }
 
   private var settingTiles: [(HUDTile, Setting)] {
-    [(viewMenu.temperatureTile, .temperature), (viewMenu.lightTile, .lightRings), (viewMenu.heliopauseTile, .heliopause)]
+    [(viewMenu.temperatureTile, .temperature), (viewMenu.lightTile, .lightRings), (viewMenu.heliopauseTile, .heliopause),
+     (viewMenu.webbTile, .webb)]
   }
 
   private var satelliteTiles: [(HUDTile, Set<SatelliteGroup>)] {
@@ -295,12 +298,21 @@ final class SolarSystemViewController: UIViewController {
         fly(to: .allPlanets)
       }
     }
+    if setting == .webb {
+      if setting.isOn {
+        if !scene.webbLayer.isKnown(at: scene.days) { scene.returnToToday() }
+        fly(to: .webb)
+      } else if scene.target == .webb {
+        fly(to: .body(.earth))
+      }
+    }
   }
 
   private func applySettings() {
     scene.showsTemperature = Setting.temperature.isOn
     scene.showsLightRings = Setting.lightRings.isOn
     scene.showsHeliopause = Setting.heliopause.isOn
+    scene.showsWebb = Setting.webb.isOn
     for (tile, setting) in settingTiles { tile.isSelected = setting.isOn }
     updateReadings()
   }
@@ -422,6 +434,21 @@ final class SolarSystemViewController: UIViewController {
     return SolarSystemViewController.keepingUnits(lines.joined(separator: "\n"))
   }
 
+  private func webbText() -> String {
+    guard let distance = scene.webbLayer.distance(at: scene.days) else {
+      guard let days = scene.webbLayer.knownDays else { return "" }
+      let format = Date.FormatStyle.dateTime.month(.wide).year()
+      let (start, end) = (SolarSystem.date(ofDays: days.lowerBound), SolarSystem.date(ofDays: days.upperBound))
+      return String(localized: "Its path is only known from \(start.formatted(format)) to \(end.formatted(format)).")
+    }
+    let time = SolarFormat.lightTime(SolarSystem.lightTime(distance))
+    return SolarSystemViewController.keepingUnits([
+      String(localized: "\(SolarFormat.number(distance)) km from the Earth, signals take \(time)"),
+      String(localized: "It circles the point L2 about twice a year. L2 moves around the Sun together with the Earth."),
+      String(localized: "Path to scale, dot enlarged"),
+    ].joined(separator: "\n"))
+  }
+
   private func toggleViewMenu() {
     let show = viewMenu.isHidden
     viewMenu.isHidden = !show
@@ -521,6 +548,8 @@ final class SolarSystemViewController: UIViewController {
       infoPanel.show(title: body.name, text: description(of: body))
     } else if scene.target == .satellites || scene.target == .starlink {
       infoPanel.show(title: String(localized: "Satellites around the Earth"), text: satelliteText())
+    } else if scene.target == .webb {
+      infoPanel.show(title: String(localized: "James Webb Space Telescope"), text: webbText())
     } else {
       infoPanel.show(title: String(localized: "Solar system to scale"), text: overviewText())
     }
