@@ -70,6 +70,12 @@ final class SolarSystemViewController: UIViewController {
   private var narrowPicker: NSLayoutConstraint!
   private var music: SKAudioNode?
   private var hasAppeared = false
+  private lazy var tips = TipPresenter(controller: self, steps: [
+    .init(tip: .time, anchor: timeButton),
+    .init(tip: .brightness, anchor: brightnessButton),
+    .init(tip: .lightTime, anchor: lightButton),
+    .init(tip: .satellites, anchor: satelliteButton),
+  ])
 
   private let satelliteFeed = SatelliteFeed.shared
   /// Always starts empty: only tapping the switch contacts CelesTrak.
@@ -241,6 +247,7 @@ final class SolarSystemViewController: UIViewController {
 
   override func viewDidAppear(_ animated: Bool) {
     super.viewDidAppear(animated)
+    tips.start()
     guard !hasAppeared else { return }
     hasAppeared = true
     // starts among the inner planets and pulls back until Neptune is in view
@@ -255,7 +262,8 @@ final class SolarSystemViewController: UIViewController {
     satelliteTask?.cancel()
     music?.removeFromParent()
     onClose()
-    dismiss(animated: true)
+    tips.stop()
+    tips.makeWay { [weak self] in self?.dismiss(animated: true) }
   }
 
   private func fly(to target: SolarSystemScene.Target) {

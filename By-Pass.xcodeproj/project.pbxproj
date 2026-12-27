@@ -27,6 +27,7 @@
 		F23AFF8F2EFE870D0046B0D1 /* PhysicsCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23AFF822EFE870D0046B0D1 /* PhysicsCategory.swift */; };
 		7D1E5A90C3B84F2697A1E0B5 /* OrbitTrail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1E5A90C3B84F2697A1E0B4 /* OrbitTrail.swift */; };
 		F23AFF922EFE870D0046B0D1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F23AFF7B2EFE870D0046B0D1 /* Assets.xcassets */; };
+		7C1E5A90D4B24F6E8A3B1C02 /* ControlTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E5A90D4B24F6E8A3B1C01 /* ControlTips.swift */; };
 		F2A21E3C277B0F7C00EA5825 /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A21E3B277B0F7C00EA5825 /* GameView.swift */; };
 		F2A21E50277F0F8D00EA5825 /* GravityUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A21E4F277F0F8D00EA5825 /* GravityUITests.swift */; };
 		F2BD5C5B2773C4DC00136C85 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2BD5C5A2773C4DC00136C85 /* AppDelegate.swift */; };
@@ -100,6 +101,7 @@
 		F23AFF802EFE870D0046B0D1 /* NodeFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeFactory.swift; sourceTree = "<group>"; };
 		F23AFF822EFE870D0046B0D1 /* PhysicsCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhysicsCategory.swift; sourceTree = "<group>"; };
 		F23AFF832EFE870D0046B0D1 /* Satellite.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Satellite.swift; sourceTree = "<group>"; };
+		7C1E5A90D4B24F6E8A3B1C01 /* ControlTips.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlTips.swift; sourceTree = "<group>"; };
 		F2A21E3B277B0F7C00EA5825 /* GameView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameView.swift; sourceTree = "<group>"; };
 		F2A21E4D277F0F8D00EA5825 /* GravityUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GravityUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		F2A21E4F277F0F8D00EA5825 /* GravityUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GravityUITests.swift; sourceTree = "<group>"; };
@@ -222,6 +224,7 @@
 				F2BD5C602773C4DC00136C85 /* GameScene.swift */,
 				F2BD5C622773C4DC00136C85 /* GameViewController.swift */,
 				BA76669CF9B9B3CCA048A202 /* EffectsViewController.swift */,
+				7C1E5A90D4B24F6E8A3B1C01 /* ControlTips.swift */,
 				F2A21E3B277B0F7C00EA5825 /* GameView.swift */,
 				CFE884162F66B314006183C5 /* SplashViewController.swift */,
 				CFE884182F66B6BB006183C5 /* InfoSheetViewController.swift */,
@@ -486,6 +489,7 @@
 				F2BD5C632773C4DC00136C85 /* GameViewController.swift in Sources */,
 				45FA4179B5035B209ED6D28D /* EffectsViewController.swift in Sources */,
 				F2BD5C5B2773C4DC00136C85 /* AppDelegate.swift in Sources */,
+				7C1E5A90D4B24F6E8A3B1C02 /* ControlTips.swift in Sources */,
 				F2A21E3C277B0F7C00EA5825 /* GameView.swift in Sources */,
 				944BCE44F855A1D68692356C /* SolarSystemModel.swift in Sources */,
 				90433ED9D418B88693720792 /* SolarSystemCamera.swift in Sources */,

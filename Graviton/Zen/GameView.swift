@@ -127,6 +127,28 @@ final class DockButton: UIButton {
     }
   }
 
+  /// True from opening the button's menu until it has faded out.
+  private(set) var isShowingMenu = false
+  var onMenuClosed: (() -> Void)?
+
+  override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                       willDisplayMenuFor configuration: UIContextMenuConfiguration,
+                                       animator: (any UIContextMenuInteractionAnimating)?) {
+    super.contextMenuInteraction(interaction, willDisplayMenuFor: configuration, animator: animator)
+    isShowingMenu = true
+  }
+
+  override func contextMenuInteraction(_ interaction: UIContextMenuInteraction,
+                                       willEndFor configuration: UIContextMenuConfiguration,
+                                       animator: (any UIContextMenuInteractionAnimating)?) {
+    super.contextMenuInteraction(interaction, willEndFor: configuration, animator: animator)
+    let closed = { [weak self] in
+      self?.isShowingMenu = false
+      self?.onMenuClosed?()
+    }
+    if let animator { animator.addCompletion { closed() } } else { closed() }
+  }
+
   func setIcon(_ icon: String) {
     self.icon = icon
     updateIcon()

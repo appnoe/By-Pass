@@ -18,7 +18,8 @@ final class StoreVideoTests: XCTestCase {
     isEnglish = environment["BYPASS_LANGUAGE"] == "en"
     XCUIDevice.shared.orientation = .portrait
     app = XCUIApplication()
-    app.launchArguments += ["-soundEnabled", "NO", "-learningMode", "NO", "-hasSeenOnboarding", "YES", "-showTouches"]
+    app.launchArguments += ["-soundEnabled", "NO", "-learningMode", "NO", "-hasSeenOnboarding", "YES", "-showTouches",
+                            "-com.apple.TipKit.HideAllTips", "1"]
     app.launchArguments += isEnglish
       ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
       : ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
