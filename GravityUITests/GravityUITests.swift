@@ -318,6 +318,8 @@ final class GravityUITests: XCTestCase {
     sleep(2)
     takeScreenshot(named: "satellites_landscape")
     XCTAssertTrue(satellites.isHittable)
+    let firstTile = viewTile("Temperature and habitable zone")
+    XCTAssertTrue(!title.exists || !title.frame.intersects(firstTile.frame), "the panel covers the menu")
     XCUIDevice.shared.orientation = .portrait
     sleep(2)
 

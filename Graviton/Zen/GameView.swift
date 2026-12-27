@@ -521,9 +521,13 @@ final class ControlDock: UIView {
     guard availableWidth > 0 else { return }
     let new: Arrangement = availableWidth >= oneRowWidth ? .oneRow
       : availableWidth >= ControlDock.regularWidth ? .twoRows : .compact
-    narrowWidth.constant = min(availableWidth, 380)
-    guard new != arrangement else { return }
+    guard new != arrangement else {
+      narrowWidth.constant = min(availableWidth, 380)
+      return
+    }
     arrangement = new
+    // the buttons may still be too wide for the new width
+    narrowWidth.isActive = false
 
     for row in [rows, upperRow, lowerRow] { row.arrangedSubviews.forEach { $0.removeFromSuperview() } }
     for button in [rewindButton, speedButton, learningButton, effectsButton, soundButton, infoButton, clearButton,
@@ -551,6 +555,7 @@ final class ControlDock: UIView {
       rows.spacing = 3
       [upperRow, HUDStyle.divider(isVertical: false), lowerRow].forEach(rows.addArrangedSubview)
     }
+    narrowWidth.constant = min(availableWidth, 380)
     narrowWidth.isActive = new != .oneRow
   }
 

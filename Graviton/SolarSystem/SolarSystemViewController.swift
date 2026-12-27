@@ -193,6 +193,8 @@ final class SolarSystemViewController: UIViewController {
 
   private func arrangePanel() {
     viewMenu.isLow = isLow
+    // there is no room for both on top of each other
+    infoPanel.isHidden = isLow && !viewMenu.isHidden
     let isCompact = view.bounds.width < 360
     [viewButton, soundButton, infoButton, closeButton].forEach { $0.isCompact = isCompact }
     timeButton.showsSymbol = !isCompact
@@ -393,6 +395,10 @@ final class SolarSystemViewController: UIViewController {
       viewMenu.alpha = 0
       UIView.animate(withDuration: 0.2) { self.viewMenu.alpha = 1 }
     }
+    // fits what is in view into the area that the menu leaves free
+    view.setNeedsLayout()
+    view.layoutIfNeeded()
+    if let target = scene.target { fly(to: target) }
     UIAccessibility.post(notification: .layoutChanged, argument: show ? viewMenu.temperatureTile : viewButton)
   }
 
@@ -766,6 +772,8 @@ private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
 
   override func layoutSubviews() {
     super.layoutSubviews()
+    // its content has no size before that
+    scrollView.layoutIfNeeded()
     updateFade()
   }
 
