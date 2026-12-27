@@ -1,12 +1,18 @@
 import Foundation
 import simd
 
-/// Sun, planets and a few large moons with their true sizes and orbits.
+/// Sun, planets, all moons that are large enough to be round, and the two of
+/// Mars, with their true sizes and orbits.
 /// Lengths are kilometres, times are days since J2000 (1 January 2000, 12:00).
 enum SolarBody: String, CaseIterable, Sendable {
   case sun
   case mercury, venus, earth, mars, jupiter, saturn, uranus, neptune
-  case moon, io, europa, ganymede, callisto
+  case moon
+  case phobos, deimos
+  case io, europa, ganymede, callisto
+  case mimas, enceladus, tethys, dione, rhea, titan, iapetus
+  case miranda, ariel, umbriel, titania, oberon
+  case triton
 
   static let planets: [SolarBody] = [.mercury, .venus, .earth, .mars, .jupiter, .saturn, .uranus, .neptune]
 
@@ -15,10 +21,20 @@ enum SolarBody: String, CaseIterable, Sendable {
     switch self {
     case .sun: nil
     case .moon: .earth
+    case .phobos, .deimos: .mars
     case .io, .europa, .ganymede, .callisto: .jupiter
+    case .mimas, .enceladus, .tethys, .dione, .rhea, .titan, .iapetus: .saturn
+    case .miranda, .ariel, .umbriel, .titania, .oberon: .uranus
+    case .triton: .neptune
     default: .sun
     }
   }
+
+  /// From the innermost to the outermost, empty for moons and the sun.
+  var moons: [SolarBody] { self == .sun ? [] : SolarBody.allCases.filter { $0.parent == self } }
+
+  /// The planet a moon belongs to, or the body itself.
+  var center: SolarBody { isMoon ? parent ?? self : self }
 
   var isMoon: Bool { parent != nil && parent != .sun }
 
@@ -38,10 +54,12 @@ enum SolarBody: String, CaseIterable, Sendable {
     case .europa:   String(localized: "Europa")
     case .ganymede: String(localized: "Ganymede")
     case .callisto: String(localized: "Callisto")
+    // the same in every language of the app
+    default:        rawValue.capitalized
     }
   }
 
-  /// Equatorial radius: the solar system is seen from the north, above the poles.
+  /// Equatorial radius of the sun and the planets, mean radius of the moons.
   var radius: Double {
     switch self {
     case .sun:      695_700
@@ -54,10 +72,25 @@ enum SolarBody: String, CaseIterable, Sendable {
     case .uranus:   25_559
     case .neptune:  24_764
     case .moon:     1_738.1
+    case .phobos:   11.1
+    case .deimos:   6.2
     case .io:       1_821.6
     case .europa:   1_560.8
     case .ganymede: 2_631.2
     case .callisto: 2_410.3
+    case .mimas:    198.2
+    case .enceladus: 252.1
+    case .tethys:   531.1
+    case .dione:    561.4
+    case .rhea:     763.5
+    case .titan:    2_574.8
+    case .iapetus:  734.3
+    case .miranda:  235.8
+    case .ariel:    578.9
+    case .umbriel:  584.7
+    case .titania:  788.9
+    case .oberon:   761.4
+    case .triton:   1_352.6
     }
   }
 
@@ -76,16 +109,35 @@ enum SolarBody: String, CaseIterable, Sendable {
     case .saturn:   10.656
     case .uranus:   -17.24
     case .neptune:  16.11
-    case .moon:     655.7
-    case .io:       42.46
-    case .europa:   85.23
-    case .ganymede: 171.7
-    case .callisto: 400.5
+    // moons always turn the same side to their planet
+    default:        24 * 360 / (elements?.l.rate ?? 1)
     }
   }
 
+  /// North pole of the axis at J2000, relative to the plane of the Earth's orbit
+  /// (IAU Working Group on Cartographic Coordinates). Nil for moons: their axes
+  /// are perpendicular to their orbits, apart from a few degrees.
+  var pole: SIMD3<Double>? {
+    let (ascension, declination): (Double, Double)
+    switch self {
+    case .sun:     (ascension, declination) = (286.13, 63.87)
+    case .mercury: (ascension, declination) = (281.01, 61.41)
+    case .venus:   (ascension, declination) = (272.76, 67.16)
+    case .earth:   (ascension, declination) = (0, 90)
+    case .mars:    (ascension, declination) = (317.68, 52.89)
+    case .jupiter: (ascension, declination) = (268.06, 64.50)
+    case .saturn:  (ascension, declination) = (40.59, 83.54)
+    case .uranus:  (ascension, declination) = (257.31, -15.18)
+    case .neptune: (ascension, declination) = (299.33, 42.95)
+    default: return nil
+    }
+    return SolarSystem.direction(ascension: ascension, declination: declination)
+  }
+
   /// Planets: E. M. Standish, "Approximate Positions of the Planets", JPL,
-  /// table 1. Moons: mean elements, good enough to a few degrees.
+  /// table 1. Moons other than ours: precessing ellipses fitted to JPL Horizons for
+  /// 2012–2042, off by less than two degrees. Mimas swings back and forth by
+  /// 44° in 70 years and is only right in the years around 2028.
   fileprivate var elements: OrbitalElements? {
     switch self {
     case .sun: nil
@@ -115,10 +167,44 @@ enum SolarBody: String, CaseIterable, Sendable {
                            node: (131.78422574, -0.00508664))
     case .moon:     .moon(a: 384_400, e: 0.0549, i: 5.145, l: (218.316, 13.17639648), peri: (83.353, 0.11140353),
                           node: (125.045, -0.05295377))
-    case .io:       .moon(a: 421_800, l: (17.460, 203.488955790))
-    case .europa:   .moon(a: 671_100, l: (212.067, 101.374724735))
-    case .ganymede: .moon(a: 1_070_400, l: (219.371, 50.317609207))
-    case .callisto: .moon(a: 1_882_700, l: (78.462, 21.571071177))
+    case .phobos:   .moon(a: 9_375, e: 0.0151, i: 1.077, l: (215.226, 1128.8449441),
+                          peri: (25.63, 0.435181), node: (169.47, -0.435846), pole: (317.7, 52.9))
+    case .deimos:   .moon(a: 23_458, e: 0, i: 1.786, l: (260.311, 285.1618262),
+                          peri: (0, 0), node: (54.35, -0.0181), pole: (316.6, 53.5))
+    case .io:       .moon(a: 421_762, e: 0, i: 0, l: (20.070, 203.4889583),
+                          peri: (0, 0), node: (0, 0), pole: (268.1, 64.5))
+    case .europa:   .moon(a: 671_030, e: 0, i: 0.461, l: (214.537, 101.3747253),
+                          peri: (0, 0), node: (185.92, -0.032751), pole: (268.1, 64.5))
+    case .ganymede: .moon(a: 1_070_430, e: 0.002, i: 0.238, l: (221.690, 50.3176077),
+                          peri: (287.31, 0.005489), node: (45.6, -0.006265), pole: (268.2, 64.6))
+    case .callisto: .moon(a: 1_882_744, e: 0.0072, i: 0.217, l: (80.400, 21.5710729),
+                          peri: (354.58, 0.001756), node: (296.88, -0.001592), pole: (268.7, 64.8))
+    case .mimas:    .moon(a: 185_520, e: 0.0197, i: 1.575, l: (98.059, 381.9966101),
+                          peri: (145.35, 1.00094), node: (172.19, -0.999395), pole: (40.6, 83.5))
+    case .enceladus: .moon(a: 238_034, e: 0.0047, i: 0, l: (182.530, 262.7318894),
+                          peri: (171.78, 0.337931), node: (0, 0), pole: (40.6, 83.5))
+    case .tethys:   .moon(a: 294_664, e: 0, i: 1.091, l: (190.640, 190.6978516),
+                          peri: (0, 0), node: (259.92, -0.197858), pole: (40.6, 83.5))
+    case .dione:    .moon(a: 377_415, e: 0.0022, i: 0, l: (177.003, 131.5349313),
+                          peri: (214.41, 0.084245), node: (0, 0), pole: (40.6, 83.5))
+    case .rhea:     .moon(a: 527_068, e: 0.001, i: 0.329, l: (52.226, 79.6900462),
+                          peri: (193.87, 0.002222), node: (6.12, -0.028977), pole: (40.6, 83.5))
+    case .titan:    .moon(a: 1_221_865, e: 0.0287, i: 0.348, l: (11.743, 22.5769762),
+                          peri: (208.18, 0.001415), node: (22.97, -0.001256), pole: (36.4, 84.0))
+    case .iapetus:  .moon(a: 3_560_842, e: 0.0284, i: 7.581, l: (200.299, 4.5379424),
+                          peri: (352.01, 0.000212), node: (74.55, -0.000291), pole: (288.7, 78.9))
+    case .miranda:  .moon(a: 129_827, e: 0.0014, i: 4.427, l: (329.120, 254.6906418),
+                          peri: (254.43, 0.054991), node: (100.82, -0.05541), pole: (77.31, 15.18))
+    case .ariel:    .moon(a: 190_929, e: 0, i: 0, l: (203.228, 142.8356499),
+                          peri: (0, 0), node: (0, 0), pole: (77.31, 15.18))
+    case .umbriel:  .moon(a: 265_981, e: 0.0038, i: 0.076, l: (251.311, 86.8688747),
+                          peri: (344, 0.008664), node: (168.8, -0.007277), pole: (77.31, 15.18))
+    case .titania:  .moon(a: 436_281, e: 0.0016, i: 0.053, l: (281.570, 41.3514176),
+                          peri: (225.23, 0.003807), node: (316.97, 0.005209), pole: (77.31, 15.18))
+    case .oberon:   .moon(a: 583_448, e: 0.0016, i: 0.202, l: (352.539, 26.7394863),
+                          peri: (170.74, 0.002359), node: (38.52, -0.001618), pole: (77.31, 15.18))
+    case .triton:   .moon(a: 354_759, e: 0, i: 157.376, l: (236.253, 61.2601969),
+                          peri: (0, 0), node: (177.73, 0.001467), pole: (299.4, 42.9))
     }
   }
 
@@ -143,6 +229,8 @@ private struct OrbitalElements {
   let l: Element, peri: Element, node: Element
   /// Days per unit of time of the rates.
   let unit: Double
+  /// Axes of the plane the angles refer to, nil for the Earth's orbit.
+  var plane: simd_double3x3?
 
   static func planet(a: Element, e: Element, i: Element, l: Element, peri: Element, node: Element) -> OrbitalElements {
     let km = (a.start * SolarSystem.astronomicalUnit, a.rate * SolarSystem.astronomicalUnit)
@@ -152,6 +240,17 @@ private struct OrbitalElements {
   static func moon(a: Double, e: Double = 0, i: Double = 0, l: Element,
                    peri: Element = (0, 0), node: Element = (0, 0)) -> OrbitalElements {
     OrbitalElements(a: (a, 0), e: (e, 0), i: (i, 0), l: l, peri: peri, node: node, unit: 1)
+  }
+
+  /// Angles relative to the plane around which the orbit precesses, counted from
+  /// where that plane crosses the Earth's equator. All in degrees and days.
+  static func moon(a: Double, e: Double, i: Double, l: Element, peri: Element, node: Element,
+                   pole: (ascension: Double, declination: Double)) -> OrbitalElements {
+    var elements = moon(a: a, e: e, i: i, l: l, peri: peri, node: node)
+    let z = SolarSystem.direction(ascension: pole.ascension, declination: pole.declination)
+    let x = SolarSystem.direction(ascension: pole.ascension + 90, declination: 0)
+    elements.plane = simd_double3x3(x, simd_cross(z, x), z)
+    return elements
   }
 
   func orbit(at days: Double) -> SolarOrbit {
@@ -169,7 +268,8 @@ private struct OrbitalElements {
     let (ci, si) = (cos(inclination), sin(inclination))
     let major = SIMD3(cw * cn - sw * sn * ci, cw * sn + sw * cn * ci, sw * si) * a
     let minor = SIMD3(-sw * cn - cw * sn * ci, -sw * sn + cw * cn * ci, cw * si) * (a * (1 - e * e).squareRoot())
-    return SolarOrbit(major: major, minor: minor, eccentricity: e, semiMajorAxis: a, anomaly: anomaly)
+    return SolarOrbit(major: plane.map { $0 * major } ?? major, minor: plane.map { $0 * minor } ?? minor,
+                      eccentricity: e, semiMajorAxis: a, anomaly: anomaly)
   }
 }
 
@@ -183,6 +283,9 @@ struct SolarOrbit {
   let anomaly: Double
 
   var position: SIMD3<Double> { point(at: anomaly) }
+
+  /// Perpendicular to the orbit. Seen from here the body moves anticlockwise.
+  var normal: SIMD3<Double> { simd_normalize(simd_cross(major, minor)) }
 
   func point(at anomaly: Double) -> SIMD3<Double> {
     major * (cos(anomaly) - eccentricity) + minor * sin(anomaly)
@@ -205,6 +308,15 @@ enum SolarSystem {
   static let habitableZone = 0.95...1.68
   /// Brightness of the sun that can be tried out, 1 is the present one.
   static let luminosities = 0.1...300.0
+
+  /// Direction given by its place in the sky (equator of J2000, degrees),
+  /// relative to the plane of the Earth's orbit.
+  static func direction(ascension: Double, declination: Double) -> SIMD3<Double> {
+    let (alpha, delta) = (ascension * .pi / 180, declination * .pi / 180)
+    let (x, y, z) = (cos(delta) * cos(alpha), cos(delta) * sin(alpha), sin(delta))
+    let tilt = 23.4393 * Double.pi / 180
+    return SIMD3(x, y * cos(tilt) + z * sin(tilt), z * cos(tilt) - y * sin(tilt))
+  }
 
   /// Solves Kepler's equation M = E − e·sin E.
   static func eccentricAnomaly(mean: Double, eccentricity e: Double) -> Double {
