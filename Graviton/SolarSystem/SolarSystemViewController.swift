@@ -657,7 +657,7 @@ private final class SolarScaleBar: UIView {
 // MARK: - SolarTimeButton
 
 /// Shows the date and how fast time passes; the menu changes both.
-private final class SolarTimeButton: UIButton {
+private final class SolarTimeButton: MenuButton {
 
   private let symbolView = UIImageView(image: UIImage(systemName: "clock"))
   private let dateLabel = UILabel()

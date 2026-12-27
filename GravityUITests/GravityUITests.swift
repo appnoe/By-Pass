@@ -67,7 +67,7 @@ final class GravityUITests: XCTestCase {
     let effectsTip = waitForTip("Try cosmic effects")
     takeScreenshot(named: "tip_effects")
     app.buttons["Clear"].tap()
-    XCTAssertTrue(app.staticTexts["0"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts["0 planets"].waitForExistence(timeout: 5))
     XCTAssertTrue(effectsTip.exists)
     app.buttons["Effects"].tap()
     XCTAssertTrue(effectTile("fixedSuns").waitForExistence(timeout: 5))
@@ -91,7 +91,17 @@ final class GravityUITests: XCTestCase {
     app.buttons["Speed of time"].tap()
     let rate = app.buttons["1 day per second"]
     XCTAssertTrue(rate.waitForExistence(timeout: 3))
+    // the menu stays open although its tip goes
+    sleep(2)
+    XCTAssertTrue(rate.isHittable)
     rate.tap()
+    XCTAssertTrue(timeTip.waitForNonExistence(timeout: 5))
+    // the view menu opens although a tip points at its button
+    let viewTip = waitForTip("See more")
+    takeScreenshot(named: "tip_view")
+    app.buttons["View"].tap()
+    XCTAssertTrue(viewTip.waitForNonExistence(timeout: 5))
+    XCTAssertTrue(viewTile("Light travel time").isHittable)
     back.tap()
     XCTAssertTrue(back.waitForNonExistence(timeout: 5))
 

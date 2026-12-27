@@ -63,8 +63,9 @@ final class TipPresenter {
     self.canShow = canShow
     for step in steps {
       let tip = step.tip
-      let used = UIAction { _ in tip.invalidate(reason: .actionPerformed) }
-      step.anchor.addAction(used, for: [.touchUpInside, .menuActionTriggered])
+      step.anchor.addAction(UIAction { _ in tip.invalidate(reason: .actionPerformed) }, for: .touchUpInside)
+      // not when the menu opens: dismissing the tip would take the menu along
+      (step.anchor as? MenuButton)?.onMenuClosed = { tip.invalidate(reason: .actionPerformed) }
     }
   }
 
@@ -111,7 +112,8 @@ final class TipPresenter {
   }
 
   private func update() {
-    guard !isInTransition, let controller else { return }
+    guard !isInTransition, let controller,
+          !steps.contains(where: { ($0.anchor as? MenuButton)?.isShowingMenu == true }) else { return }
     if let (tip, popover) = current {
       if popover.presentingViewController == nil {
         // closed without the button, for example with the VoiceOver gesture
