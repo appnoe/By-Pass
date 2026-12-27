@@ -62,6 +62,8 @@ final class SolarSystemViewController: UIViewController {
   private var landscapePanel: [NSLayoutConstraint] = []
   private var music: SKAudioNode?
   private var hasAppeared = false
+  /// Speed of time to return to after a visit to moons.
+  private var rateBeforeMoons: SolarTimeRate?
   private lazy var tips = TipPresenter(controller: self, steps: [
     .init(tip: .view, anchor: viewButton),
     // these wait until the view menu is open
@@ -153,7 +155,7 @@ final class SolarSystemViewController: UIViewController {
     slider.addAction(UIAction { [weak self] _ in self?.brightnessChanged() }, for: .valueChanged)
     updateBrightnessLabel()
 
-    picker.onSelect = { [weak self] target in self?.fly(to: target) }
+    picker.onSelect = { [weak self] target in self?.travel(to: target) }
   }
 
   private var settingTiles: [(HUDTile, Setting)] {
@@ -280,12 +282,21 @@ final class SolarSystemViewController: UIViewController {
     tips.makeWay { [weak self] in self?.dismiss(animated: true) }
   }
 
-  private func fly(to target: SolarSystemScene.Target) {
-    // moons need days or only hours for an orbit
-    if scene.rate.daysPerSecond > target.fastestRate.daysPerSecond {
-      scene.rate = target.fastestRate
+  /// Flies to a place the user has picked. Moons need days or only hours for an
+  /// orbit: time slows down there until the user leaves again.
+  private func travel(to target: SolarSystemScene.Target) {
+    let wanted = rateBeforeMoons ?? scene.rate
+    let isTooFast = wanted.daysPerSecond > target.fastestRate.daysPerSecond
+    rateBeforeMoons = isTooFast ? wanted : nil
+    let rate = isTooFast ? target.fastestRate : wanted
+    if rate != scene.rate {
+      scene.rate = rate
       updateTimeMenu()
     }
+    fly(to: target)
+  }
+
+  private func fly(to target: SolarSystemScene.Target) {
     scene.show(target, animated: !UIAccessibility.isReduceMotionEnabled)
   }
 
@@ -329,6 +340,7 @@ final class SolarSystemViewController: UIViewController {
     let rates = SolarTimeRate.allCases.map { rate in
       UIAction(title: rate.title, state: rate == scene.rate ? .on : .off) { [weak self] _ in
         self?.scene.rate = rate
+        self?.rateBeforeMoons = nil
         self?.updateTimeMenu()
       }
     }
@@ -351,6 +363,7 @@ final class SolarSystemViewController: UIViewController {
     let isOn = !satelliteGroups.isSuperset(of: groups)
     if isOn {
       satelliteGroups.formUnion(groups)
+      rateBeforeMoons = nil
       // orbits are known for the days around today, and in months they would blur
       if scene.satelliteObstacle == .tooFast {
         scene.rate = .minute
@@ -507,7 +520,7 @@ final class SolarSystemViewController: UIViewController {
 
   @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
     guard let target = scene.target(at: scenePoint(recognizer.location(in: skView))) else { return }
-    fly(to: target)
+    travel(to: target)
   }
 
   // MARK: - Readings
@@ -570,6 +583,7 @@ final class SolarSystemViewController: UIViewController {
     if body.isMoon, let center = scene.positions[parent] {
       let range = SolarFormat.number(simd_distance(position, center))
       lines = [String(localized: "\(diameter) km across, \(range) km from \(parent.name)")]
+      if scene.isCovered(body) { lines.append(String(localized: "Right now behind \(parent.name)")) }
     } else {
       let au = (distance / SolarSystem.astronomicalUnit).formatted(.number.precision(.fractionLength(2)))
       lines = [String(localized: "\(diameter) km across, \(au) AU from the Sun")]

@@ -328,7 +328,7 @@ final class SolarSystemTests: XCTestCase {
   }
 
   func test_axis_leansTheWayThePoleDoes() {
-    for pole in [SIMD3(0.3, 0.4, 0.866), SIMD3(-0.6, -0.1, -0.79), SIMD3(0, -0.5, 0.866)] {
+    for pole in [SIMD3(0.3, 0.4, 0.866), SIMD3(-0.6, -0.1, -0.79), SIMD3(0, -0.5, 0.866)].map(simd_normalize) {
       let axis = SolarAxis(pole: pole)
       // what the shader takes for the pole, turned like the sprite
       let x = sin(axis.roll) * sin(axis.tilt), y = -cos(axis.roll) * sin(axis.tilt)
@@ -353,6 +353,46 @@ final class SolarSystemTests: XCTestCase {
         XCTAssertNotEqual(scene.target(at: point), .innerPlanets)
       }
     }
+  }
+
+  func test_axis_countsTheRotationFromTheSameDirectionAtEveryTilt() {
+    let pole = SolarBody.jupiter.pole!
+    let start = simd_normalize(simd_cross(pole, SIMD3(1, 0, 0))), other = simd_cross(pole, start)
+    var camera = SolarCamera()
+    for step in 0...15 {
+      camera.tilt = Double(step) * 5 * .pi / 180
+      let axis = SolarAxis(pole: camera.turned(pole))
+      let turn = axis.angle(of: camera.turned(other)) - axis.angle(of: camera.turned(start))
+      XCTAssertEqual(cos(turn), 0, accuracy: 0.02)
+      XCTAssertEqual(sin(turn), 1, accuracy: 0.02)
+    }
+  }
+
+  func test_scene_zoomsIntoPhobosDespiteMars() {
+    let scene = makeScene()
+    scene.show(.body(.phobos), animated: false)
+    let before = scene.camera2D.kmPerPoint
+    scene.zoom(by: 0.5, around: .zero)
+    scene.zoom(by: 1.8, around: .zero)
+    XCTAssertEqual(scene.camera2D.kmPerPoint, before / 0.9, accuracy: before * 1e-6)
+  }
+
+  func test_scene_tapHitsAMoonInFrontOfItsPlanet() {
+    let scene = makeScene()
+    scene.rate = .hour
+    scene.show(.body(.uranus), animated: false)
+    scene.zoom(by: 0.5, around: .zero)
+    var hits = 0
+    for _ in 0..<900 {
+      scene.advance(by: 1.0 / 15)
+      let place = scene.camera2D.turned(scene.positions[.miranda]! - scene.positions[.uranus]!)
+      guard hypot(place.x, place.y) < SolarBody.uranus.radius * 0.9 else { continue }
+      let point = scene.camera2D.project(scene.positions[.miranda]!)
+      XCTAssertEqual(scene.target(at: point) == .body(.miranda), place.z > 0)
+      XCTAssertEqual(scene.isCovered(.miranda), place.z < 0)
+      hits += 1
+    }
+    XCTAssertGreaterThan(hits, 0)
   }
 
   func test_scene_drawsMoonsInFrontOfAndBehindTheirPlanet() {
