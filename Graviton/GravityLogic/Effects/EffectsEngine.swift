@@ -202,8 +202,8 @@ final class EffectsEngine {
       let (big, small) = a.mass >= b.mass ? (a, b) : (b, a)
       let velocity = EffectMath.mergedVelocity(va, mass: a.mass, vb, mass: b.mass)
       let total = a.mass + b.mass
-      big.position = CGPoint(x: (a.position.x * a.mass + b.position.x * b.mass) / total,
-                             y: (a.position.y * a.mass + b.position.y * b.mass) / total)
+      // The larger one stays where it is. Moving it to the common centre of mass
+      // would make it jump by up to its radius and put a dent into its trail.
       model.clear(nodes: [small])
       big.setMass(total)
       big.physicsBody?.velocity = velocity

@@ -124,6 +124,18 @@ final class EffectsEngineTests: XCTestCase {
     XCTAssertEqual(merged.physicsBody?.velocity.dx ?? .nan, 0, accuracy: 0.1)
   }
 
+  func test_merging_doesNotMakeThePlanetJump() {
+    scene.setEffects([.collisions])
+    let (a, b) = pair(speed: 40)
+    let positions = [a.position, b.position]
+    sut.planetsTouched(a, b)
+    sut.update(dt: frame, realTime: frame)
+
+    let merged = model.satelliteNodes[0]
+    let shift = positions.map { hypot($0.x - merged.position.x, $0.y - merged.position.y) }.min() ?? .infinity
+    XCTAssertEqual(shift, 0, accuracy: 0.001)
+  }
+
   func test_mediumCollision_chipsBothPlanets() {
     scene.setEffects([.collisions])
     let (a, b) = pair(speed: 140)
