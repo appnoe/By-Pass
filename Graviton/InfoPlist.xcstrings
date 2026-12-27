@@ -1,24 +1,48 @@
 {
-  "sourceLanguage": "en",
-  "version": "1.0",
-  "strings": {
-    "NSPhotoLibraryAddUsageDescription": {
-      "extractionState": "manual",
-      "comment": "Privacy - Photo Library Additions Usage Description",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saves screenshots to your photo library."
+  "sourceLanguage" : "en",
+  "strings" : {
+    "CFBundleDisplayName" : {
+      "comment" : "Bundle display name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "By-Pass"
+          }
+        }
+      }
+    },
+    "CFBundleName" : {
+      "comment" : "Bundle name",
+      "extractionState" : "extracted_with_value",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "By-Pass"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription" : {
+      "comment" : "Privacy - Photo Library Additions Usage Description",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Speichert Screenshots in deiner Fotomediathek."
           }
         },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Speichert Screenshots in deiner Fotomediathek."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saves screenshots to your photo library."
           }
         }
       }
     }
-  }
+  },
+  "version" : "1.0"
 }
