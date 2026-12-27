@@ -289,6 +289,8 @@ actor SatelliteFeed {
     if now().timeIntervalSince(downloaded) >= SatelliteFeed.refreshInterval {
       patientUntil[group] = now().addingTimeInterval(SatelliteFeed.pauseAfterOldOrbits)
     }
+    // earlier versions of the app asked CelesTrak themselves and may have got newer ones
+    if let known = self.downloaded(group), known.downloaded > downloaded { return known }
     try? save(data, as: group.rawValue + ".csv", date: downloaded)
     let elements = Elements(satellites: satellites, downloaded: downloaded)
     recent[group] = elements

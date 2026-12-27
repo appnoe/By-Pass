@@ -128,6 +128,21 @@ final class SatelliteTests: XCTestCase {
     XCTAssertEqual(urls.count, 3)
   }
 
+  func test_feed_keepsNewerOrbitsThanThoseOfTheServer() async throws {
+    let server = Server()
+    _ = try await feed(server).elements(of: .gps)
+    await server.set(modified: noon.addingTimeInterval(-5 * 86_400))
+    let later = feed(server, hoursLater: 48)
+    for _ in 0..<2 {
+      let elements = try await later.elements(of: .gps)
+      XCTAssertEqual(elements.downloaded.timeIntervalSince(noon), 0, accuracy: 1)
+    }
+    let stored = await later.storedElements(of: .gps)
+    XCTAssertEqual(try XCTUnwrap(stored).downloaded.timeIntervalSince(noon), 0, accuracy: 1)
+    let urls = await server.urls
+    XCTAssertEqual(urls.count, 2, "the old copy is not asked for again at once")
+  }
+
   func test_feed_doesNotTrustADateInTheFuture() async throws {
     let server = Server()
     await server.set(modified: noon.addingTimeInterval(30 * 86_400))
