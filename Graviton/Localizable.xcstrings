@@ -411,6 +411,16 @@
         }
       }
     },
+    "Change the Sun" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sonne verändern"
+          }
+        }
+      }
+    },
     "Clear" : {
       "localizations" : {
         "de" : {
@@ -427,6 +437,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Stoßen Planeten zusammen, verschmelzen sie, verlieren Brocken oder zerplatzen, je nach Tempo."
+          }
+        }
+      }
+    },
+    "Colors show how warm it is. In the green band water can be liquid." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Farben zeigen, wie warm es ist. Im grünen Band kann Wasser flüssig sein."
           }
         }
       }
@@ -601,6 +621,16 @@
         }
       }
     },
+    "Follow the light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dem Licht folgen"
+          }
+        }
+      }
+    },
     "Ganymede" : {
       "localizations" : {
         "de" : {
@@ -771,6 +801,16 @@
         }
       }
     },
+    "Make the Sun brighter or dimmer and watch the habitable zone move." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach die Sonne heller oder dunkler und sieh, wie die bewohnbare Zone wandert."
+          }
+        }
+      }
+    },
     "Managing Director:" : {
       "localizations" : {
         "de" : {
@@ -931,12 +971,32 @@
         }
       }
     },
+    "Real satellites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Echte Satelliten"
+          }
+        }
+      }
+    },
     "Real time" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Echtzeit"
+          }
+        }
+      }
+    },
+    "Rings show how long sunlight travels to the planets." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ringe zeigen, wie lange das Sonnenlicht zu den Planeten braucht."
           }
         }
       }
@@ -981,6 +1041,16 @@
         }
       }
     },
+    "See how far the solar wind reaches, far beyond Neptune." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieh, wie weit der Sonnenwind reicht, weit hinter Neptun."
+          }
+        }
+      }
+    },
     "See more" : {
       "localizations" : {
         "de" : {
@@ -997,6 +1067,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Physik sehen"
+          }
+        }
+      }
+    },
+    "See where the ISS, GPS and Starlink satellites are right now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieh, wo ISS, GPS- und Starlink-Satelliten gerade sind."
           }
         }
       }
@@ -1407,6 +1487,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Unser Sonnensystem besuchen"
+          }
+        }
+      }
+    },
+    "Where life could exist" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo Leben möglich wäre"
+          }
+        }
+      }
+    },
+    "Where the Sun's realm ends" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wo das Reich der Sonne endet"
           }
         }
       }
