@@ -13,12 +13,23 @@ class GameViewController: UIViewController {
   private var pinchBaseScale: CGFloat = 1.0
   private var isFastForward = false
   private var isRecording = false
+  private var isRecordingStarting = false
   /// Height in which the effects menu shows everything at once.
   private var menuHeight: CGFloat = 0
   private var isMenuVisible = false
 
   var contentView: GameView { view as! GameView }
   private var onboardingOverlay: OnboardingOverlayView?
+  private lazy var tips = TipPresenter(controller: self, steps: [
+    .init(tip: .effects, anchor: contentView.effectsButton),
+    .init(tip: .solarSystem, anchor: contentView.solarSystemButton),
+    .init(tip: .capture, anchor: contentView.captureButton),
+    .init(tip: .learningMode, anchor: contentView.learningButton),
+  ], canShow: { [weak self] in
+    // not over the introduction and not in the user's video
+    guard let self else { return false }
+    return onboardingOverlay == nil && !isRecording && !isRecordingStarting
+  })
 
   override func loadView() {
     let contentView = GameView(frame: .zero)
@@ -84,6 +95,11 @@ class GameViewController: UIViewController {
     } else {
       gameScene?.random(direction: .random)
     }
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    tips.start()
   }
 
   override func viewWillLayoutSubviews() {
@@ -202,7 +218,7 @@ extension GameViewController {
       // keep the simulation visible while trying out effects
       sheet.largestUndimmedDetentIdentifier = fitting
     }
-    present(menu, animated: true)
+    tips.makeWay { [weak self] in self?.present(menu, animated: true) }
   }
 
   private func animateSceneShift() {
@@ -246,7 +262,7 @@ extension GameViewController {
   /// presented at a time.
   private func presentReplacingMenu(_ controller: UIViewController) {
     guard let menu = presentedViewController as? EffectsViewController else {
-      present(controller, animated: true)
+      tips.makeWay { [weak self] in self?.present(controller, animated: true) }
       return
     }
     menu.dismiss(animated: true) { [weak self] in self?.present(controller, animated: true) }
@@ -295,6 +311,10 @@ extension GameViewController {
 
   /// The simulation rests while the solar system is on screen.
   @objc func solarSystemTapped(_ sender: UIButton) {
+    tips.makeWay { [weak self] in self?.showSolarSystem() }
+  }
+
+  private func showSolarSystem() {
     guard presentedViewController == nil || presentedViewController is EffectsViewController else { return }
     gameScene?.setSound(enabled: false)
     contentView.skView.isPaused = true
@@ -397,10 +417,17 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
   }
 
   private func startVideoRecording() {
-    guard RPScreenRecorder.shared().isAvailable else { return }
+    guard RPScreenRecorder.shared().isAvailable, !isRecordingStarting else { return }
     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    ControlTip.capture.invalidate(reason: .actionPerformed)
+    isRecordingStarting = true
+    tips.makeWay { [weak self] in self?.recordScreen() }
+  }
+
+  private func recordScreen() {
     RPScreenRecorder.shared().startRecording { @Sendable [weak self] error in
       DispatchQueue.main.async { [weak self] in
+        self?.isRecordingStarting = false
         guard error == nil else { return }
         self?.isRecording = true
         self?.contentView.captureButton.setRecording(true)

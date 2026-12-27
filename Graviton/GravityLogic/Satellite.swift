@@ -52,10 +52,14 @@ public class Satellite: SKShapeNode {
 
       let satellite = Satellite(position: position)
       let randomXVelocity = CGFloat.random(in: -40...40)
-      let length = sqrt(pow(randomXVelocity, 2) + pow(randomYVelocity, 2))
+      // Slow enough to stay in orbit. The sun is up to 6 points further away than
+      // the middle of the scene, the margin covers that.
+      let escapeSpeed = (2 * GravityModel.gravityStrength / abs(randomX)).squareRoot()
+      let randomSpeed = hypot(randomXVelocity, randomYVelocity)
+      let length = min(randomSpeed, 0.9 * escapeSpeed)
       satellite.colorRatio = min(length/150, 0.9)
       satellite.updateColor()
-      let velocity = CGVector(dx: randomXVelocity, dy: randomYVelocity)
+      let velocity = CGVector(dx: randomXVelocity * length / randomSpeed, dy: randomYVelocity * length / randomSpeed)
       satellite.addPhysicsBody(with: velocity)
 
       satellites.append(satellite)
@@ -105,8 +109,9 @@ public class Satellite: SKShapeNode {
     sprite.run(SKAction.repeatForever(SKAction.rotate(byAngle: -.pi * 2, duration: Double.random(in: 12...28))))
   }
 
-  func addColor(forInput input: CGPoint) {
-    let length = sqrt(pow(input.x - position.x, 2) + pow(input.y - position.y, 2))
+  /// The colour shows how far the finger moved on the display, whatever the zoom.
+  func addColor(forInput input: CGPoint, zoom: CGFloat = 1) {
+    let length = hypot(input.x - position.x, input.y - position.y) / zoom
     colorRatio = min(length/150, 0.9)
     updateColor()
   }

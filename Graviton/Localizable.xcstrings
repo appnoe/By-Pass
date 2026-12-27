@@ -311,6 +311,16 @@
         }
       }
     },
+    "Black holes, supernovas, comets: switch on whatever you like, also several at once." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarze Löcher, Supernovae, Kometen: Schalte ein, was dir gefällt, auch mehrere zugleich."
+          }
+        }
+      }
+    },
     "Brightness of the Sun" : {
       "localizations" : {
         "de" : {
@@ -357,6 +367,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aufnahme"
+          }
+        }
+      }
+    },
+    "Change the Sun" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Sonne verändern"
           }
         }
       }
@@ -541,6 +561,26 @@
         }
       }
     },
+    "Fly to the planets and see how far apart they really are." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Flieg zu den Planeten und sieh, wie weit sie wirklich auseinanderliegen."
+          }
+        }
+      }
+    },
+    "Follow the light" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dem Licht folgen"
+          }
+        }
+      }
+    },
     "Ganymede" : {
       "localizations" : {
         "de" : {
@@ -681,12 +721,32 @@
         }
       }
     },
+    "Learning mode shows velocities, orbital periods and Kepler's areas." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Lernmodus zeigt Geschwindigkeiten, Umlaufzeiten und Keplers Flächen."
+          }
+        }
+      }
+    },
     "Light travel time" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lichtlaufzeit"
+          }
+        }
+      }
+    },
+    "Make the Sun brighter or dimmer and watch the habitable zone move." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mach die Sonne heller oder dunkler und sieh, wie die bewohnbare Zone wandert."
           }
         }
       }
@@ -801,6 +861,16 @@
         }
       }
     },
+    "Photo or video" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foto oder Video"
+          }
+        }
+      }
+    },
     "Planets" : {
       "localizations" : {
         "de" : {
@@ -841,12 +911,32 @@
         }
       }
     },
+    "Real satellites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Echte Satelliten"
+          }
+        }
+      }
+    },
     "Real time" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Echtzeit"
+          }
+        }
+      }
+    },
+    "Rings show how long sunlight travels to the planets." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ringe zeigen, wie lange das Sonnenlicht zu den Planeten braucht."
           }
         }
       }
@@ -897,6 +987,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Saturn"
+          }
+        }
+      }
+    },
+    "See the physics" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Physik sehen"
+          }
+        }
+      }
+    },
+    "See where the ISS, GPS and Starlink satellites are right now." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sieh, wo ISS, GPS- und Starlink-Satelliten gerade sind."
           }
         }
       }
@@ -1001,6 +1111,16 @@
         }
       }
     },
+    "Speed up time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit beschleunigen"
+          }
+        }
+      }
+    },
     "Stationary suns" : {
       "localizations" : {
         "de" : {
@@ -1097,6 +1217,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tippe auf einen Effekt, um ihn ein- oder auszuschalten."
+          }
+        }
+      }
+    },
+    "Tap for a photo. Touch and hold to record a video." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe für ein Foto. Halte gedrückt, um ein Video aufzunehmen."
           }
         }
       }
@@ -1211,6 +1341,16 @@
         }
       }
     },
+    "Try cosmic effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kosmische Effekte ausprobieren"
+          }
+        }
+      }
+    },
     "Two linked portals. Drag them to where you want them." : {
       "localizations" : {
         "de" : {
@@ -1241,6 +1381,16 @@
         }
       }
     },
+    "Up to a year per second. Here you also get back to today." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bis zu einem Jahr pro Sekunde. Hier kommst du auch zurück zu heute."
+          }
+        }
+      }
+    },
     "Uranus" : {
       "localizations" : {
         "de" : {
@@ -1257,6 +1407,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Venus"
+          }
+        }
+      }
+    },
+    "Visit our solar system" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unser Sonnensystem besuchen"
           }
         }
       }
