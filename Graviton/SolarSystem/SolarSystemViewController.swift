@@ -80,7 +80,7 @@ final class SolarSystemViewController: UIViewController {
   })
 
   private let satelliteFeed = SatelliteFeed.shared
-  /// Always starts empty: only tapping the switch contacts CelesTrak.
+  /// Always starts empty: only tapping the switch contacts our server.
   private var satelliteGroups: Set<SatelliteGroup> = []
   private var satelliteTask: Task<Void, Never>?
 
@@ -414,7 +414,7 @@ final class SolarSystemViewController: UIViewController {
       for group in groups {
         let elements = try? await satelliteFeed.elements(of: group)
         guard let self, !Task.isCancelled else { return }
-        if let elements, elements.downloaded != scene.satellites[group]?.downloaded {
+        if let elements, elements.downloaded > scene.satellites[group]?.downloaded ?? .distantPast {
           scene.satellites[group] = elements
           updateReadings()
         }

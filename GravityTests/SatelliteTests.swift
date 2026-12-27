@@ -58,23 +58,25 @@ final class SatelliteTests: XCTestCase {
 
   // MARK: - Feed
 
-  /// Answers like CelesTrak and counts the questions.
+  /// Answers like our server and counts the questions.
   private actor Server {
     var status = 200
     var isOffline = false
+    var modified: Date?
     private(set) var urls: [URL] = []
 
-    func set(status: Int = 200, isOffline: Bool = false) {
+    func set(status: Int = 200, isOffline: Bool = false, modified: Date? = nil) {
+      self.modified = modified
       self.status = status
       self.isOffline = isOffline
     }
 
-    func answer(_ url: URL) async throws -> (data: Data, status: Int) {
+    func answer(_ url: URL) async throws -> (data: Data, status: Int, modified: Date?) {
       urls.append(url)
       // long enough for a second question to arrive meanwhile
       try await Task.sleep(for: .milliseconds(50))
       if isOffline { throw URLError(.notConnectedToInternet) }
-      return (Data(SatelliteTests.csv.utf8), status)
+      return (Data(SatelliteTests.csv.utf8), status, modified)
     }
   }
 
@@ -96,11 +98,46 @@ final class SatelliteTests: XCTestCase {
     XCTAssertEqual(first.satellites, stored.satellites)
     XCTAssertEqual(stored.downloaded.timeIntervalSince(noon), 0, accuracy: 1)
     var urls = await server.urls
-    XCTAssertEqual(urls.map(\.absoluteString), ["https://celestrak.org/NORAD/elements/gp.php?GROUP=gps-ops&FORMAT=CSV"])
+    XCTAssertEqual(urls.map(\.absoluteString), ["https://www.appnoe.de/by-pass/satellites.php?group=gps"])
 
     _ = try await feed(server, hoursLater: 25).elements(of: .gps)
     urls = await server.urls
     XCTAssertEqual(urls.count, 2)
+  }
+
+  func test_feed_knowsHowOldTheCopyOfTheServerIs() async throws {
+    let server = Server()
+    let threeDaysAgo = noon.addingTimeInterval(-3 * 86_400)
+    await server.set(modified: threeDaysAgo)
+    let feed = feed(server)
+    for _ in 0..<2 {
+      let elements = try await feed.elements(of: .gps)
+      XCTAssertEqual(elements.downloaded.timeIntervalSince(threeDaysAgo), 0, accuracy: 1)
+    }
+    var urls = await server.urls
+    XCTAssertEqual(urls.count, 1, "asks again only after a while")
+
+    // the next day begins when the copy of the server is a day old
+    await server.set(modified: noon.addingTimeInterval(-20 * 3_600))
+    _ = try await self.feed(server, hoursLater: 3).elements(of: .gps)
+    _ = try await self.feed(server, hoursLater: 3.5).elements(of: .gps)
+    urls = await server.urls
+    XCTAssertEqual(urls.count, 2)
+    _ = try await self.feed(server, hoursLater: 4.5).elements(of: .gps)
+    urls = await server.urls
+    XCTAssertEqual(urls.count, 3)
+  }
+
+  func test_feed_doesNotTrustADateInTheFuture() async throws {
+    let server = Server()
+    await server.set(modified: noon.addingTimeInterval(30 * 86_400))
+    let elements = try await feed(server).elements(of: .gps)
+    XCTAssertEqual(elements.downloaded, noon)
+  }
+
+  func test_feed_readsTheDateOfTheServer() {
+    XCTAssertEqual(SatelliteFeed.date(ofHeader: "Sat, 26 Dec 2026 12:00:00 GMT"), noon)
+    XCTAssertNil(SatelliteFeed.date(ofHeader: "soon"))
   }
 
   func test_feed_sharesADownloadThatIsRunning() async throws {

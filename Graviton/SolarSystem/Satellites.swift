@@ -7,16 +7,6 @@ enum SatelliteGroup: String, CaseIterable, Sendable {
 
   /// Switched on together. Starlink outnumbers all others and has its own switch.
   static let basic: Set<SatelliteGroup> = [.iss, .gps, .geostationary]
-
-  /// Search term for CelesTrak.
-  fileprivate var query: URLQueryItem {
-    switch self {
-    case .iss:           URLQueryItem(name: "CATNR", value: "25544")
-    case .gps:           URLQueryItem(name: "GROUP", value: "gps-ops")
-    case .geostationary: URLQueryItem(name: "GROUP", value: "geo")
-    case .starlink:      URLQueryItem(name: "GROUP", value: "starlink")
-    }
-  }
 }
 
 // MARK: - Satellite
@@ -177,22 +167,24 @@ extension ArtificialSatellite {
 
 // MARK: - SatelliteFeed
 
-/// Loads orbital elements from CelesTrak and keeps them on the device.
+/// Loads orbital elements from our server and keeps them on the device.
 ///
-/// CelesTrak is free and blocks whoever asks too often: at most one download per
-/// group and two hours, and silence after every answer that is not a 200. We ask
-/// once a day at most, orbits hardly change in that time.
+/// They come from CelesTrak, which is free, not always there, and blocks whoever
+/// asks too often. Therefore only our server asks CelesTrak, once a day for all
+/// copies of the app (`by-pass/satellites.php` in the repository of the
+/// website). The app never does, not even when our server is down.
 ///
-/// CelesTrak is not always there. Every version of the app therefore brings
-/// orbits along (`scripts/update-satellites.sh`), so that there is always
-/// something to see.
+/// While CelesTrak is away, the server sends its last copy and says how old it
+/// is. Every version of the app also brings orbits along
+/// (`scripts/update-satellites.sh`), so that there is always something to see.
 actor SatelliteFeed {
 
   struct Elements: Sendable {
     let satellites: [ArtificialSatellite]
+    /// From CelesTrak, by our server.
     let downloaded: Date
 
-    /// Orbits that were not downloaded by the app are as old as their elements.
+    /// Orbits without a date of their download are as old as their elements.
     init(satellites: [ArtificialSatellite], downloaded: Date? = nil) {
       self.satellites = satellites
       self.downloaded = downloaded ?? SolarSystem.date(ofDays: satellites.map(\.epoch).max() ?? 0)
@@ -205,13 +197,15 @@ actor SatelliteFeed {
   /// download that is still running nor forgets a pause.
   static let shared = SatelliteFeed()
 
-  typealias Load = @Sendable (URL) async throws -> (data: Data, status: Int)
+  typealias Load = @Sendable (URL) async throws -> (data: Data, status: Int, modified: Date?)
 
   /// CSV that the app brings along.
   typealias Bundled = @Sendable (SatelliteGroup) -> String?
 
   static let refreshInterval: TimeInterval = 86_400
   static let pauseAfterRefusal: TimeInterval = 2 * 3_600
+  /// Our server had nothing newer, CelesTrak is probably away.
+  static let pauseAfterOldOrbits: TimeInterval = 2 * 3_600
   /// Spares the other groups from waiting for the same silent server.
   static let pauseWithoutConnection: TimeInterval = 60
 
@@ -222,6 +216,7 @@ actor SatelliteFeed {
   // kept in memory as well, in case the device has no room for the files
   private var silentUntil = Date.distantPast
   private var recent: [SatelliteGroup: Elements] = [:]
+  private var patientUntil: [SatelliteGroup: Date] = [:]
   private var running: [SatelliteGroup: Task<Elements, Error>] = [:]
 
   init(folder: URL = SatelliteFeed.defaultFolder, bundled: @escaping Bundled = SatelliteFeed.readBundle,
@@ -234,7 +229,7 @@ actor SatelliteFeed {
   }
 
   #if DEBUG
-  /// Tests bring their own orbits, with them the app never asks CelesTrak.
+  /// Tests bring their own orbits, with them the app never asks the server.
   private static var testFolder: URL? {
     UserDefaults.standard.string(forKey: "satellites.folder").map { URL(filePath: $0) }
   }
@@ -247,7 +242,7 @@ actor SatelliteFeed {
     return URL.cachesDirectory.appending(path: "satellites")
   }
 
-  /// The newest orbits on the device, without asking CelesTrak.
+  /// The newest orbits on the device, without asking the server.
   func storedElements(of group: SatelliteGroup) -> Elements? {
     let bundled = bundled(group).map { Elements(satellites: ArtificialSatellite.parse(csv: $0)) }
     return [downloaded(group), bundled].compactMap(\.self).max { $0.downloaded < $1.downloaded }
@@ -257,7 +252,7 @@ actor SatelliteFeed {
     [stored(group), recent[group]].compactMap(\.self).max { $0.downloaded < $1.downloaded }
   }
 
-  /// Orbits from today, from CelesTrak if necessary.
+  /// Orbits from today if there are any, from our server if necessary.
   func elements(of group: SatelliteGroup) async throws -> Elements {
     if let task = running[group] { return try await task.value }
     let task = Task { try await fetch(group) }
@@ -268,17 +263,18 @@ actor SatelliteFeed {
 
   private func fetch(_ group: SatelliteGroup) async throws -> Elements {
     if let stored = downloaded(group),
-       now().timeIntervalSince(stored.downloaded) < SatelliteFeed.refreshInterval { return stored }
+       now().timeIntervalSince(stored.downloaded) < SatelliteFeed.refreshInterval
+         || now() < patientUntil[group, default: .distantPast] { return stored }
     return try await refresh(group)
   }
 
   private func refresh(_ group: SatelliteGroup) async throws -> Elements {
     guard now() >= max(pausedUntil, silentUntil) else { throw Failure.unavailable }
-    var address = URLComponents(string: "https://celestrak.org/NORAD/elements/gp.php")!
-    address.queryItems = [group.query, URLQueryItem(name: "FORMAT", value: "CSV")]
-    let data: Data, status: Int
+    var address = URLComponents(string: "https://www.appnoe.de/by-pass/satellites.php")!
+    address.queryItems = [URLQueryItem(name: "group", value: group.rawValue)]
+    let data: Data, status: Int, modified: Date?
     do {
-      (data, status) = try await load(address.url!)
+      (data, status, modified) = try await load(address.url!)
     } catch {
       silentUntil = now().addingTimeInterval(SatelliteFeed.pauseWithoutConnection)
       throw error
@@ -289,8 +285,12 @@ actor SatelliteFeed {
       try? save(Data(), as: "pause", date: silentUntil)
       throw Failure.unavailable
     }
-    try? save(data, as: group.rawValue + ".csv", date: now())
-    let elements = Elements(satellites: satellites, downloaded: now())
+    let downloaded = min(modified ?? now(), now())
+    if now().timeIntervalSince(downloaded) >= SatelliteFeed.refreshInterval {
+      patientUntil[group] = now().addingTimeInterval(SatelliteFeed.pauseAfterOldOrbits)
+    }
+    try? save(data, as: group.rawValue + ".csv", date: downloaded)
+    let elements = Elements(satellites: satellites, downloaded: downloaded)
     recent[group] = elements
     return elements
   }
@@ -305,17 +305,28 @@ actor SatelliteFeed {
     if testFolder != nil { throw Failure.unavailable }
     #endif
     let configuration = URLSessionConfiguration.ephemeral
-    configuration.timeoutIntervalForRequest = 15
+    // our server may have to ask CelesTrak first, for 12 seconds at most
+    configuration.timeoutIntervalForRequest = 20
     let session = URLSession(configuration: configuration)
     defer { session.finishTasksAndInvalidate() }
     let (data, response) = try await session.data(from: url)
-    return (data, (response as? HTTPURLResponse)?.statusCode ?? 0)
+    let answer = response as? HTTPURLResponse
+    return (data, answer?.statusCode ?? 0, answer?.value(forHTTPHeaderField: "Last-Modified").flatMap(date(ofHeader:)))
+  }
+
+  /// "Sat, 26 Dec 2026 12:00:00 GMT"
+  static func date(ofHeader text: String) -> Date? {
+    let format = DateFormatter()
+    format.locale = Locale(identifier: "en_US_POSIX")
+    format.timeZone = .gmt
+    format.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+    return format.date(from: text)
   }
 
   // MARK: Files
 
-  // The modification date of a file says when it was downloaded, or for the
-  // pause when it is over.
+  // The modification date of a file says when it was downloaded from CelesTrak,
+  // or for the pause when it is over.
 
   private var pausedUntil: Date { date(of: folder.appending(path: "pause")) ?? .distantPast }
 

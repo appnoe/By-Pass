@@ -356,7 +356,7 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(app.buttons["Clear"].isHittable)
   }
 
-  /// Made up orbits, so that tests do not ask CelesTrak: it blocks whoever asks too often.
+  /// Made up orbits, so that tests do not depend on our server.
   private func writeSatellites() throws -> URL {
     let folder = FileManager.default.temporaryDirectory.appending(path: "bypass-satellites")
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
