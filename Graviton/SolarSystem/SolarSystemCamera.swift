@@ -2,30 +2,65 @@ import CoreGraphics
 import Foundation
 import simd
 
-/// Looks down on the solar system. Everything is computed in double precision
+/// Looks down on the solar system, straight from the north or at an angle. There
+/// is no perspective, so the scale is the same everywhere. Everything is computed in double precision
 /// relative to the camera: between the heliopause and a planet's surface lie
 /// seven orders of magnitude, too much for the single precision of SpriteKit.
 struct SolarCamera {
   /// Kilometres relative to the sun.
-  var center = SIMD2<Double>.zero
+  var center = SIMD3<Double>.zero
   var kmPerPoint = 1.0
+  /// Angle between the line of sight and the north in radians. The upper edge of
+  /// the screen leans away from the viewer.
+  var tilt = 0.0 {
+    didSet { (sine, cosine) = (sin(tilt), cos(tilt)) }
+  }
+  private(set) var sine = 0.0
+  /// How much the plane of the Earth's orbit is foreshortened.
+  private(set) var cosine = 1.0
+
+  /// At this angle the Sun and the planets still never cover their own companions.
+  static let steepestTilt = 75 * Double.pi / 180
+
   /// Visible part of the scene; the camera's centre is at its origin.
   var viewport = CGRect(x: -200, y: -400, width: 400, height: 800)
 
-  func project(_ point: SIMD2<Double>) -> CGPoint {
-    let p = (point - center) / kmPerPoint
+  /// Turns a direction so that x and y lie on the screen and z points at the viewer.
+  func turned(_ v: SIMD3<Double>) -> SIMD3<Double> {
+    SIMD3(v.x, v.y * cosine + v.z * sine, v.z * cosine - v.y * sine)
+  }
+
+  func project(_ point: SIMD3<Double>) -> CGPoint {
+    let p = turned(point - center) / kmPerPoint
     return CGPoint(x: p.x, y: p.y)
   }
 
-  func unproject(_ point: CGPoint) -> SIMD2<Double> {
-    center + SIMD2(Double(point.x), Double(point.y)) * kmPerPoint
+  /// The place under a point of the screen, at the height of the camera's centre
+  /// above the plane of the Earth's orbit.
+  func unproject(_ point: CGPoint) -> SIMD3<Double> {
+    center + SIMD3(Double(point.x), Double(point.y) / cosine, 0) * kmPerPoint
+  }
+
+  /// Moves the centre along the line of sight to another height above the plane
+  /// of the Earth's orbit. Nothing moves on screen.
+  mutating func moveCenter(toHeight z: Double) {
+    center += SIMD3(0, -sine, cosine) * ((z - center.z) / cosine)
+  }
+
+  /// The visible part of the plane of the Earth's orbit, kilometres from the sun.
+  var visiblePlane: CGRect {
+    var camera = self
+    camera.moveCenter(toHeight: 0)
+    let corner = camera.unproject(viewport.origin)
+    return CGRect(x: corner.x, y: corner.y, width: Double(viewport.width) * kmPerPoint,
+                  height: Double(viewport.height) * kmPerPoint / cosine)
   }
 
   func points(_ kilometres: Double) -> CGFloat { CGFloat(kilometres / kmPerPoint) }
 
   /// Outline of an orbit in scene coordinates, reduced to what is visible.
   /// Splits the curve until it looks round, but only where it crosses the view.
-  func path(of orbit: SolarOrbit, around origin: SIMD2<Double>) -> CGPath {
+  func path(of orbit: SolarOrbit, around origin: SIMD3<Double>) -> CGPath {
     let path = CGMutablePath()
     let frame = viewport.insetBy(dx: -8, dy: -8)
     let longest = 2 * (frame.width + frame.height)
@@ -67,7 +102,7 @@ struct SolarCamera {
 struct SolarFlight {
   let body: SolarBody
   let duration: Double
-  private let startOffset: SIMD2<Double>
+  private let startOffset: SIMD3<Double>
   private let distance: Double
   private let startWidth: Double
   private let endWidth: Double
@@ -80,7 +115,7 @@ struct SolarFlight {
   /// - Parameters:
   ///   - startOffset: Camera centre relative to the body at take-off.
   ///   - startWidth: Visible kilometres at take-off, `endWidth` on arrival.
-  init(to body: SolarBody, startOffset: SIMD2<Double>, startWidth: Double, endWidth: Double) {
+  init(to body: SolarBody, startOffset: SIMD3<Double>, startWidth: Double, endWidth: Double) {
     self.body = body
     self.startOffset = startOffset
     self.startWidth = startWidth
@@ -105,7 +140,7 @@ struct SolarFlight {
 
   /// Advances the flight; returns the camera centre relative to the body and
   /// the visible width.
-  mutating func advance(by dt: Double) -> (offset: SIMD2<Double>, width: Double) {
+  mutating func advance(by dt: Double) -> (offset: SIMD3<Double>, width: Double) {
     elapsed += dt
     guard !isFinished else { return (.zero, endWidth) }
     let t = elapsed / duration

@@ -22,7 +22,8 @@ final class SolarSystemTests: XCTestCase {
     ]
     for (body, x, y) in reference {
       let expected = SIMD2(x, y)
-      let error = simd_distance(body.position(at: days), expected) / simd_length(expected)
+      let position = body.position(at: days)
+      let error = simd_distance(SIMD2(position.x, position.y), expected) / simd_length(expected)
       XCTAssertLessThan(error, 0.002, "\(body)")
     }
   }
@@ -35,7 +36,7 @@ final class SolarSystemTests: XCTestCase {
     for (body, x, y) in reference {
       let expected = SIMD2(x, y)
       let position = body.position(at: days) - body.parent!.position(at: days)
-      XCTAssertLessThan(simd_distance(position, expected) / simd_length(expected), 0.05, "\(body)")
+      XCTAssertLessThan(simd_distance(SIMD2(position.x, position.y), expected) / simd_length(expected), 0.05, "\(body)")
     }
   }
 
@@ -97,8 +98,8 @@ final class SolarSystemTests: XCTestCase {
   }
 
   func test_flight_hasNoJumpBeforeArrival() {
-    var flight = SolarFlight(to: .earth, startOffset: SIMD2(5 * au, 0), startWidth: 66 * au, endWidth: 2e4)
-    var last = (offset: SIMD2(5 * au, 0), width: 66 * au)
+    var flight = SolarFlight(to: .earth, startOffset: SIMD3(5 * au, 0, 0), startWidth: 66 * au, endWidth: 2e4)
+    var last = (offset: SIMD3(5 * au, 0, 0), width: 66 * au)
     while !flight.isFinished {
       let next = flight.advance(by: 1.0 / 120)
       XCTAssertLessThan(simd_distance(next.offset, last.offset), 0.3 * last.width)
@@ -160,6 +161,92 @@ final class SolarSystemTests: XCTestCase {
     scene.zoom(by: 3, around: finger)
 
     XCTAssertEqual(simd_distance(scene.camera2D.unproject(finger), before), 0, accuracy: 1)
+  }
+
+  // MARK: - Tilt
+
+  func test_orbits_areInclinedToThePlaneOfTheEarth() {
+    let orbit = SolarBody.mercury.orbit(at: days)!
+    let normal = simd_normalize(simd_cross(orbit.major, orbit.minor))
+    XCTAssertEqual(acos(normal.z) * 180 / .pi, 7.0, accuracy: 0.05)
+    XCTAssertEqual(simd_dot(orbit.major, orbit.minor) / simd_length_squared(orbit.major), 0, accuracy: 1e-9)
+    XCTAssertEqual(SolarBody.earth.position(at: days).z / au, 0, accuracy: 1e-4)
+  }
+
+  func test_tilt_foreshortensThePlaneButNotTheScale() {
+    var camera = SolarCamera()
+    camera.tilt = .pi / 3
+    XCTAssertEqual(camera.project(SIMD3(100, 0, 0)).x, 100, accuracy: 1e-9)
+    XCTAssertEqual(camera.project(SIMD3(0, 100, 0)).y, 50, accuracy: 1e-9)
+    XCTAssertGreaterThan(camera.project(SIMD3(0, 0, 100)).y, 0, "north is up")
+    XCTAssertLessThan(camera.turned(SIMD3(0, 100, 0)).z, 0, "the upper edge leans away")
+    let finger = CGPoint(x: 30, y: -70)
+    XCTAssertEqual(camera.project(camera.unproject(finger)).y, finger.y, accuracy: 1e-9)
+  }
+
+  func test_visiblePlane_isWhatLiesUnderTheEdgesOfTheScreen() {
+    var camera = SolarCamera()
+    camera.center = SIMD3(300, -200, 90)
+    camera.kmPerPoint = 2
+    camera.tilt = 1
+    let plane = camera.visiblePlane
+    let corner = camera.project(SIMD3(plane.maxX, plane.maxY, 0))
+    XCTAssertEqual(corner.x, camera.viewport.maxX, accuracy: 1e-6)
+    XCTAssertEqual(corner.y, camera.viewport.maxY, accuracy: 1e-6)
+  }
+
+  func test_scene_tiltStaysWithinItsLimits() {
+    let scene = makeScene()
+    scene.show(.innerPlanets, animated: false)
+    scene.tilt(by: 10)
+    XCTAssertEqual(scene.camera2D.tilt, SolarCamera.steepestTilt)
+    XCTAssertEqual(scene.target, .innerPlanets)
+    scene.tilt(by: -10)
+    XCTAssertEqual(scene.camera2D.tilt, 0)
+  }
+
+  func test_scene_tiltKeepsThePlanetInTheMiddle() {
+    let scene = makeScene()
+    scene.rate = .realTime
+    scene.show(.body(.mercury), animated: false)
+    // lets go of the planet, and leaves the height of the camera to chance
+    scene.pan(by: CGPoint(x: 5, y: 5))
+    scene.show(.body(.sun), animated: false)
+    let away = scene.camera2D.project(scene.positions[.mercury]!)
+    scene.pan(by: CGPoint(x: -away.x, y: -away.y))
+    scene.zoom(by: 200, around: .zero)
+
+    scene.tilt(by: 1)
+
+    let point = scene.camera2D.project(scene.positions[.mercury]!)
+    XCTAssertLessThan(hypot(point.x, point.y), 5)
+  }
+
+  func test_scene_panAndZoomFollowTheFingersWhileTilted() {
+    let scene = makeScene()
+    scene.show(.innerPlanets, animated: false)
+    scene.tilt(by: 1)
+    let before = scene.camera2D.project(.zero)
+    scene.pan(by: CGPoint(x: 20, y: 30))
+    let after = scene.camera2D.project(.zero)
+    XCTAssertEqual(after.x - before.x, 20, accuracy: 1e-6)
+    XCTAssertEqual(after.y - before.y, 30, accuracy: 1e-6)
+
+    let place = scene.camera2D.unproject(CGPoint(x: 60, y: 90))
+    scene.zoom(by: 2, around: CGPoint(x: 60, y: 90))
+    XCTAssertEqual(scene.camera2D.project(place).y, 90, accuracy: 1e-6)
+  }
+
+  func test_moons_neverHideBehindTheirPlanet() {
+    var camera = SolarCamera()
+    camera.tilt = SolarCamera.steepestTilt
+    for body in SolarBody.allCases {
+      guard let parent = body.parent, let orbit = body.orbit(at: days) else { continue }
+      for step in 0..<360 {
+        let point = camera.project(orbit.point(at: Double(step) * .pi / 180))
+        XCTAssertGreaterThan(hypot(point.x, point.y), parent.radius, "\(body)")
+      }
+    }
   }
 
   func test_scene_tapInTheCrowdOpensTheInnerPlanetsFirst() {

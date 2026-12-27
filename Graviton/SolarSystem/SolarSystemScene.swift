@@ -69,7 +69,7 @@ final class SolarSystemScene: SKScene {
   private var sinceUpdate = 0.0
 
   private var lastUpdateTime: TimeInterval?
-  private(set) var positions: [SolarBody: SIMD2<Double>] = [:]
+  private(set) var positions: [SolarBody: SIMD3<Double>] = [:]
   private var spin: [SolarBody: Double] = [:]
 
   private let space = SKSpriteNode(color: .black, size: .zero)
@@ -161,7 +161,7 @@ final class SolarSystemScene: SKScene {
   func pan(by translation: CGPoint) {
     flight = nil
     followed = nil
-    camera2D.center -= SIMD2(Double(translation.x), Double(translation.y)) * camera2D.kmPerPoint
+    camera2D.center -= camera2D.unproject(translation) - camera2D.center
     let limit = 200 * SolarSystem.astronomicalUnit
     let distance = simd_length(camera2D.center)
     if distance > limit { camera2D.center *= limit / distance }
@@ -183,10 +183,30 @@ final class SolarSystemScene: SKScene {
     }
   }
 
+  /// Tilts the view around the body the camera follows, or around the middle of
+  /// the screen.
+  func tilt(by angle: Double) {
+    if followed == nil {
+      // orbits are inclined, so what is in the middle can be far above or below
+      // the camera's centre and would leave the screen
+      func distance(_ position: SIMD3<Double>) -> CGFloat {
+        let point = camera2D.project(position)
+        return hypot(point.x, point.y)
+      }
+      if let nearest = positions.values.min(by: { distance($0) < distance($1) }) {
+        camera2D.moveCenter(toHeight: nearest.z)
+      }
+    }
+    camera2D.tilt = min(max(camera2D.tilt + angle, 0), SolarCamera.steepestTilt)
+  }
+
   /// Bodies may fill the screen, but not much more than that.
   private var closestZoom: Double {
     let side = Double(clearSide)
-    let near = SolarBody.allCases.filter { simd_distance(positions[$0] ?? .zero, camera2D.center) < 3 * $0.radius }
+    let near = SolarBody.allCases.filter {
+      let point = camera2D.project(positions[$0] ?? .zero)
+      return hypot(point.x, point.y) < 3 * camera2D.points($0.radius)
+    }
     return near.map { $0.radius / side }.max() ?? 2_000 / side
   }
 
@@ -303,14 +323,15 @@ final class SolarSystemScene: SKScene {
     heliopauseAlpha += min(max((showsHeliopause ? 1 : 0) - heliopauseAlpha, -step), step)
 
     let au = SolarSystem.astronomicalUnit
-    let middle = camera2D.unproject(CGPoint(x: camera2D.viewport.midX, y: camera2D.viewport.midY)) / au
-    let size = SIMD2(Double(camera2D.viewport.width), Double(camera2D.viewport.height)) * camera2D.kmPerPoint / au
-    viewUniform.vectorFloat4Value = SIMD4(Float(middle.x), Float(middle.y), Float(size.x), Float(size.y))
+    let plane = camera2D.visiblePlane
+    let width = Double(plane.width) / au
+    viewUniform.vectorFloat4Value = SIMD4(Float(plane.midX / au), Float(plane.midY / au),
+                                          Float(width), Float(plane.height / au))
     // close to a planet the tint steps back, space around it should look dark
-    let closeness = min(max((log10(size.x) + 3.5) / 2.5, 0), 1)
+    let closeness = min(max((log10(width) + 3.5) / 2.5, 0), 1)
     starUniform.vectorFloat4Value = SIMD4(Float(luminosity.squareRoot()),
                                           Float(temperatureAlpha * (0.4 + 0.6 * closeness)),
-                                          Float(heliopauseAlpha), 0)
+                                          Float(heliopauseAlpha), Float(camera2D.cosine))
     let zone = SolarSystem.habitableZone
     zoneUniform.vectorFloat4Value = SIMD4(Float(zone.lowerBound), Float(zone.upperBound),
                                           Float(SolarSystem.heliopause), 0)
@@ -333,19 +354,17 @@ final class SolarSystemScene: SKScene {
   private func drawLightRings() {
     var used = 0
     if showsLightRings {
-      let step = SolarScale.lightStep(spacing: 64 * camera2D.kmPerPoint)
+      // tilted, more of the plane is in view and the rings move closer together
+      let step = SolarScale.lightStep(spacing: 64 * camera2D.kmPerPoint / camera2D.cosine.squareRoot())
       let spacing = step * SolarSystem.speedOfLight
-      let viewport = camera2D.viewport
-      let sun = camera2D.project(.zero)
-      let nearest = hypot(max(viewport.minX - sun.x, 0, sun.x - viewport.maxX),
-                          max(viewport.minY - sun.y, 0, sun.y - viewport.maxY))
-      let farthest = hypot(max(abs(viewport.minX - sun.x), abs(viewport.maxX - sun.x)),
-                           max(abs(viewport.minY - sun.y), abs(viewport.maxY - sun.y)))
-      let first = max(Int(Double(nearest) * camera2D.kmPerPoint / spacing), 1)
-      let last = Int(Double(farthest) * camera2D.kmPerPoint / spacing)
+      let plane = camera2D.visiblePlane
+      let nearest = hypot(max(plane.minX, 0, -plane.maxX), max(plane.minY, 0, -plane.maxY))
+      let farthest = hypot(max(abs(plane.minX), abs(plane.maxX)), max(abs(plane.minY), abs(plane.maxY)))
+      let first = max(Int(Double(nearest) / spacing), 1)
+      let last = Int(Double(farthest) / spacing)
       // labels run from the sun to the upper left, or towards the camera
       let side = Double(clearSide) * camera2D.kmPerPoint
-      let direction = simd_normalize(camera2D.center + SIMD2(-0.34, 0.6) * side)
+      let direction = simd_normalize(SIMD3(camera2D.center.x - 0.34 * side, camera2D.center.y + 0.6 * side, 0))
       if first <= last {
         for index in first...min(last, first + 23) {
           if used == lightRings.count {
@@ -415,7 +434,9 @@ final class SolarBodyNode: SKNode {
   private lazy var surface = makeSurface()
   private let pixelUniform = SKUniform(name: "u_pixel", float: 0.01)
   private let spinUniform = SKUniform(name: "u_spin", float: 0)
-  private let sunUniform = SKUniform(name: "u_sun", vectorFloat2: .zero)
+  private let sunUniform = SKUniform(name: "u_sun", vectorFloat3: .zero)
+  private let tiltUniform = SKUniform(name: "u_tilt", float: 0)
+  private lazy var look = SolarSurface(of: body)
 
   /// Size of the drawn square in body radii.
   private var extent: Double {
@@ -456,7 +477,7 @@ final class SolarBodyNode: SKNode {
 
   required init?(coder aDecoder: NSCoder) { fatalError() }
 
-  func update(camera: SolarCamera, position worldPosition: SIMD2<Double>, origin: SIMD2<Double>,
+  func update(camera: SolarCamera, position worldPosition: SIMD3<Double>, origin: SIMD3<Double>,
               orbit: SolarOrbit?, spin: Double, pixel: CGFloat) {
     let radius = camera.points(body.radius)
     let orbitRadius = orbit.map { camera.points($0.semiMajorAxis) } ?? .infinity
@@ -474,7 +495,8 @@ final class SolarBodyNode: SKNode {
 
     let reach = radius * CGFloat(extent) + 40
     let isInView = camera.viewport.insetBy(dx: -reach, dy: -reach).contains(position)
-    drawSurface(radius: radius, isInView: isInView, worldPosition: worldPosition, spin: spin, pixel: pixel)
+    drawSurface(camera: camera, radius: radius, isInView: isInView, worldPosition: worldPosition,
+                spin: spin, pixel: pixel)
 
     let isSeparate = orbitRadius >= SolarBodyNode.labelDistance
     let marker = 1 - min(max((radius - 2) / 6, 0), 1)
@@ -497,7 +519,7 @@ final class SolarBodyNode: SKNode {
 
   /// Markers carry their name on the side facing away from the centre of their
   /// orbit, where it covers no other body. A visible body has it underneath.
-  private func placeLabel(camera: SolarCamera, origin: SIMD2<Double>, marker: CGFloat) {
+  private func placeLabel(camera: SolarCamera, origin: SIMD3<Double>, marker: CGFloat) {
     guard !label.isHidden else { return }
     let size = label.frame.size
     let edge = body == .sun ? max(camera.points(body.radius), 14) : max(camera.points(max(body.extent, surroundings)), 9 * marker)
@@ -512,7 +534,8 @@ final class SolarBodyNode: SKNode {
     label.position = CGPoint(x: x, y: y)
   }
 
-  private func drawSurface(radius: CGFloat, isInView: Bool, worldPosition: SIMD2<Double>, spin: Double, pixel: CGFloat) {
+  private func drawSurface(camera: SolarCamera, radius: CGFloat, isInView: Bool, worldPosition: SIMD3<Double>,
+                           spin: Double, pixel: CGFloat) {
     guard isInView, radius > pixel / 2 else {
       if surface.parent != nil { surface.removeFromParent() }
       return
@@ -522,25 +545,26 @@ final class SolarBodyNode: SKNode {
     surface.size = CGSize(width: side, height: side)
     pixelUniform.floatValue = Float(min(pixel / radius, 0.5))
     spinUniform.floatValue = Float(spin)
-    let toSun = simd_length(worldPosition) > 0 ? -simd_normalize(worldPosition) : .zero
-    sunUniform.vectorFloat2Value = SIMD2(Float(toSun.x), Float(toSun.y))
+    let toSun = simd_length(worldPosition) > 0 ? -simd_normalize(camera.turned(worldPosition)) : .zero
+    sunUniform.vectorFloat3Value = SIMD3<Float>(toSun)
+    // the view and the axis of the planet turn about the same direction
+    tiltUniform.floatValue = (look?.tilt ?? 0) - Float(camera.tilt)
   }
 
   private func makeSurface() -> SKSpriteNode {
     let sprite = SKSpriteNode(color: .white, size: .zero)
     let extentUniform = SKUniform(name: "u_extent", float: Float(extent))
-    if let look = SolarSurface(of: body) {
+    if let look {
       sprite.shader = SKShader(source: SolarShaders.body, uniforms: [
-        extentUniform, pixelUniform, spinUniform, sunUniform,
+        extentUniform, pixelUniform, spinUniform, sunUniform, tiltUniform,
         SKUniform(name: "u_dark", vectorFloat3: look.dark),
         SKUniform(name: "u_light", vectorFloat3: look.light),
         SKUniform(name: "u_air", vectorFloat3: look.air),
         SKUniform(name: "u_detail", vectorFloat4: look.detail),
         SKUniform(name: "u_cover", vectorFloat4: look.cover),
-        SKUniform(name: "u_tilt", float: look.tilt),
       ])
     } else {
-      sprite.shader = SKShader(source: SolarShaders.sun, uniforms: [extentUniform, pixelUniform])
+      sprite.shader = SKShader(source: SolarShaders.sun, uniforms: [extentUniform, pixelUniform, tiltUniform])
     }
     sprite.zPosition = 1
     return sprite
@@ -588,7 +612,7 @@ private final class LightRing: SKNode {
 
   required init?(coder aDecoder: NSCoder) { fatalError() }
 
-  func update(camera: SolarCamera, seconds: Double, direction: SIMD2<Double>) {
+  func update(camera: SolarCamera, seconds: Double, direction: SIMD3<Double>) {
     isHidden = false
     let radius = seconds * SolarSystem.speedOfLight
     line.path = camera.path(of: .circle(radius: radius), around: .zero)

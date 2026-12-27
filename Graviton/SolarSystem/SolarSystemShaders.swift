@@ -30,7 +30,7 @@ enum SolarShaders {
 
   /// Planets and moons.
   static let body = noise + "\n" + """
-  // Seen from the ecliptic north pole, x and y in planet radii.
+  // x and y on the screen in planet radii, z points at the viewer.
   void main() {
     vec2 p = (v_tex_coord - 0.5) * 2.0 * u_extent;
     float r = length(p);
@@ -38,7 +38,8 @@ enum SolarShaders {
     float disc = 1.0 - smoothstep(1.0 - edge, 1.0 + edge * 0.5, r);
     vec3 n = vec3(p, sqrt(max(1.0 - r * r, 0.0)));
 
-    // into the frame of the planet's own axis: tilt about x, then spin
+    // into the frame of the planet's own axis: tilt about x, then spin.
+    // u_tilt already contains the angle of the camera
     float ct = cos(u_tilt);
     float st = sin(u_tilt);
     vec3 q = vec3(n.x, n.y * ct + n.z * st, n.z * ct - n.y * st);
@@ -60,14 +61,14 @@ enum SolarShaders {
     float cloud = smoothstep(0.5, 0.72, bpFbm(q * 3.2 + vec3(rough * 1.5, 2.0, 9.0)));
     color = mix(color, vec3(1.0), cloud * u_cover.y);
 
-    float light = dot(n.xy, u_sun);
+    float light = dot(n, u_sun);
     color *= 0.05 + 1.05 * smoothstep(-0.08, 0.85, light);
     float rim = pow(1.0 - n.z, 3.0) * smoothstep(-0.2, 0.5, light);
     color += u_air * rim * 0.9;
     vec4 result = vec4(color * disc, disc);
 
     // thin glow of an atmosphere outside the disc
-    float halo = exp(-max(r - 1.0, 0.0) * 28.0) * (1.0 - disc) * smoothstep(-0.3, 0.6, dot(p / max(r, 0.001), u_sun));
+    float halo = exp(-max(r - 1.0, 0.0) * 28.0) * (1.0 - disc) * smoothstep(-0.3, 0.6, dot(p / max(r, 0.001), u_sun.xy));
     result += vec4(u_air * halo * 0.6, 0.0);
 
     // Saturn's rings: C, B, Cassini division, A
@@ -81,11 +82,13 @@ enum SolarShaders {
       float grain = 0.74 + 0.3 * bpNoise(vec3(d * 26.0, 1.0, 1.0));
       float opacity = (a + b + c) * grain;
       // the planet's shadow falls on the rings
-      float along = dot(p, u_sun);
-      float across = abs(p.x * u_sun.y - p.y * u_sun.x);
+      vec3 ring = vec3(p, p.y * st / ct);
+      float along = dot(ring, u_sun);
+      float across = length(ring - along * u_sun);
       float shadow = along < 0.0 ? 1.0 - smoothstep(0.97, 1.03, across) : 0.0;
       vec3 ice = vec3(0.86, 0.78, 0.64) * grain * (1.0 - 0.94 * shadow);
-      float front = opacity * (1.0 - disc);
+      // seen at an angle, the near half of the rings crosses the disc
+      float front = opacity * (1.0 - disc * (1.0 - step(0.0, ring.z)));
       result = vec4(result.rgb * (1.0 - front) + ice * front, max(result.a, front));
     }
     gl_FragColor = result;
@@ -98,7 +101,9 @@ enum SolarShaders {
     float r = length(p);
     float disc = 1.0 - smoothstep(1.0 - u_pixel, 1.0 + u_pixel, r);
     float z = sqrt(max(1.0 - r * r, 0.0));
-    vec3 n = vec3(p, z);
+    float ct = cos(u_tilt);
+    float st = sin(u_tilt);
+    vec3 n = vec3(p.x, p.y * ct + z * st, z * ct - p.y * st);
     float flow = bpFbm(n * 4.0 + vec3(0.0, 0.0, u_time * 0.03));
     float grain = bpFbm(n * 14.0 + vec3(flow * 2.0, u_time * 0.05, 0.0));
     float heat = 0.55 + 0.75 * (0.6 * grain + 0.4 * flow);
@@ -120,7 +125,8 @@ enum SolarShaders {
     return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))) - 0.5;
   }
 
-  // u_view: camera in AU relative to the sun, visible width and height in AU
+  // u_view: middle and size of the visible part of the ecliptic in AU, relative
+  // to the sun. u_star.w: how much the tilt of the camera foreshortens it
   void main() {
     vec2 p = u_view.xy + (v_tex_coord - 0.5) * u_view.zw;
     float r = max(length(p), 0.00001);
@@ -144,8 +150,9 @@ enum SolarShaders {
     color = mix(color, vec3(0.22, 0.84, 0.46), zone * 0.9);
     vec3 result = color * glow * (1.0 + 0.15 * zone) * rim * rim * u_star.y;
 
-    // heliopause: a shell seen from outside is brightest at its rim
-    float h = r / u_zone.z;
+    // heliopause: a shell seen from outside is brightest at its rim, and it is
+    // round from every side
+    float h = length(vec2(p.x, p.y * u_star.w)) / u_zone.z;
     float width = max(u_view.z / u_zone.z * 0.006, 0.004);
     float inside = 1.0 - smoothstep(1.0 - width, 1.0 + width, h);
     float shell = inside * (0.05 + 0.34 * pow(min(h, 1.0), 14.0)) + 0.30 * exp(-pow((h - 1.0) / (width * 1.5), 2.0));
