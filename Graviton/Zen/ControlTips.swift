@@ -41,6 +41,8 @@ final class TipPresenter {
   struct Step {
     let tip: ControlTip
     let anchor: UIControl
+    /// What the tip points at, unless it is the middle of the control.
+    var target: UIView?
   }
 
   private static let firstDelay = Duration.seconds(2)
@@ -139,7 +141,7 @@ final class TipPresenter {
   }
 
   private func show(_ step: Step, in controller: UIViewController) {
-    let popover = TipUIPopoverViewController(step.tip, sourceItem: step.anchor)
+    let popover = TipUIPopoverViewController(step.tip, sourceItem: step.target ?? step.anchor)
     // dark like the controls, although the app runs in light appearance
     popover.overrideUserInterfaceStyle = .dark
     popover.view.tintColor = HUDStyle.ember

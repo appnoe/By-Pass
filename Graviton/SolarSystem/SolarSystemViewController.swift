@@ -62,9 +62,12 @@ final class SolarSystemViewController: UIViewController {
   private var music: SKAudioNode?
   private var hasAppeared = false
   private lazy var tips = TipPresenter(controller: self, steps: [
-    .init(tip: .time, anchor: timeButton),
+    .init(tip: .time, anchor: timeButton, target: timeButton.content),
     .init(tip: .view, anchor: viewButton),
-  ])
+  ], canShow: { [weak self] in
+    // would cover the menu
+    self?.viewMenu.isHidden ?? false
+  })
 
   private let satelliteFeed = SatelliteFeed.shared
   /// Always starts empty: only tapping the switch contacts CelesTrak.
@@ -662,6 +665,8 @@ private final class SolarTimeButton: MenuButton {
   private let symbolView = UIImageView(image: UIImage(systemName: "clock"))
   private let dateLabel = UILabel()
   private let rateLabel = UILabel()
+  /// Clock, date and rate, often much narrower than the button.
+  let content = UIStackView()
 
   var showsSymbol = true { didSet { symbolView.isHidden = !showsSymbol } }
 
@@ -684,7 +689,9 @@ private final class SolarTimeButton: MenuButton {
     }
     let texts = UIStackView(arrangedSubviews: [dateLabel, rateLabel])
     texts.axis = .vertical
-    let row = UIStackView(arrangedSubviews: [symbolView, texts])
+    let row = content
+    row.addArrangedSubview(symbolView)
+    row.addArrangedSubview(texts)
     row.alignment = .center
     row.spacing = 8
     row.isUserInteractionEnabled = false
