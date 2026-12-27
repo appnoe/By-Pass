@@ -13,8 +13,9 @@ class GameViewController: UIViewController {
   private var pinchBaseScale: CGFloat = 1.0
   private var isFastForward = false
   private var isRecording = false
-  /// Height of the open effects menu, 0 while it is closed.
+  /// Height in which the effects menu shows everything at once.
   private var menuHeight: CGFloat = 0
+  private var isMenuVisible = false
 
   var contentView: GameView { view as! GameView }
   private var onboardingOverlay: OnboardingOverlayView?
@@ -68,6 +69,10 @@ class GameViewController: UIViewController {
     }
     applyEffects()
 
+    registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: GameViewController, _: UITraitCollection) in
+      controller.refitMenu()
+    }
+
     let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
     skView.addGestureRecognizer(pinch)
   }
@@ -84,6 +89,11 @@ class GameViewController: UIViewController {
   override func viewWillLayoutSubviews() {
     super.viewWillLayoutSubviews()
     updateSceneShift()
+  }
+
+  override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+    super.viewWillTransition(to: size, with: coordinator)
+    coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.refitMenu() }
   }
 
   private func shouldShowOnboarding() -> Bool {
@@ -167,16 +177,13 @@ extension GameViewController {
     menu.overrideUserInterfaceStyle = .dark
     menu.view.tintColor = HUDStyle.ember
     let isPad = UIDevice.current.userInterfaceIdiom == .pad
-    let height = menu.fittingHeight(width: isPad ? EffectsViewController.popoverWidth : contentView.bounds.width)
+    menuHeight = menu.fittingHeight(width: isPad ? EffectsViewController.popoverWidth : view.bounds.width)
     menu.onVisibilityChange = { [weak self] isVisible in
-      self?.menuHeight = isVisible ? height : 0
-      self?.updateSceneShift()
-      UIView.animate(withDuration: 0.4, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
-        self?.contentView.layoutIfNeeded()
-      }
+      self?.isMenuVisible = isVisible
+      self?.animateSceneShift()
     }
     if isPad {
-      menu.preferredContentSize = CGSize(width: EffectsViewController.popoverWidth, height: height)
+      menu.preferredContentSize = CGSize(width: EffectsViewController.popoverWidth, height: menuHeight)
       menu.modalPresentationStyle = .popover
       menu.popoverPresentationController?.sourceView = sender
       menu.popoverPresentationController?.backgroundColor = EffectsViewController.backgroundColor
@@ -187,8 +194,9 @@ extension GameViewController {
       ?? menu.sheetPresentationController {
       let fitting = UISheetPresentationController.Detent.Identifier("fitting")
       // just high enough for all tiles; in landscape only the large size exists
-      sheet.detents = [.custom(identifier: fitting) { context in
-        context.containerTraitCollection.verticalSizeClass == .compact ? nil : min(height, context.maximumDetentValue)
+      sheet.detents = [.custom(identifier: fitting) { [weak self] context in
+        guard let self, context.containerTraitCollection.verticalSizeClass != .compact else { return nil }
+        return min(menuHeight, context.maximumDetentValue)
       }, .large()]
       sheet.prefersGrabberVisible = true
       // keep the simulation visible while trying out effects
@@ -197,12 +205,36 @@ extension GameViewController {
     present(menu, animated: true)
   }
 
+  private func animateSceneShift() {
+    let old = contentView.sceneShift
+    updateSceneShift()
+    guard contentView.sceneShift != old else { return }
+    UIView.animate(withDuration: 0.4, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+      self.contentView.layoutIfNeeded()
+    }
+  }
+
+  /// Fits the open sheet to a new width or text size. Never called during layout.
+  private func refitMenu() {
+    guard let menu = presentedViewController as? EffectsViewController, !menu.isBeingDismissed else { return }
+    let isSheet = traitCollection.horizontalSizeClass == .compact || UIDevice.current.userInterfaceIdiom == .phone
+    let height = menu.fittingHeight(width: isSheet ? view.bounds.width : EffectsViewController.popoverWidth)
+    guard height != menuHeight else { return }
+    menuHeight = height
+    if UIDevice.current.userInterfaceIdiom == .pad {
+      menu.preferredContentSize = CGSize(width: EffectsViewController.popoverWidth, height: height)
+    }
+    let sheet = menu.popoverPresentationController?.adaptiveSheetPresentationController ?? menu.sheetPresentationController
+    sheet?.animateChanges { sheet?.invalidateDetents() }
+    animateSceneShift()
+  }
+
   /// Moves the suns into the middle of the part that the sheet leaves free. The
   /// popover does not span the screen, beside it the end of the scene would show.
   private func updateSceneShift() {
     let isSheet = traitCollection.horizontalSizeClass == .compact && traitCollection.verticalSizeClass == .regular
     let covered = min(menuHeight + view.safeAreaInsets.bottom, view.bounds.height * 0.7)
-    contentView.sceneShift = menuHeight > 0 && isSheet ? (covered / 2).rounded() : 0
+    contentView.sceneShift = isMenuVisible && isSheet ? (covered / 2).rounded() : 0
   }
 
   /// The dock works while the effects menu is open, but only one screen can be

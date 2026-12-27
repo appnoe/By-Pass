@@ -18,12 +18,12 @@ final class EffectsViewController: UIViewController {
   private let titleLabel = UILabel()
   private let allOffButton = UIButton(configuration: .plain())
   private let doneButton = UIButton(configuration: .plain())
-  private let scrollView = UIScrollView()
+  private let scrollView = TileScrollView()
   private let groupStack = UIStackView()
   private let explanationLabel = UILabel()
   private var explanationHeight: NSLayoutConstraint!
 
-  private let tiles = Effect.allCases.map(EffectTile.init(effect:))
+  private let tiles = Effect.allCases.map { EffectTile(effect: $0) }
   /// Effect that was tapped last, the text at the bottom explains it.
   private var explained: Effect?
   /// Width and text size the tiles are arranged for.
@@ -51,7 +51,10 @@ final class EffectsViewController: UIViewController {
     setupHeader()
     setupLayout()
     for tile in tiles {
-      tile.addAction(UIAction { [weak self] _ in self?.toggle(tile) }, for: .touchUpInside)
+      tile.addAction(UIAction { [weak self] action in
+        guard let tile = action.sender as? EffectTile else { return }
+        self?.toggle(tile)
+      }, for: .touchUpInside)
     }
     registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: EffectsViewController, _: UITraitCollection) in
       controller.view.setNeedsLayout()
@@ -180,16 +183,17 @@ final class EffectsViewController: UIViewController {
     let traits = UITraitCollection(preferredContentSizeCategory: category)
     func font(_ style: UIFont.TextStyle) -> UIFont { .preferredFont(forTextStyle: style, compatibleWith: traits) }
 
-    let isRoomy = width >= 440
+    // the popover, but not even the widest iPhone in portrait
+    let isRoomy = width >= 460
     let tileFont = font(isRoomy ? .caption1 : .caption2)
     tiles.forEach { $0.setFont(tileFont) }
     titleLabel.font = font(.headline)
 
     let inner = width - 2 * EffectsViewController.margin
     let spacing = EffectsViewController.spacing
-    let widestWord = tiles.map(\.widestWord).max() ?? 0
     let columns = [4, 2].first { count in
-      (inner - CGFloat(count - 1) * spacing) / CGFloat(count) >= widestWord + 2 * EffectTile.inset
+      let tileWidth = (inner - CGFloat(count - 1) * spacing) / CGFloat(count)
+      return tiles.allSatisfy { $0.minimumWidth(isWide: count < 4) <= tileWidth }
     } ?? 1
 
     groupStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
@@ -277,6 +281,11 @@ final class EffectsViewController: UIViewController {
   }
 }
 
+/// Tiles cover almost the whole area, so scrolling has to work from them too.
+private final class TileScrollView: UIScrollView {
+  override func touchesShouldCancel(in view: UIView) -> Bool { true }
+}
+
 private extension UIFont {
   func withWeight(_ weight: UIFont.Weight) -> UIFont { .systemFont(ofSize: pointSize, weight: weight) }
 }
@@ -286,7 +295,9 @@ private extension UIFont {
 /// Symbol and name of an effect. Glows like the dock buttons while it is on.
 private final class EffectTile: UIControl {
 
-  static let inset: CGFloat = 3
+  private static let inset: CGFloat = 3
+  private static let wideInset: CGFloat = 12
+  private static let wideSpacing: CGFloat = 10
 
   let effect: Effect
   /// The text at the bottom of the menu explains this effect.
@@ -326,8 +337,11 @@ private final class EffectTile: UIControl {
     addSubview(stack)
 
     minimumHeight = heightAnchor.constraint(greaterThanOrEqualToConstant: 68)
+    // no higher than needed
+    let compact = heightAnchor.constraint(equalToConstant: 0)
+    compact.priority = .fittingSizeLevel
     NSLayoutConstraint.activate([
-      minimumHeight,
+      minimumHeight, compact,
       stack.centerYAnchor.constraint(equalTo: centerYAnchor),
       stack.topAnchor.constraint(greaterThanOrEqualTo: topAnchor, constant: 7),
       stack.centerXAnchor.constraint(equalTo: centerXAnchor),
@@ -356,8 +370,14 @@ private final class EffectTile: UIControl {
     symbolView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: font.pointSize * 1.75, weight: .medium)
   }
 
+  /// Width in which no word of the name has to be broken.
+  func minimumWidth(isWide: Bool) -> CGFloat {
+    guard isWide else { return widestWord + 2 * EffectTile.inset }
+    return widestWord + 2 * EffectTile.wideInset + EffectTile.wideSpacing + symbolView.intrinsicContentSize.width
+  }
+
   /// Width of the longest part of the name that cannot be divided.
-  var widestWord: CGFloat {
+  private var widestWord: CGFloat {
     effect.tileTitle.split(separator: " ").flatMap { word in
       let parts = word.split(separator: "\u{AD}")
       return parts.enumerated().map { $0.offset < parts.count - 1 ? String($0.element) + "-" : String($0.element) }
@@ -370,10 +390,10 @@ private final class EffectTile: UIControl {
   func setWide(_ isWide: Bool, minimumHeight height: CGFloat) {
     minimumHeight.constant = height
     stack.axis = isWide ? .horizontal : .vertical
-    stack.spacing = isWide ? 10 : 4
+    stack.spacing = isWide ? EffectTile.wideSpacing : 4
     label.textAlignment = isWide ? .natural : .center
     NSLayoutConstraint.deactivate(sideConstraints)
-    let inset = isWide ? 12 : EffectTile.inset
+    let inset = isWide ? EffectTile.wideInset : EffectTile.inset
     sideConstraints = [
       isWide ? stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset)
              : stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: inset),
