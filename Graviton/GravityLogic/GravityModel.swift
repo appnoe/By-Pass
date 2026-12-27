@@ -44,7 +44,6 @@ public class GravityModel {
   public var satelliteNodes: [Satellite] = []
   var temporaryNodes: [Int:Satellite] = [:]
   var velocityNodes: [Int:SKShapeNode] = [:]
-  let emitterForBox: SKEmitterNode
   public var backgroundEmitter: SKNode?
   let explosionEmitter: SKEmitterNode
   public private(set) var gravityNode: SKFieldNode
@@ -77,26 +76,12 @@ public class GravityModel {
   private weak var scene: SKScene?
   var soundEnabled = true
 
-  /// Fast-forward factor; trail emitters scale their birth rate along with it
-  /// so that trails keep their density. New emitters are copies of
-  /// `emitterForBox` and therefore inherit the current rate.
-  public var simulationSpeed: CGFloat = 1 {
-    didSet {
-      emitterForBox.particleBirthRate = baseParticleBirthRate * simulationSpeed
-      for node in satelliteNodes {
-        for case let emitter as SKEmitterNode in node.children {
-          emitter.particleBirthRate = emitterForBox.particleBirthRate
-        }
-      }
-    }
-  }
-  private let baseParticleBirthRate: CGFloat
+  /// Seconds of simulated time; goes back when time runs backwards.
+  var simulationTime: CGFloat = 0
+  let trails = OrbitTrailLayer()
 
   // MARK: - Setup
   public init() {
-    let boxEmitter = BoxEmitter()
-    emitterForBox = boxEmitter
-    baseParticleBirthRate = boxEmitter.particleBirthRate
     explosionEmitter = ExplosionEmitter()
     gravityNode = SKFieldNode.radialGravityField()
 
@@ -117,7 +102,7 @@ public class GravityModel {
 
   public func setup(scene: SKScene) {
     self.scene = scene
-    emitterForBox.targetNode = scene
+    scene.addChild(trails)
 
     backgroundEmitter = NodeFactory.backgroundEmitter(size: scene.size)
     if let backgroundEmitter = backgroundEmitter {
@@ -320,7 +305,6 @@ public class GravityModel {
     let velocityScale: CGFloat = 0.6
     let velocity = CGVector(dx: (position.x - input.x) * velocityScale, dy: (position.y - input.y) * velocityScale)
     satellite.addPhysicsBody(with: velocity)
-    satellite.addEmitter(emitterBox: emitterForBox)
   }
 
   // MARK: - Emitter
@@ -415,9 +399,6 @@ public class GravityModel {
     let free = GravityModel.maxSatellites - satelliteNodes.count
     guard free > 0 else { return [] }
     let satellites = Satellite.random(amount: min(5, free), sceneSize: size, direction: direction)
-    for satellite in satellites {
-      satellite.addEmitter(emitterBox: emitterForBox)
-    }
     self.satelliteNodes.append(contentsOf: satellites)
     return satellites
   }
