@@ -1,1403 +1,1276 @@
 {
-  "sourceLanguage": "en",
-  "version": "1.0",
-  "strings": {
-    "%@ AU": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ AE"
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@ ×" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ ×"
           }
         }
       }
     },
-    "%@ km": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ km"
+    "%@ AU" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ AE"
           }
         }
       }
     },
-    "%@ km across, %@ AU from the Sun": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ km Durchmesser, %2$@ AE von der Sonne"
+    "%@ km" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ km"
           }
         }
       }
     },
-    "%@ km across, %@ km from %@": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ km Durchmesser, %2$@ km Abstand (%3$@)"
+    "%@ km across, %@ AU from the Sun" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ km Durchmesser, %2$@ AE von der Sonne"
           }
         }
       }
     },
-    "%@ km across, 109 times as wide as the Earth.\nLight needs %@ to get from here to the Earth.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$@ km Durchmesser, das 109-Fache der Erde.\nLicht braucht von hier bis zur Erde %2$@."
+    "%@ km across, %@ km from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ km Durchmesser, %2$@ km Abstand (%3$@)"
           }
         }
       }
     },
-    "%@ ×": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ ×"
+    "%@ km across, 109 times as wide as the Earth.\nLight needs %@ to get from here to the Earth." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ km Durchmesser, das 109-Fache der Erde.\nLicht braucht von hier bis zur Erde %2$@."
           }
         }
       }
     },
-    "%lld GPS and %lld geostationary satellites": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%1$lld GPS- und %2$lld geostationäre Satelliten"
+    "%lld GPS and %lld geostationary satellites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$lld GPS- und %2$lld geostationäre Satelliten"
           }
         }
       }
     },
-    "%lld Starlink satellites": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld Starlink-Satelliten"
+    "%lld Starlink satellites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Starlink-Satelliten"
           }
         }
       }
     },
-    "1 day per second": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Tag pro Sekunde"
+    "1 day per second" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Tag pro Sekunde"
           }
         }
       }
     },
-    "1 hour per second": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Stunde pro Sekunde"
+    "1 hour per second" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Stunde pro Sekunde"
           }
         }
       }
     },
-    "1 minute per second": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Minute pro Sekunde"
+    "1 minute per second" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Minute pro Sekunde"
           }
         }
       }
     },
-    "1 month per second": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Monat pro Sekunde"
+    "1 month per second" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Monat pro Sekunde"
           }
         }
       }
     },
-    "1 sun": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Sonne"
+    "1 sun" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Sonne"
           }
         }
       }
     },
-    "1 year per second": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "1 Jahr pro Sekunde"
+    "1 year per second" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 Jahr pro Sekunde"
           }
         }
       }
     },
-    "2 suns": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "2 Sonnen"
+    "2 suns" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "2 Sonnen"
           }
         }
       }
     },
-    "3 suns": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "3 Sonnen"
+    "3 suns" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "3 Sonnen"
           }
         }
       }
     },
-    "A = %@": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A = %@"
+    "A = %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A = %@"
           }
         }
       }
     },
-    "A grid shows how suns and planets dent space.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein Gitter zeigt, wie Sonnen und Planeten den Raum eindellen."
+    "A grid shows how suns and planets dent space." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Gitter zeigt, wie Sonnen und Planeten den Raum eindellen."
           }
         }
       }
     },
-    "Adds a button. Hold it to run up to 15 seconds backwards.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blendet einen Knopf ein. Halte ihn gedrückt, um bis zu 15 Sekunden zurückzulaufen."
+    "Adds a button. Hold it to run up to 15 seconds backwards." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blendet einen Knopf ein. Halte ihn gedrückt, um bis zu 15 Sekunden zurückzulaufen."
           }
         }
       }
     },
-    "All off": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle aus"
+    "All off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle aus"
           }
         }
       }
     },
-    "All planets": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alle Planeten"
+    "All planets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Planeten"
           }
         }
       }
     },
-    "Allow By-Pass to add photos in Settings to save screenshots.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erlaube By-Pass in den Einstellungen, Fotos hinzuzufügen, um Screenshots zu sichern."
+    "Allow By-Pass to add photos in Settings to save screenshots." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlaube By-Pass in den Einstellungen, Fotos hinzuzufügen, um Screenshots zu sichern."
           }
         }
       }
     },
-    "Amtsgericht Düsseldorf\nHRB 74943": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Amtsgericht Düsseldorf\nHRB 74943"
+    "Amtsgericht Düsseldorf\nHRB 74943" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amtsgericht Düsseldorf\nHRB 74943"
           }
         }
       }
     },
-    "Antigravity": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Antischwer­kraft"
+    "Antigravity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antischwer­kraft"
           }
         }
       }
     },
-    "Arrow: velocity · T: measured orbital period\nKepler's areas need a single sun": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pfeil: Geschwindigkeit · T: gemessene Umlaufzeit\nKepler-Flächen gibt es nur bei einer Sonne"
+    "Arrow: velocity · T: measured orbital period\nKepler's areas need a single sun" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfeil: Geschwindigkeit · T: gemessene Umlaufzeit\nKepler-Flächen gibt es nur bei einer Sonne"
           }
         }
       }
     },
-    "Arrow: velocity · T: orbital period\nAreas: equal times, equal areas (Kepler)": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pfeil: Geschwindigkeit · T: Umlaufzeit\nFlächen: gleiche Zeiten, gleiche Flächen (Kepler)"
+    "Arrow: velocity · T: orbital period\nAreas: equal times, equal areas (Kepler)" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pfeil: Geschwindigkeit · T: Umlaufzeit\nFlächen: gleiche Zeiten, gleiche Flächen (Kepler)"
           }
         }
       }
     },
-    "Asteroid showers": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asteroiden­schauer"
+    "Asteroid showers" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Asteroiden­schauer"
           }
         }
       }
     },
-    "Back to the simulation": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zurück zur Simulation"
+    "Back to the simulation" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zur Simulation"
           }
         }
       }
     },
-    "Back to today": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zurück zu heute"
+    "Back to today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zurück zu heute"
           }
         }
       }
     },
-    "Based on \"Gravity Zen\" by Dasdom": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Basiert auf „Gravity Zen“ von Dasdom"
+    "Based on \"Gravity Zen\" by Dasdom" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basiert auf „Gravity Zen“ von Dasdom"
           }
         }
       }
     },
-    "Black hole": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schwarzes Loch"
+    "Black hole" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwarzes Loch"
           }
         }
       }
     },
-    "Brightness of the Sun": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Helligkeit der Sonne"
+    "Brightness of the Sun" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Helligkeit der Sonne"
           }
         }
       }
     },
-    "Callisto": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kallisto"
+    "by" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "von"
           }
         }
       }
     },
-    "Cancel": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abbrechen"
+    "Callisto" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kallisto"
           }
         }
       }
     },
-    "Capture": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufnahme"
+    "Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
           }
         }
       }
     },
-    "Clear": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Löschen"
+    "Capture" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme"
           }
         }
       }
     },
-    "Colliding planets merge, lose chunks or shatter, depending on their speed.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stoßen Planeten zusammen, verschmelzen sie, verlieren Brocken oder zerplatzen, je nach Tempo."
+    "Clear" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Löschen"
           }
         }
       }
     },
-    "Comets": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kometen"
+    "Colliding planets merge, lose chunks or shatter, depending on their speed." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stoßen Planeten zusammen, verschmelzen sie, verlieren Brocken oder zerplatzen, je nach Tempo."
           }
         }
       }
     },
-    "Comets pass by. Their tails point away from the sun and grow near it.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kometen ziehen vorbei. Ihr Schweif zeigt von der Sonne weg und wächst in ihrer Nähe."
+    "Comets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kometen"
           }
         }
       }
     },
-    "Commercial Register:": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Handelsregister:"
+    "Comets pass by. Their tails point away from the sun and grow near it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kometen ziehen vorbei. Ihr Schweif zeigt von der Sonne weg und wächst in ihrer Nähe."
           }
         }
       }
     },
-    "Contact:": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kontakt:"
+    "Commercial Register:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Handelsregister:"
           }
         }
       }
     },
-    "Controls": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bedienung"
+    "Contact:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kontakt:"
           }
         }
       }
     },
-    "Curved spacetime": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gekrümmte Raumzeit"
+    "Controls" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bedienung"
           }
         }
       }
     },
-    "Deep rumble and vibration when something explodes.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tiefes Grollen und Vibration, wenn etwas explodiert."
+    "Curved spacetime" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gekrümmte Raumzeit"
           }
         }
       }
     },
-    "Done": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fertig"
+    "Deep rumble and vibration when something explodes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tiefes Grollen und Vibration, wenn etwas explodiert."
           }
         }
       }
     },
-    "Earth": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erde"
+    "Done" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fertig"
           }
         }
       }
     },
-    "Effects": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Effekte"
+    "Earth" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erde"
           }
         }
       }
     },
-    "Erkrather Str. 401\n40231 Düsseldorf, Germany": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erkrather Str. 401\n40231 Düsseldorf"
+    "Effects" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Effekte"
           }
         }
       }
     },
-    "Europa": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Europa"
+    "Erkrather Str. 401\n40231 Düsseldorf, Germany" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erkrather Str. 401\n40231 Düsseldorf"
           }
         }
       }
     },
-    "Every now and then a swarm of asteroids crosses the system.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ab und zu durchquert ein Schwarm Asteroiden das System."
+    "escapes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entweicht"
           }
         }
       }
     },
-    "Fast forward": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vorspulen"
+    "Europa" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Europa"
           }
         }
       }
     },
-    "Finger gravity": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schwerkraft per Finger"
+    "Every now and then a swarm of asteroids crosses the system." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ab und zu durchquert ein Schwarm Asteroiden das System."
           }
         }
       }
     },
-    "Ganymede": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ganymed"
+    "Fast forward" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorspulen"
           }
         }
       }
     },
-    "Geostationary": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geostationär"
+    "Finger gravity" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schwerkraft per Finger"
           }
         }
       }
     },
-    "Gravitational waves": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gravitations­wellen"
+    "Ganymede" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ganymed"
           }
         }
       }
     },
-    "Hold a finger still and everything is pulled towards it.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Halte einen Finger still, und alles wird zu ihm hingezogen."
+    "Geostationary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geostationär"
           }
         }
       }
     },
-    "Hold to rewind": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zum Zurückspulen halten"
+    "Gravitational waves" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gravitations­wellen"
           }
         }
       }
     },
-    "ISS %@ km above the ground": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ISS in %@ km Höhe"
+    "Hold a finger still and everything is pulled towards it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte einen Finger still, und alles wird zu ihm hingezogen."
           }
         }
       }
     },
-    "ISS, GPS and geostationary": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ISS, GPS und geostationäre"
+    "Hold to rewind" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Zurückspulen halten"
           }
         }
       }
     },
-    "Impact sound and vibration": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Klang und Vibration bei Einschlägen"
+    "Impact sound and vibration" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Klang und Vibration bei Einschlägen"
           }
         }
       }
     },
-    "In the habitable zone": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In der bewohnbaren Zone"
+    "In the habitable zone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In der bewohnbaren Zone"
           }
         }
       }
     },
-    "Info": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Info"
+    "Info" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Info"
           }
         }
       }
     },
-    "Inner planets": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Innere Planeten"
+    "Inner planets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Innere Planeten"
           }
         }
       }
     },
-    "Io": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Io"
+    "Io" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Io"
           }
         }
       }
     },
-    "Jupiter": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jupiter"
+    "ISS %@ km above the ground" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISS in %@ km Höhe"
           }
         }
       }
     },
-    "Learning mode": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lernmodus"
+    "ISS, GPS and geostationary" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ISS, GPS und geostationäre"
           }
         }
       }
     },
-    "Light travel time": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lichtlaufzeit"
+    "Jupiter" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jupiter"
           }
         }
       }
     },
-    "Managing Director:": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Geschäftsführer:"
+    "Learning mode" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lernmodus"
           }
         }
       }
     },
-    "Mars": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mars"
+    "Light travel time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lichtlaufzeit"
           }
         }
       }
     },
-    "Mercury": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Merkur"
+    "Managing Director:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geschäftsführer:"
           }
         }
       }
     },
-    "Moon": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mond"
+    "Mars" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mars"
           }
         }
       }
     },
-    "Neptune": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neptun"
+    "Mercury" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merkur"
           }
         }
       }
     },
-    "No access to Photos": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Kein Zugriff auf Fotos"
+    "Moon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mond"
           }
         }
       }
     },
-    "Off": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aus"
+    "Neptune" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neptun"
           }
         }
       }
     },
-    "On": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ein"
+    "No access to Photos" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kein Zugriff auf Fotos"
           }
         }
       }
     },
-    "One sun repels instead of attracting.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Sonne stößt ab, statt anzuziehen."
+    "Off" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus"
           }
         }
       }
     },
-    "Orbit data: U.S. Space Command via CelesTrak": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bahndaten: U.S. Space Command über CelesTrak"
+    "On" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein"
           }
         }
       }
     },
-    "Orbits to scale, dots enlarged": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bahnen maßstäblich, Punkte vergrößert"
+    "One sun repels instead of attracting." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Sonne stößt ab, statt anzuziehen."
           }
         }
       }
     },
-    "Planets": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planeten"
+    "Orbit data: U.S. Space Command via CelesTrak" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahndaten: U.S. Space Command über CelesTrak"
           }
         }
       }
     },
-    "Planets too close to a sun are stretched and torn into a stream of debris.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Planeten, die einer Sonne zu nahe kommen, werden gedehnt und zu einem Trümmerstrom zerrissen."
+    "Orbits to scale, dots enlarged" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahnen maßstäblich, Punkte vergrößert"
           }
         }
       }
     },
-    "Positions approximate, orbit data from %@": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Positionen ungefähr, Bahndaten vom %@"
+    "Planets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planeten"
           }
         }
       }
     },
-    "Privacy Policy:\nThis app does not collect any data.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Datenschutzerklärung:\nDiese App erfasst keine Daten."
+    "Planets too close to a sun are stretched and torn into a stream of debris." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planeten, die einer Sonne zu nahe kommen, werden gedehnt und zu einem Trümmerstrom zerrissen."
           }
         }
       }
     },
-    "Real time": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Echtzeit"
+    "Positions approximate, orbit data from %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Positionen ungefähr, Bahndaten vom %@"
           }
         }
       }
     },
-    "Satellite orbits are only known for the days around today.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Satellitenbahnen sind nur für die Tage um heute bekannt."
+    "Privacy Policy:\nThis app does not collect any data." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Datenschutzerklärung:\nDiese App erfasst keine Daten."
           }
         }
       }
     },
-    "Satellites": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Satelliten"
+    "Real time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Echtzeit"
           }
         }
       }
     },
-    "Satellites appear at up to 1 hour per second.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Satelliten erscheinen bei höchstens 1 Stunde pro Sekunde."
+    "Satellite orbits are only known for the days around today." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satellitenbahnen sind nur für die Tage um heute bekannt."
           }
         }
       }
     },
-    "Satellites around the Earth": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Satelliten um die Erde"
+    "Satellites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satelliten"
           }
         }
       }
     },
-    "Saturn": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saturn"
+    "Satellites appear at up to 1 hour per second." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satelliten erscheinen bei höchstens 1 Stunde pro Sekunde."
           }
         }
       }
     },
-    "Settings": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Einstellungen"
+    "Satellites around the Earth" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Satelliten um die Erde"
           }
         }
       }
     },
-    "Shattering planets": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zerbrechende Planeten"
+    "Saturn" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saturn"
           }
         }
       }
     },
-    "Sizes and distances share the same scale. Here the Earth measures only %@ pixels, so dots and rings mark the planets.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Größen und Entfernungen haben denselben Maßstab. Die Erde misst hier nur %@ Pixel, deshalb markieren Punkte und Ringe die Planeten."
+    "Settings" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen"
           }
         }
       }
     },
-    "Sizes and distances share the same scale. Tap a planet to fly there.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Größen und Entfernungen haben denselben Maßstab. Tippe auf einen Planeten, um hinzufliegen."
+    "Shattering planets" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zerbrechende Planeten"
           }
         }
       }
     },
-    "Solar system": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonnensystem"
+    "Sizes and distances share the same scale. Here the Earth measures only %@ pixels, so dots and rings mark the planets." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größen und Entfernungen haben denselben Maßstab. Die Erde misst hier nur %@ Pixel, deshalb markieren Punkte und Ringe die Planeten."
           }
         }
       }
     },
-    "Solar system to scale": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonnensystem im echten Maßstab"
+    "Sizes and distances share the same scale. Tap a planet to fly there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größen und Entfernungen haben denselben Maßstab. Tippe auf einen Planeten, um hinzufliegen."
           }
         }
       }
     },
-    "Solar wind bubble": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sternwind-Blase"
+    "Solar system" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnensystem"
           }
         }
       }
     },
-    "Sound": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ton"
+    "Solar system to scale" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnensystem im echten Maßstab"
           }
         }
       }
     },
-    "Space and time": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Raum und Zeit"
+    "Solar wind bubble" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sternwind-Blase"
           }
         }
       }
     },
-    "Speed of time": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeitraffer"
+    "Sound" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ton"
           }
         }
       }
     },
-    "Stationary suns": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stehende Sonnen"
+    "Space and time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raum und Zeit"
           }
         }
       }
     },
-    "Stop recording": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aufnahme beenden"
+    "Speed of time" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeitraffer"
           }
         }
       }
     },
-    "Sun": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonne"
+    "Stationary suns" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stehende Sonnen"
           }
         }
       }
     },
-    "Sunlight takes %@ and alone\nwarms it to about %@ °C": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonnenlicht braucht %1$@\nund wärmt allein auf etwa %2$@ °C"
+    "Stop recording" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aufnahme beenden"
           }
         }
       }
     },
-    "Suns": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonnen"
+    "Sun" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonne"
           }
         }
       }
     },
-    "Suns become black holes that bend starlight and swallow planets.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonnen werden zu Schwarzen Löchern, die Sternenlicht verbiegen und Planeten verschlingen."
+    "Sunlight takes %@ and alone\nwarms it to about %@ °C" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnenlicht braucht %1$@\nund wärmt allein auf etwa %2$@ °C"
           }
         }
       }
     },
-    "Supernova": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Supernova"
+    "Suns" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnen"
           }
         }
       }
     },
-    "T ≈ %@ s": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "T ≈ %@ s"
+    "Suns become black holes that bend starlight and swallow planets." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonnen werden zu Schwarzen Löchern, die Sternenlicht verbiegen und Planeten verschlingen."
           }
         }
       }
     },
-    "T ≈ …": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "T ≈ …"
+    "Supernova" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supernova"
           }
         }
       }
     },
-    "Tap an effect to switch it on or off.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tippe auf einen Effekt, um ihn ein- oder auszuschalten."
+    "T ≈ …" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T ≈ …"
           }
         }
       }
     },
-    "Tap to skip": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tippen zum Überspringen"
+    "T ≈ %@ s" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "T ≈ %@ s"
           }
         }
       }
     },
-    "Tap, drag & release": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tippen, ziehen & loslassen"
+    "Tap an effect to switch it on or off." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe auf einen Effekt, um ihn ein- oder auszuschalten."
           }
         }
       }
     },
-    "Tax Information:": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Steuerinformationen:"
+    "Tap to skip" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen zum Überspringen"
           }
         }
       }
     },
-    "Tax Office Düsseldorf-Süd\nTax No. 122/5703/5885\nVAT ID: DE308226646": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Finanzamt Düsseldorf-Süd\nSteuer-Nr. 122/5703/5885\nUSt-IdNr: DE308226646"
+    "Tap, drag & release" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippen, ziehen & loslassen"
           }
         }
       }
     },
-    "Temperature and habitable zone": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Temperatur und bewohnbare Zone"
+    "Tax Information:" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Steuerinformationen:"
           }
         }
       }
     },
-    "The solar wind blows a bubble into interstellar space. It ends about 120 AU from the Sun. Its true shape is not known exactly.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Der Sonnenwind bläst eine Blase in den interstellaren Raum. Sie endet etwa 120 AE von der Sonne entfernt. Ihre genaue Form ist nicht bekannt."
+    "Tax Office Düsseldorf-Süd\nTax No. 122/5703/5885\nVAT ID: DE308226646" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Finanzamt Düsseldorf-Süd\nSteuer-Nr. 122/5703/5885\nUSt-IdNr: DE308226646"
           }
         }
       }
     },
-    "Thousands of satellites": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tausende Satelliten"
+    "Temperature and habitable zone" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Temperatur und bewohnbare Zone"
           }
         }
       }
     },
-    "Tidal forces": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gezeiten­kräfte"
+    "The solar wind blows a bubble into interstellar space. It ends about 120 AU from the Sun. Its true shape is not known exactly." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Sonnenwind bläst eine Blase in den interstellaren Raum. Sie endet etwa 120 AE von der Sonne entfernt. Ihre genaue Form ist nicht bekannt."
           }
         }
       }
     },
-    "Time reversal": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zeit rückwärts"
+    "Thousands of satellites" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tausende Satelliten"
           }
         }
       }
     },
-    "Today": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Heute"
+    "Tidal forces" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gezeiten­kräfte"
           }
         }
       }
     },
-    "Touch and hold a sun until it explodes. Does not work on black holes.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Halte eine Sonne gedrückt, bis sie explodiert. Funktioniert nicht bei Schwarzen Löchern."
+    "Time reversal" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeit rückwärts"
           }
         }
       }
     },
-    "Two linked portals. Drag them to where you want them.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zwei verbundene Portale. Ziehe sie dorthin, wo du sie haben möchtest."
+    "Today" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute"
           }
         }
       }
     },
-    "Two or three suns spiral inwards, send out waves that bend space and merge.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zwei oder drei Sonnen nähern sich in Spiralen, senden Wellen aus, die den Raum verbiegen, und verschmelzen."
+    "Touch and hold a sun until it explodes. Does not work on black holes." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Halte eine Sonne gedrückt, bis sie explodiert. Funktioniert nicht bei Schwarzen Löchern."
           }
         }
       }
     },
-    "Two or three suns stay in place instead of orbiting each other. They send out no gravitational waves meanwhile.": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zwei oder drei Sonnen bleiben stehen, statt sich umeinander zu drehen. Gravitationswellen senden sie dabei nicht aus."
+    "Two linked portals. Drag them to where you want them." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei verbundene Portale. Ziehe sie dorthin, wo du sie haben möchtest."
           }
         }
       }
     },
-    "Uranus": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uranus"
+    "Two or three suns spiral inwards, send out waves that bend space and merge." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei oder drei Sonnen nähern sich in Spiralen, senden Wellen aus, die den Raum verbiegen, und verschmelzen."
           }
         }
       }
     },
-    "Venus": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Venus"
+    "Two or three suns stay in place instead of orbiting each other. They send out no gravitational waves meanwhile." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zwei oder drei Sonnen bleiben stehen, statt sich umeinander zu drehen. Gravitationswellen senden sie dabei nicht aus."
           }
         }
       }
     },
-    "Wormhole": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wurmloch"
+    "Uranus" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uranus"
           }
         }
       }
     },
-    "by": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "von"
+    "Venus" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Venus"
           }
         }
       }
     },
-    "escapes": {
-      "extractionState": "extracted_with_value",
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "entweicht"
+    "Wormhole" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wurmloch"
           }
         }
       }
     }
-  }
+  },
+  "version" : "1.0"
 }
