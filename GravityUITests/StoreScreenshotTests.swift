@@ -119,7 +119,7 @@ final class StoreScreenshotTests: XCTestCase {
 
   private func clear() {
     app.buttons[label("Löschen", "Clear")].tap()
-    XCTAssertTrue(app.staticTexts["0"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts[label("0 Planeten", "0 planets")].waitForExistence(timeout: 5))
   }
 
   /// Fast forward for a while so that the trails build up, then back to normal speed.

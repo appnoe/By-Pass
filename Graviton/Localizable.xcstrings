@@ -71,6 +71,46 @@
         }
       }
     },
+    "%lld planets" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Planet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Planeten"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Starlink satellites" : {
       "localizations" : {
         "de" : {
@@ -371,16 +411,6 @@
         }
       }
     },
-    "Change the Sun" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Die Sonne verändern"
-          }
-        }
-      }
-    },
     "Clear" : {
       "localizations" : {
         "de" : {
@@ -571,16 +601,6 @@
         }
       }
     },
-    "Follow the light" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dem Licht folgen"
-          }
-        }
-      }
-    },
     "Ganymede" : {
       "localizations" : {
         "de" : {
@@ -607,6 +627,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Gravitations­wellen"
+          }
+        }
+      }
+    },
+    "Habitable zone, light travel time, real satellites: show whatever interests you." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bewohnbare Zone, Lichtlaufzeit, echte Satelliten: Blende ein, was dich interessiert."
           }
         }
       }
@@ -691,12 +721,12 @@
         }
       }
     },
-    "ISS, GPS and geostationary" : {
+    "ISS, GPS, geostationary" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ISS, GPS und geostationäre"
+            "value" : "ISS, GPS, geostationär"
           }
         }
       }
@@ -737,16 +767,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lichtlaufzeit"
-          }
-        }
-      }
-    },
-    "Make the Sun brighter or dimmer and watch the habitable zone move." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mach die Sonne heller oder dunkler und sieh, wie die bewohnbare Zone wandert."
           }
         }
       }
@@ -911,16 +931,6 @@
         }
       }
     },
-    "Real satellites" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Echte Satelliten"
-          }
-        }
-      }
-    },
     "Real time" : {
       "localizations" : {
         "de" : {
@@ -931,32 +941,12 @@
         }
       }
     },
-    "Rings show how long sunlight travels to the planets." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ringe zeigen, wie lange das Sonnenlicht zu den Planeten braucht."
-          }
-        }
-      }
-    },
     "Satellite orbits are only known for the days around today." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Satellitenbahnen sind nur für die Tage um heute bekannt."
-          }
-        }
-      }
-    },
-    "Satellites" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Satelliten"
           }
         }
       }
@@ -991,22 +981,22 @@
         }
       }
     },
+    "See more" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mehr sehen"
+          }
+        }
+      }
+    },
     "See the physics" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Die Physik sehen"
-          }
-        }
-      }
-    },
-    "See where the ISS, GPS and Starlink satellites are right now." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sieh, wo ISS, GPS- und Starlink-Satelliten gerade sind."
           }
         }
       }
@@ -1291,16 +1281,6 @@
         }
       }
     },
-    "Thousands of satellites" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tausende Satelliten"
-          }
-        }
-      }
-    },
     "Tidal forces" : {
       "localizations" : {
         "de" : {
@@ -1407,6 +1387,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Venus"
+          }
+        }
+      }
+    },
+    "View" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht"
           }
         }
       }

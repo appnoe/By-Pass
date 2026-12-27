@@ -272,7 +272,7 @@ extension GameViewController {
     let active = Effect.enabled()
     gameScene?.setEffects(active)
     contentView.effectsButton.setActive(!active.isEmpty)
-    contentView.isRewindVisible = active.contains(.timeReversal)
+    contentView.controlDock.isRewindVisible = active.contains(.timeReversal)
   }
 
   @objc func rewindPressed(_ sender: UIButton) {
@@ -350,7 +350,7 @@ extension GameViewController {
 
   func updateCountLabel() {
     guard let gameScene else { return }
-    contentView.satellitesCountLabel.text = "\(gameScene.model.satelliteNodes.count)"
+    contentView.controlDock.planetCount = gameScene.model.satelliteNodes.count
   }
 
   func getScreenshot(scene: SKScene) -> UIImage? {

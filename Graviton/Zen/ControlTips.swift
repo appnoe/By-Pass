@@ -28,15 +28,9 @@ struct ControlTip: Tip {
   static let time = ControlTip(
     id: "solar.time", titleText: "Speed up time",
     messageText: "Up to a year per second. Here you also get back to today.")
-  static let brightness = ControlTip(
-    id: "solar.brightness", titleText: "Change the Sun",
-    messageText: "Make the Sun brighter or dimmer and watch the habitable zone move.")
-  static let lightTime = ControlTip(
-    id: "solar.light", titleText: "Follow the light",
-    messageText: "Rings show how long sunlight travels to the planets.")
-  static let satellites = ControlTip(
-    id: "solar.satellites", titleText: "Real satellites",
-    messageText: "See where the ISS, GPS and Starlink satellites are right now.")
+  static let view = ControlTip(
+    id: "solar.view", titleText: "See more",
+    messageText: "Habitable zone, light travel time, real satellites: show whatever interests you.")
 }
 
 /// Shows the tips of a screen one after another next to their controls. A tip
@@ -47,6 +41,8 @@ final class TipPresenter {
   struct Step {
     let tip: ControlTip
     let anchor: UIControl
+    /// What the tip points at, unless it is the middle of the control.
+    var target: UIView?
   }
 
   private static let firstDelay = Duration.seconds(2)
@@ -71,7 +67,7 @@ final class TipPresenter {
       let tip = step.tip
       step.anchor.addAction(UIAction { _ in tip.invalidate(reason: .actionPerformed) }, for: .touchUpInside)
       // not when the menu opens: dismissing the tip would take the menu along
-      (step.anchor as? DockButton)?.onMenuClosed = { tip.invalidate(reason: .actionPerformed) }
+      (step.anchor as? MenuButton)?.onMenuClosed = { tip.invalidate(reason: .actionPerformed) }
     }
   }
 
@@ -119,7 +115,7 @@ final class TipPresenter {
 
   private func update() {
     guard !isInTransition, let controller,
-          !steps.contains(where: { ($0.anchor as? DockButton)?.isShowingMenu == true }) else { return }
+          !steps.contains(where: { ($0.anchor as? MenuButton)?.isShowingMenu == true }) else { return }
     if let (tip, popover) = current {
       if popover.presentingViewController == nil {
         // closed without the button, for example with the VoiceOver gesture
@@ -145,7 +141,7 @@ final class TipPresenter {
   }
 
   private func show(_ step: Step, in controller: UIViewController) {
-    let popover = TipUIPopoverViewController(step.tip, sourceItem: step.anchor)
+    let popover = TipUIPopoverViewController(step.tip, sourceItem: step.target ?? step.anchor)
     // dark like the controls, although the app runs in light appearance
     popover.overrideUserInterfaceStyle = .dark
     popover.view.tintColor = HUDStyle.ember

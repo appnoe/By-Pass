@@ -66,8 +66,10 @@ final class GravityUITests: XCTestCase {
 
     let effectsTip = waitForTip("Try cosmic effects")
     takeScreenshot(named: "tip_effects")
-    app.buttons["Clear"].tap()
-    XCTAssertTrue(app.staticTexts["0"].waitForExistence(timeout: 5))
+    // a tap that did not reach the button would close the tip; on an iPhone the
+    // tip covers the row above, so this has to be a button in the lower one
+    app.buttons["Fast forward"].tap()
+    sleep(1)
     XCTAssertTrue(effectsTip.exists)
     app.buttons["Effects"].tap()
     XCTAssertTrue(effectTile("fixedSuns").waitForExistence(timeout: 5))
@@ -91,23 +93,17 @@ final class GravityUITests: XCTestCase {
     app.buttons["Speed of time"].tap()
     let rate = app.buttons["1 day per second"]
     XCTAssertTrue(rate.waitForExistence(timeout: 3))
+    // the menu stays open although its tip goes
+    sleep(2)
+    XCTAssertTrue(rate.isHittable)
     rate.tap()
     XCTAssertTrue(timeTip.waitForNonExistence(timeout: 5))
-    for title in ["Change the Sun", "Follow the light"] {
-      let tip = waitForTip(title)
-      app.buttons["Close"].tap()
-      XCTAssertTrue(tip.waitForNonExistence(timeout: 5))
-    }
-    // the menu stays open although its tip goes
-    let satellitesTip = waitForTip("Real satellites")
-    app.buttons["Satellites"].tap()
-    let satellites = app.buttons["ISS, GPS and geostationary"]
-    XCTAssertTrue(satellites.waitForExistence(timeout: 3))
-    sleep(2)
-    XCTAssertTrue(satellites.isHittable)
-    // beside the menu, choosing an entry would ask CelesTrak
-    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
-    XCTAssertTrue(satellitesTip.waitForNonExistence(timeout: 5))
+    // the view menu opens although a tip points at its button
+    let viewTip = waitForTip("See more")
+    takeScreenshot(named: "tip_view")
+    app.buttons["View"].tap()
+    XCTAssertTrue(viewTip.waitForNonExistence(timeout: 5))
+    XCTAssertTrue(viewTile("Light travel time").isHittable)
     back.tap()
     XCTAssertTrue(back.waitForNonExistence(timeout: 5))
 
@@ -189,8 +185,13 @@ final class GravityUITests: XCTestCase {
 
     clear.tap()
 
-    let emptyCount = app.staticTexts["0"]
+    let emptyCount = app.staticTexts["0 planets"]
     XCTAssertTrue(emptyCount.waitForExistence(timeout: 5))
+  }
+
+  /// Tile in the view menu of the solar system.
+  private func viewTile(_ label: String) -> XCUIElement {
+    app.descendants(matching: .any)[label].firstMatch
   }
 
   private func effectTile(_ effect: String) -> XCUIElement {
@@ -294,16 +295,23 @@ final class GravityUITests: XCTestCase {
     sleep(3)
     takeScreenshot(named: "solar_inner")
 
-    app.buttons["Light travel time"].tap()
+    let view = app.buttons["View"], light = viewTile("Light travel time")
+    XCTAssertFalse(light.exists)
+    view.tap()
+    XCTAssertTrue(light.waitForExistence(timeout: 3))
+    light.tap()
+    XCTAssertEqual(light.value as? String, "On")
     sleep(1)
     takeScreenshot(named: "solar_light")
-    app.buttons["Light travel time"].tap()
+    light.tap()
 
-    let bubble = app.buttons["Solar wind bubble"]
+    let bubble = viewTile("Solar wind bubble")
     bubble.tap()
     sleep(4)
     takeScreenshot(named: "solar_bubble")
     bubble.tap()
+    view.tap()
+    XCTAssertTrue(light.waitForNonExistence(timeout: 3))
 
     for name in ["Sun", "Mercury", "Venus", "Earth", "Mars", "Jupiter", "Saturn", "Uranus", "Neptune"] {
       app.buttons[name].tap()
@@ -311,6 +319,12 @@ final class GravityUITests: XCTestCase {
       XCTAssertEqual(title.label, name)
       takeScreenshot(named: "solar_\(name)")
     }
+
+    app.buttons["Info"].tap()
+    let imprint = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'HRB 74943'")).firstMatch
+    XCTAssertTrue(imprint.waitForExistence(timeout: 5))
+    app.swipeDown(velocity: .fast)
+    XCTAssertTrue(imprint.waitForNonExistence(timeout: 5))
 
     app.buttons["Back to the simulation"].tap()
     XCTAssertTrue(open.waitForExistence(timeout: 5))
@@ -351,21 +365,19 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(title.waitForExistence(timeout: 5))
     sleep(5)
 
-    let satellites = app.buttons["Satellites"]
-    XCTAssertTrue(satellites.isHittable)
-    satellites.tap()
-    sleep(1)
+    app.buttons["View"].tap()
+    let satellites = viewTile("ISS, GPS, geostationary"), starlink = viewTile("Starlink")
+    XCTAssertTrue(satellites.waitForExistence(timeout: 3))
     takeScreenshot(named: "satellites_menu")
-    app.buttons["ISS, GPS and geostationary"].tap()
+    satellites.tap()
     XCTAssertEqual(title.label, "Satellites around the Earth")
-    XCTAssertEqual(app.buttons["Speed of time"].value as? String, "1 minute per second")
+    XCTAssertTrue((app.buttons["Speed of time"].value as? String ?? "").hasSuffix("1 minute per second"))
     XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS '31 GPS and 560'")).firstMatch
       .waitForExistence(timeout: 5))
     sleep(5)
     takeScreenshot(named: "satellites_basic")
 
-    satellites.tap()
-    app.buttons.containing(NSPredicate(format: "label BEGINSWITH 'Starlink'")).firstMatch.tap()
+    starlink.tap()
     sleep(5)
     takeScreenshot(named: "satellites_starlink")
 
@@ -373,6 +385,8 @@ final class GravityUITests: XCTestCase {
     sleep(2)
     takeScreenshot(named: "satellites_landscape")
     XCTAssertTrue(satellites.isHittable)
+    let firstTile = viewTile("Temperature and habitable zone")
+    XCTAssertTrue(!title.exists || !title.frame.intersects(firstTile.frame), "the panel covers the menu")
     XCUIDevice.shared.orientation = .portrait
     sleep(2)
 
@@ -398,7 +412,7 @@ final class GravityUITests: XCTestCase {
     XCUIDevice.shared.orientation = .portrait
     sleep(2)
 
-    app.buttons["Brightness of the Sun"].tap()
+    app.buttons["View"].tap()
     app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.55)
     sleep(4)
     takeScreenshot(named: "solar_brighter")
@@ -411,16 +425,17 @@ final class GravityUITests: XCTestCase {
   func test_solarSystem_gesturesAndTime() throws {
     let open = app.buttons["Solar system"]
     XCTAssertTrue(open.waitForExistence(timeout: 15))
-    let count = app.staticTexts.matching(NSPredicate(format: "label MATCHES '[0-9]+'")).firstMatch
+    let count = app.staticTexts.matching(identifier: "planet.count").firstMatch
     sleep(2)
-    let planets = try XCTUnwrap(Int(count.label))
+    func number() throws -> Int { try XCTUnwrap(Int(count.label.prefix { $0.isNumber })) }
+    let planets = try number()
     open.tap()
-    let title = app.staticTexts["solar.title"], date = app.staticTexts["solar.date"]
+    let title = app.staticTexts["solar.title"], time = app.buttons["Speed of time"]
     XCTAssertTrue(title.waitForExistence(timeout: 5))
     sleep(5)
 
     // the sun lies in the middle between the panel and the controls
-    let top = app.staticTexts["solar.title"].frame.maxY + 55, bottom = date.frame.minY
+    let top = app.staticTexts["solar.scale"].frame.maxY + 19, bottom = app.buttons["Inner planets"].frame.minY - 5
     let sun = app.coordinate(withNormalizedOffset: .zero)
       .withOffset(CGVector(dx: app.frame.midX, dy: (top + bottom) / 2))
     sun.tap()
@@ -437,7 +452,7 @@ final class GravityUITests: XCTestCase {
     canvas.pinch(withScale: 2, velocity: 2)
     takeScreenshot(named: "solar_moved")
 
-    let time = app.buttons["Speed of time"]
+    func reading() -> String { time.value as? String ?? "" }
     for rate in ["1 minute per second", "1 hour per second", "1 day per second", "1 month per second", "1 year per second", "Real time"] {
       time.tap()
       let item = app.buttons[rate]
@@ -445,19 +460,19 @@ final class GravityUITests: XCTestCase {
       if rate == "1 hour per second" { takeScreenshot(named: "solar_time_menu") }
       item.tap()
       sleep(2)
-      XCTAssertEqual(time.value as? String, rate)
+      XCTAssertTrue(reading().hasSuffix(rate), "\(reading()) instead of \(rate)")
     }
-    let later = date.label
+    let later = reading()
     time.tap()
     app.buttons["Back to today"].tap()
     sleep(1)
-    XCTAssertNotEqual(date.label, later)
+    XCTAssertNotEqual(reading(), later)
     let today = Date().formatted(Date.FormatStyle(date: .abbreviated, time: .omitted, locale: Locale(identifier: "en_US")))
-    XCTAssertTrue(date.label.hasPrefix(today), "\(date.label) is not \(today)")
+    XCTAssertTrue(reading().hasPrefix(today), "\(reading()) is not \(today)")
 
     app.buttons["Back to the simulation"].tap()
     XCTAssertTrue(app.buttons["Clear"].waitForExistence(timeout: 5))
-    XCTAssertLessThanOrEqual(try XCTUnwrap(Int(count.label)), planets, "closing must not add planets")
+    XCTAssertLessThanOrEqual(try number(), planets, "closing must not add planets")
   }
 
   /// Runs every effect on its own for a few seconds and keeps a picture of it.
