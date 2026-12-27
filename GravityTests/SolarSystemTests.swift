@@ -280,6 +280,18 @@ final class SolarSystemTests: XCTestCase {
     }
   }
 
+  func test_scene_isNoLongerFittedAfterZoomAndPan() {
+    let scene = makeScene()
+    scene.show(.body(.earth), animated: false)
+    XCTAssertTrue(scene.isFitted)
+    scene.zoom(by: 2, around: .zero)
+    XCTAssertFalse(scene.isFitted)
+    XCTAssertEqual(scene.target, .body(.earth))
+    scene.show(.innerPlanets, animated: false)
+    scene.pan(by: CGPoint(x: 1, y: 1))
+    XCTAssertFalse(scene.isFitted)
+  }
+
   func test_scene_tapInTheCrowdOpensTheInnerPlanetsFirst() {
     let scene = makeScene()
     scene.show(.allPlanets, animated: false)

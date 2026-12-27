@@ -57,6 +57,8 @@ final class SolarSystemScene: SKScene {
   /// Body the camera moves along with, nil after panning.
   private(set) var followed: SolarBody? = .sun
   private(set) var target: Target?
+  /// The target fills the free area; false once the user has zoomed or panned.
+  private(set) var isFitted = false
   private var flight: SolarFlight?
   /// Side of the square that is not covered by controls.
   private var clearSide: CGFloat = 400
@@ -144,6 +146,7 @@ final class SolarSystemScene: SKScene {
 
   func show(_ target: Target, animated: Bool) {
     self.target = target
+    isFitted = true
     let body = target.body
     followed = body
     let center = positions[body] ?? .zero
@@ -163,6 +166,7 @@ final class SolarSystemScene: SKScene {
   func pan(by translation: CGPoint) {
     flight = nil
     followed = nil
+    isFitted = false
     camera2D.center -= camera2D.unproject(translation) - camera2D.center
     let limit = 200 * SolarSystem.astronomicalUnit
     let distance = simd_length(camera2D.center)
@@ -177,6 +181,7 @@ final class SolarSystemScene: SKScene {
   func zoom(by factor: CGFloat, around point: CGPoint) {
     guard factor > 0 else { return }
     flight = nil
+    isFitted = false
     let anchor = camera2D.unproject(point)
     let widest = 330 * SolarSystem.astronomicalUnit / Double(clearSide)
     camera2D.kmPerPoint = min(max(camera2D.kmPerPoint / Double(factor), closestZoom), widest)
