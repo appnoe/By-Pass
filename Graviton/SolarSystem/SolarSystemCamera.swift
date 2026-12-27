@@ -19,7 +19,7 @@ struct SolarCamera {
   /// How much the plane of the Earth's orbit is foreshortened.
   private(set) var cosine = 1.0
 
-  /// At this angle the Sun and the planets still never cover their own companions.
+  /// At this angle the Sun still never covers a planet.
   static let steepestTilt = 75 * Double.pi / 180
 
   /// Visible part of the scene; the camera's centre is at its origin.
@@ -58,9 +58,22 @@ struct SolarCamera {
 
   func points(_ kilometres: Double) -> CGFloat { CGFloat(kilometres / kmPerPoint) }
 
+  /// The part of an orbit that is closer to the viewer than its centre of gravity.
+  func nearPart(of orbit: SolarOrbit) -> ClosedRange<Double> {
+    let (a, b) = (turned(orbit.major).z, turned(orbit.minor).z)
+    let height = hypot(a, b)
+    guard height > 0 else { return 0...0 }
+    // the height above the centre is a · (cos E − e) + b · sin E
+    let middle = atan2(b, a), half = acos(min(max(a * orbit.eccentricity / height, -1), 1))
+    return (middle - half)...(middle + half)
+  }
+
   /// Outline of an orbit in scene coordinates, reduced to what is visible.
   /// Splits the curve until it looks round, but only where it crosses the view.
-  func path(of orbit: SolarOrbit, around origin: SIMD3<Double>) -> CGPath {
+  /// - Parameter range: The part of the orbit to draw, as angles from the centre
+  ///   of the ellipse. All of it by default.
+  func path(of orbit: SolarOrbit, around origin: SIMD3<Double>,
+            in range: ClosedRange<Double> = 0...(2 * .pi)) -> CGPath {
     let path = CGMutablePath()
     let frame = viewport.insetBy(dx: -8, dy: -8)
     let longest = 2 * (frame.width + frame.height)
@@ -87,7 +100,8 @@ struct SolarCamera {
     }
 
     let pieces = 24
-    let corners = (0...pieces).map { Double($0) / Double(pieces) * 2 * .pi }
+    let length = range.upperBound - range.lowerBound
+    let corners = (0...pieces).map { range.lowerBound + Double($0) / Double(pieces) * length }
     let points = corners.map(point)
     for index in 0..<pieces {
       add(corners[index], points[index], corners[index + 1], points[index + 1], depth: 32)
