@@ -66,8 +66,10 @@ final class GravityUITests: XCTestCase {
 
     let effectsTip = waitForTip("Try cosmic effects")
     takeScreenshot(named: "tip_effects")
-    app.buttons["Clear"].tap()
-    XCTAssertTrue(app.staticTexts["0 planets"].waitForExistence(timeout: 5))
+    // a tap that did not reach the button would close the tip; on an iPhone the
+    // tip covers the row above, so this has to be a button in the lower one
+    app.buttons["Fast forward"].tap()
+    sleep(1)
     XCTAssertTrue(effectsTip.exists)
     app.buttons["Effects"].tap()
     XCTAssertTrue(effectTile("fixedSuns").waitForExistence(timeout: 5))

@@ -1046,7 +1046,7 @@
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sieh, wie weit der Sonnenwind reicht, weit hinter Neptun."
+            "value" : "Sieh, wie weit der Sonnenwind reicht: bis weit hinter Neptun."
           }
         }
       }
@@ -1071,12 +1071,12 @@
         }
       }
     },
-    "See where the ISS, GPS and Starlink satellites are right now." : {
+    "See where the ISS and the GPS satellites are right now. Starlink is right next to it." : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sieh, wo ISS, GPS- und Starlink-Satelliten gerade sind."
+            "value" : "Sieh, wo die ISS und die GPS-Satelliten gerade sind. Gleich daneben: Starlink."
           }
         }
       }

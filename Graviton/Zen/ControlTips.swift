@@ -34,7 +34,7 @@ struct ControlTip: Tip {
   // on the tiles behind the view button
   static let satellites = ControlTip(
     id: "solar.view.satellites", titleText: "Real satellites",
-    messageText: "See where the ISS, GPS and Starlink satellites are right now.")
+    messageText: "See where the ISS and the GPS satellites are right now. Starlink is right next to it.")
   static let lightTime = ControlTip(
     id: "solar.view.lightTime", titleText: "Follow the light",
     messageText: "Rings show how long sunlight travels to the planets.")
@@ -57,6 +57,8 @@ final class TipPresenter {
   struct Step {
     let tip: ControlTip
     let anchor: UIControl
+    /// What the tip points at, unless it is the middle of the control.
+    var target: UIView?
   }
 
   private static let firstDelay = Duration.seconds(2)
@@ -66,6 +68,10 @@ final class TipPresenter {
   private let steps: [Step]
   /// No tip is on screen while this returns false.
   private let canShow: () -> Bool
+  /// A menu within the screen. While it is open, only its own controls get
+  /// tips: others would cover it.
+  private let openMenu: () -> UIView?
+  private var isMenuOpen = false
   private var task: Task<Void, Never>?
   private var current: (step: Step, popover: TipUIPopoverViewController)?
   private var nextTip = ContinuousClock.now
@@ -73,13 +79,22 @@ final class TipPresenter {
   private var isInTransition = false
   private var waiting: [() -> Void] = []
 
-  init(controller: UIViewController, steps: [Step], canShow: @escaping () -> Bool = { true }) {
+  init(controller: UIViewController, steps: [Step], canShow: @escaping () -> Bool = { true },
+       openMenu: @escaping () -> UIView? = { nil }) {
     self.controller = controller
     self.steps = steps
     self.canShow = canShow
+    self.openMenu = openMenu
     for step in steps {
       let tip = step.tip
       step.anchor.addAction(UIAction { _ in tip.invalidate(reason: .actionPerformed) }, for: .touchUpInside)
+      if let slider = step.anchor as? UISlider {
+        slider.addAction(UIAction { _ in tip.invalidate(reason: .actionPerformed) }, for: [.touchUpOutside, .touchCancel])
+        // VoiceOver changes the value without a touch
+        slider.addAction(UIAction { [weak slider] _ in
+          if slider?.isTracking == false { tip.invalidate(reason: .actionPerformed) }
+        }, for: .valueChanged)
+      }
       // not when the menu opens: dismissing the tip would take the menu along
       (step.anchor as? MenuButton)?.onMenuClosed = { tip.invalidate(reason: .actionPerformed) }
     }
@@ -130,6 +145,12 @@ final class TipPresenter {
   private func update() {
     guard !isInTransition, let controller,
           !steps.contains(where: { ($0.anchor as? MenuButton)?.isShowingMenu == true }) else { return }
+    let menu = openMenu()
+    if (menu != nil) != isMenuOpen {
+      isMenuOpen = menu != nil
+      // first a look at the menu, then the tips
+      nextTip = max(nextTip, .now + TipPresenter.firstDelay)
+    }
     if let (step, popover) = current {
       let tip = step.tip
       if popover.presentingViewController == nil {
@@ -139,7 +160,7 @@ final class TipPresenter {
         nextTip = .now + TipPresenter.pause
       } else if case .invalidated = tip.status {
         close(animated: true)
-      } else if !canShow() || !TipPresenter.isVisible(step.anchor) {
+      } else if !canShow() || !TipPresenter.isReachable(step.anchor, menu: menu) {
         close(animated: true)
       }
       return
@@ -151,17 +172,18 @@ final class TipPresenter {
     }
     guard ContinuousClock.now >= nextTip, !controller.isBeingPresented, !controller.isBeingDismissed,
           controller.view.window != nil,
-          let step = steps.first(where: { $0.tip.shouldDisplay && TipPresenter.isVisible($0.anchor) }) else { return }
+          let step = steps.first(where: { $0.tip.shouldDisplay && TipPresenter.isReachable($0.anchor, menu: menu) }) else { return }
     show(step, in: controller)
   }
 
   /// Controls in a closed menu keep their window, only the menu is hidden.
-  private static func isVisible(_ anchor: UIView) -> Bool {
-    anchor.window != nil && !sequence(first: anchor, next: \.superview).contains(where: \.isHidden)
+  private static func isReachable(_ anchor: UIView, menu: UIView?) -> Bool {
+    if let menu, !anchor.isDescendant(of: menu) { return false }
+    return anchor.window != nil && !sequence(first: anchor, next: \.superview).contains(where: \.isHidden)
   }
 
   private func show(_ step: Step, in controller: UIViewController) {
-    let popover = TipUIPopoverViewController(step.tip, sourceItem: step.anchor)
+    let popover = TipUIPopoverViewController(step.tip, sourceItem: step.target ?? step.anchor)
     // dark like the controls, although the app runs in light appearance
     popover.overrideUserInterfaceStyle = .dark
     popover.view.tintColor = HUDStyle.ember
