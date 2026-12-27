@@ -32,7 +32,6 @@ final class SolarSystemViewController: UIViewController {
     case temperature = "solar.temperature"
     case lightRings = "solar.lightRings"
     case heliopause = "solar.heliopause"
-    case webb = "solar.webb"
 
     var isOn: Bool {
       get {
@@ -144,6 +143,9 @@ final class SolarSystemViewController: UIViewController {
       tile.addAction(UIAction { [weak self] _ in self?.toggleSatellites(groups) }, for: .touchUpInside)
     }
 
+    viewMenu.webbTile.addAction(UIAction { [weak self] _ in self?.toggleWebb() }, for: .touchUpInside)
+    viewMenu.webbTile.isSelected = false
+
     timeButton.showsMenuAsPrimaryAction = true
     updateTimeMenu()
     updateSatelliteTiles()
@@ -159,8 +161,7 @@ final class SolarSystemViewController: UIViewController {
   }
 
   private var settingTiles: [(HUDTile, Setting)] {
-    [(viewMenu.temperatureTile, .temperature), (viewMenu.lightTile, .lightRings), (viewMenu.heliopauseTile, .heliopause),
-     (viewMenu.webbTile, .webb)]
+    [(viewMenu.temperatureTile, .temperature), (viewMenu.lightTile, .lightRings), (viewMenu.heliopauseTile, .heliopause)]
   }
 
   private var satelliteTiles: [(HUDTile, Set<SatelliteGroup>)] {
@@ -298,13 +299,21 @@ final class SolarSystemViewController: UIViewController {
         fly(to: .allPlanets)
       }
     }
-    if setting == .webb {
-      if setting.isOn {
-        if !scene.webbLayer.isKnown(at: scene.days) { scene.returnToToday() }
-        fly(to: .webb)
-      } else if scene.target == .webb {
-        fly(to: .body(.earth))
+  }
+
+  private func toggleWebb() {
+    scene.showsWebb.toggle()
+    viewMenu.webbTile.isSelected = scene.showsWebb
+    if scene.showsWebb {
+      if !scene.webbLayer.isKnown(at: scene.days) { scene.returnToToday() }
+      // in years it would soon be over
+      if scene.rate == .year {
+        scene.rate = .month
+        updateTimeMenu()
       }
+      fly(to: .webb)
+    } else if scene.target == .webb {
+      fly(to: .body(.earth))
     }
   }
 
@@ -312,7 +321,6 @@ final class SolarSystemViewController: UIViewController {
     scene.showsTemperature = Setting.temperature.isOn
     scene.showsLightRings = Setting.lightRings.isOn
     scene.showsHeliopause = Setting.heliopause.isOn
-    scene.showsWebb = Setting.webb.isOn
     for (tile, setting) in settingTiles { tile.isSelected = setting.isOn }
     updateReadings()
   }

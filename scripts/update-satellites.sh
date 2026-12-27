@@ -18,34 +18,6 @@ if is_recent "$cache/refused"; then
   echo "CelesTrak refused less than two hours ago, try again later." >&2
   exit 1
 fi
-
-# 1 day after the launch until the end of what is planned
-webb=$cache/webb.txt
-horizons() {
-  curl --fail --silent --show-error --max-time 90 --retry 3 --retry-all-errors --retry-delay 5 \
-    --get https://ssd.jpl.nasa.gov/api/horizons.api --data-urlencode "format=text" --data-urlencode "COMMAND='-170'" "$@"
-}
-horizons --data-urlencode "OBJ_DATA='YES'" --data-urlencode "MAKE_EPHEM='NO'" -o "$webb"
-last=$(sed -nE 's/^ *5Y_SCHEDULE.* ([0-9]{4}-[A-Z][a-z]{2}-[0-9]{2}) .*/\1/p' "$webb" | tail -1)
-[ -n "$last" ] || { echo "Horizons does not tell how long the path of James Webb is known." >&2; exit 1; }
-horizons --data-urlencode "OBJ_DATA='NO'" --data-urlencode "EPHEM_TYPE='VECTORS'" --data-urlencode "CENTER='500@399'" \
-  --data-urlencode "START_TIME='2021-12-26'" --data-urlencode "STOP_TIME='$last'" --data-urlencode "STEP_SIZE='4d'" \
-  --data-urlencode "VEC_TABLE='1'" --data-urlencode "CSV_FORMAT='YES'" -o "$webb"
-python3 -I - "$webb" webb.csv <<'PYTHON'
-import sys
-with open(sys.argv[1]) as source:
-    text = source.read()
-if "$$SOE" not in text or "Reference frame : Ecliptic of J2000.0" not in text or "Output units    : KM-S" not in text:
-    sys.exit(f"{sys.argv[2]}: unexpected answer")
-rows = [line.split(",") for line in text.split("$$SOE")[1].split("$$EOE")[0].strip().splitlines()]
-with open(sys.argv[2], "w") as target:
-    # days since J2000 and kilometres from the Earth in the ecliptic of J2000
-    target.write("DAYS,X,Y,Z\n")
-    for row in rows:
-        target.write(f"{float(row[0]) - 2451545:.1f},{float(row[2]):.0f},{float(row[3]):.0f},{float(row[4]):.0f}\n")
-print(f"{sys.argv[2]}: {len(rows)}")
-PYTHON
-
 for entry in iss:CATNR=25544 gps:GROUP=gps-ops geostationary:GROUP=geo starlink:GROUP=starlink; do
   name=${entry%%:*}
   if ! is_recent "$cache/$name.csv"; then
@@ -73,3 +45,31 @@ with open(sys.argv[2], "w", newline="") as target:
 print(f"{sys.argv[2]}: {len(rows)}")
 PYTHON
 done
+
+# from the arrival at L2 until the end of what is planned
+webb=$cache/webb.txt
+horizons() {
+  curl --fail --silent --show-error --max-time 90 --retry 3 --retry-all-errors --retry-delay 5 \
+    --get https://ssd.jpl.nasa.gov/api/horizons.api --data-urlencode "format=text" --data-urlencode "COMMAND='-170'" "$@"
+}
+horizons --data-urlencode "OBJ_DATA='YES'" --data-urlencode "MAKE_EPHEM='NO'" -o "$webb"
+last=$(sed -nE 's/^ *5Y_SCHEDULE.* ([0-9]{4}-[A-Z][a-z]{2}-[0-9]{2}) .*/\1/p' "$webb" | tail -1)
+[ -n "$last" ] || { echo "Horizons does not tell how long the path of James Webb is known." >&2; exit 1; }
+horizons --data-urlencode "OBJ_DATA='NO'" --data-urlencode "EPHEM_TYPE='VECTORS'" --data-urlencode "CENTER='500@399'" \
+  --data-urlencode "START_TIME='2022-01-25'" --data-urlencode "STOP_TIME='$last'" --data-urlencode "STEP_SIZE='4d'" \
+  --data-urlencode "VEC_TABLE='1'" --data-urlencode "CSV_FORMAT='YES'" -o "$webb"
+python3 -I - "$webb" webb.csv <<'PYTHON'
+import sys
+with open(sys.argv[1]) as source:
+    text = source.read()
+if "$$SOE" not in text or "Reference frame : Ecliptic of J2000.0" not in text or "Output units    : KM-S" not in text or "$$EOE" not in text:
+    sys.exit(f"{sys.argv[2]}: unexpected answer")
+rows = [line.split(",") for line in text.split("$$SOE")[1].split("$$EOE")[0].strip().splitlines()]
+# days since J2000 and kilometres from the Earth in the ecliptic of J2000
+lines = [f"{float(row[0]) - 2451545:.1f},{float(row[2]):.0f},{float(row[3]):.0f},{float(row[4]):.0f}" for row in rows]
+if len(lines) < 500:
+    sys.exit(f"{sys.argv[2]}: only {len(lines)} places")
+with open(sys.argv[2], "w") as target:
+    target.write("\n".join(["DAYS,X,Y,Z"] + lines) + "\n")
+print(f"{sys.argv[2]}: {len(rows)}")
+PYTHON

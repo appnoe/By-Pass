@@ -331,7 +331,7 @@ final class SolarSystemScene: SKScene {
         || nodes.contains { $0 !== node && $0.markerFrame?.intersects(frame) == true }
       if isCovering { node.hideLabel() } else { names.append(frame) }
     }
-    names += webbLayer.placeLabels(avoiding: names)
+    names += webbLayer.placeLabels(avoiding: names + nodes.compactMap(\.markerFrame))
     satelliteLayer.placeLabels(avoiding: names)
   }
 

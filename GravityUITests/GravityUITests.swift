@@ -416,8 +416,6 @@ final class GravityUITests: XCTestCase {
     let view = app.buttons["View"], webb = viewTile("James Webb")
     view.tap()
     XCTAssertTrue(webb.waitForExistence(timeout: 3))
-    // a run that failed may have left it on
-    if webb.value as? String == "On" { webb.tap() }
     webb.tap()
     XCTAssertEqual(webb.value as? String, "On")
     XCTAssertEqual(title.label, "James Webb Space Telescope")

@@ -5,7 +5,8 @@ import simd
 /// The path of the James Webb Space Telescope. It does not orbit the Earth but
 /// a point beyond it, L2, which moves around the Sun together with the Earth.
 /// The app brings the path along (NASA/JPL Horizons, see
-/// `scripts/update-satellites.sh`): flown until the download, planned afterwards.
+/// `scripts/update-satellites.sh`): from its arrival on, flown until the
+/// download, planned afterwards.
 struct WebbPath {
 
   /// Distance of L2 from the Earth, as a part of the distance of the Earth from
@@ -119,7 +120,10 @@ final class WebbLayer: SKNode {
     cross.strokeColor = UIColor.white.withAlphaComponent(0.7)
     cross.lineWidth = 1
     // six corners like its mirrors
-    let corners = (0..<6).map { CGPoint(x: 5 * sin(Double($0) * .pi / 3), y: 5 * cos(Double($0) * .pi / 3)) }
+    let corners = (0..<6).map { index in
+      let angle = Double(index) * .pi / 3
+      return CGPoint(x: 5 * sin(angle), y: 5 * cos(angle))
+    }
     let hexagon = CGMutablePath()
     hexagon.addLines(between: corners)
     hexagon.closeSubpath()
@@ -166,12 +170,13 @@ final class WebbLayer: SKNode {
 
     let loop = CGMutablePath()
     if place != nil { loop.addLines(between: path?.loop(at: days).map(point) ?? []) }
-    line.isHidden = loop.isEmpty || !loop.boundingBox.intersects(visible)
+    // SpriteKit cannot draw it when only a tiny part of it fills the screen
+    line.isHidden = loop.isEmpty || camera.points(simd_length(l2)) > 20_000 || !loop.boundingBox.intersects(visible)
     if !line.isHidden { line.path = loop }
     labelArea = clearArea.offsetBy(dx: -position.x, dy: -position.y)
   }
 
-  /// The names give way to other names, given in the coordinates of the scene,
+  /// The names give way to other names and markers, given in the coordinates of the scene,
   /// and to each other. Returns the places they take there.
   func placeLabels(avoiding names: [CGRect]) -> [CGRect] {
     telescopeName.isHidden = true
@@ -182,7 +187,9 @@ final class WebbLayer: SKNode {
     for (label, marker, other) in [(telescopeName, telescope, cross), (pointName, cross, telescope)] where !marker.isHidden {
       let size = label.frame.size
       let around = other.isHidden ? [] : [CGRect(x: other.position.x - 5, y: other.position.y - 5, width: 10, height: 10)]
-      let offsets = [CGPoint(x: 9 + size.width / 2, y: 0), CGPoint(x: -9 - size.width / 2, y: 0),
+      // rather on the side that faces away from the Earth
+      let side: CGFloat = marker.position.x < 0 ? -1 : 1
+      let offsets = [CGPoint(x: side * (9 + size.width / 2), y: 0), CGPoint(x: -side * (9 + size.width / 2), y: 0),
                      CGPoint(x: 0, y: -9 - size.height / 2), CGPoint(x: 0, y: 9 + size.height / 2)]
       for offset in offsets {
         let center = CGPoint(x: marker.position.x + offset.x, y: marker.position.y + offset.y)
@@ -213,6 +220,8 @@ final class WebbLayer: SKNode {
     label.verticalAlignmentMode = .center
     label.horizontalAlignmentMode = .center
     label.zPosition = 0.04
+    // the tile and the panel already say it
+    label.isAccessibilityElement = false
     return label
   }
 }

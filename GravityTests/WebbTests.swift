@@ -23,8 +23,7 @@ final class WebbTests: XCTestCase {
 
   func test_path_staysAroundL2BeyondTheEarth() throws {
     let path = try XCTUnwrap(WebbPath.bundled)
-    // it took a month to get there
-    for days in stride(from: path.days.lowerBound + 60, through: path.days.upperBound, by: 5) {
+    for days in stride(from: path.days.lowerBound, through: path.days.upperBound, by: 5) {
       let position = try XCTUnwrap(path.position(at: days))
       let l2 = WebbPath.l2(at: days)
       XCTAssertEqual(simd_length(l2), 1_508_000, accuracy: 30_000)
@@ -114,7 +113,9 @@ final class WebbTests: XCTestCase {
     var count = 0
     for _ in 0..<(12 * 15) {
       scene.advance(by: 1.0 / 15)
-      let names = scene.webbLayer.placeLabels(avoiding: [])
+      let planet = CGRect(x: -9, y: -9, width: 18, height: 18)
+      let names = scene.webbLayer.placeLabels(avoiding: [planet])
+      XCTAssertFalse(names.contains { $0.intersects(planet) })
       count += names.count
       XCTAssertTrue(names.allSatisfy { CGRect(x: -200, y: -250, width: 400, height: 500).contains($0) })
       if names.count == 2 { XCTAssertFalse(names[0].intersects(names[1])) }
