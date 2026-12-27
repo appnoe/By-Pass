@@ -14,6 +14,7 @@
 		A2EA9500D58A00EAB9777A8A /* SolarSystemViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F58F892A1FA4F9F9F20D1BC8 /* SolarSystemViewController.swift */; };
 		6F738A9960B4C49F7B016900 /* SatelliteLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1280EBD38A90BDB82C709638 /* SatelliteLayer.swift */; };
 		36D25A8AE6A9BAA61B2D3922 /* Satellites.swift in Sources */ = {isa = PBXBuildFile; fileRef = 53EC653F2A70D559FA45B938 /* Satellites.swift */; };
+		7C41D0A2E95B4F6638D1C0E7 /* SolarViewMenu.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E8F63B7A04C4D1F95B7A3C8 /* SolarViewMenu.swift */; };
 		B9CD4E687AA8B1D23F1D912B /* SolarSystemTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAE2A61FFE86AE34060F0ED8 /* SolarSystemTests.swift */; };
 		E6B4B5A9720B2A701719F9FE /* SatelliteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B277D811C53E6731B9E54A64 /* SatelliteTests.swift */; };
 		CF56F8952F69E3060072A4E2 /* OnboardingOverlayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CF56F8942F69E3060072A4E2 /* OnboardingOverlayView.swift */; };
@@ -87,6 +88,7 @@
 		F58F892A1FA4F9F9F20D1BC8 /* SolarSystemViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarSystemViewController.swift; sourceTree = "<group>"; };
 		1280EBD38A90BDB82C709638 /* SatelliteLayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatelliteLayer.swift; sourceTree = "<group>"; };
 		53EC653F2A70D559FA45B938 /* Satellites.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Satellites.swift; sourceTree = "<group>"; };
+		2E8F63B7A04C4D1F95B7A3C8 /* SolarViewMenu.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarViewMenu.swift; sourceTree = "<group>"; };
 		CAE2A61FFE86AE34060F0ED8 /* SolarSystemTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SolarSystemTests.swift; sourceTree = "<group>"; };
 		B277D811C53E6731B9E54A64 /* SatelliteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SatelliteTests.swift; sourceTree = "<group>"; };
 		CF56F8942F69E3060072A4E2 /* OnboardingOverlayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingOverlayView.swift; sourceTree = "<group>"; };
@@ -215,6 +217,7 @@
 				F58F892A1FA4F9F9F20D1BC8 /* SolarSystemViewController.swift */,
 				1280EBD38A90BDB82C709638 /* SatelliteLayer.swift */,
 				53EC653F2A70D559FA45B938 /* Satellites.swift */,
+				2E8F63B7A04C4D1F95B7A3C8 /* SolarViewMenu.swift */,
 			);
 			path = SolarSystem;
 			sourceTree = "<group>";
@@ -498,6 +501,7 @@
 				A2EA9500D58A00EAB9777A8A /* SolarSystemViewController.swift in Sources */,
 				6F738A9960B4C49F7B016900 /* SatelliteLayer.swift in Sources */,
 				36D25A8AE6A9BAA61B2D3922 /* Satellites.swift in Sources */,
+				7C41D0A2E95B4F6638D1C0E7 /* SolarViewMenu.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

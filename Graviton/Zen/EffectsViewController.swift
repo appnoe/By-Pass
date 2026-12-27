@@ -307,15 +307,32 @@ private extension UIFont {
 
 // MARK: - EffectTile
 
-/// Symbol and name of an effect. Glows like the dock buttons while it is on.
-private final class EffectTile: UIControl {
+/// Tile that switches an effect on and off.
+private final class EffectTile: HUDTile {
+
+  let effect: Effect
+
+  init(effect: Effect) {
+    self.effect = effect
+    super.init(title: effect.title, tileTitle: effect.tileTitle, image: UIImage(systemName: effect.symbolName))
+    accessibilityHint = effect.explanation
+    accessibilityIdentifier = effect.defaultsKey
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+}
+
+// MARK: - HUDTile
+
+/// Symbol and name of something to switch on. Glows like the dock buttons while it is on.
+class HUDTile: UIControl {
 
   private static let inset: CGFloat = 3
   private static let wideInset: CGFloat = 12
   private static let wideSpacing: CGFloat = 10
 
-  let effect: Effect
-  /// The text at the bottom of the menu explains this effect.
+  private let tileTitle: String
+  /// The text at the bottom of the menu explains this tile.
   var isExplained = false { didSet { updateLook() } }
 
   private let symbolView = UIImageView()
@@ -324,8 +341,9 @@ private final class EffectTile: UIControl {
   private let glow = CAGradientLayer()
   private var minimumHeight: NSLayoutConstraint!
 
-  init(effect: Effect) {
-    self.effect = effect
+  /// The title on the tile may contain soft hyphens.
+  init(title: String, tileTitle: String? = nil, image: UIImage?) {
+    self.tileTitle = tileTitle ?? title
     super.init(frame: .zero)
     layer.cornerRadius = 14
     layer.cornerCurve = .continuous
@@ -338,11 +356,11 @@ private final class EffectTile: UIControl {
     glow.colors = [HUDStyle.ember.withAlphaComponent(0.42).cgColor, HUDStyle.ember.withAlphaComponent(0.14).cgColor]
     layer.insertSublayer(glow, at: 0)
 
-    symbolView.image = UIImage(systemName: effect.symbolName)
+    symbolView.image = image
     symbolView.contentMode = .center
     symbolView.setContentHuggingPriority(.required, for: .horizontal)
     symbolView.setContentCompressionResistancePriority(.required, for: .horizontal)
-    label.text = effect.tileTitle
+    label.text = self.tileTitle
     label.numberOfLines = 0
     stack.addArrangedSubview(symbolView)
     stack.addArrangedSubview(label)
@@ -363,9 +381,7 @@ private final class EffectTile: UIControl {
     ])
 
     isAccessibilityElement = true
-    accessibilityLabel = effect.title
-    accessibilityHint = effect.explanation
-    accessibilityIdentifier = effect.defaultsKey
+    accessibilityLabel = title
     updateLook()
   }
 
@@ -387,13 +403,13 @@ private final class EffectTile: UIControl {
 
   /// Width in which no word of the name has to be broken.
   func minimumWidth(isWide: Bool) -> CGFloat {
-    guard isWide else { return widestWord + 2 * EffectTile.inset }
-    return widestWord + 2 * EffectTile.wideInset + EffectTile.wideSpacing + symbolView.intrinsicContentSize.width
+    guard isWide else { return widestWord + 2 * HUDTile.inset }
+    return widestWord + 2 * HUDTile.wideInset + HUDTile.wideSpacing + symbolView.intrinsicContentSize.width
   }
 
   /// Width of the longest part of the name that cannot be divided.
   private var widestWord: CGFloat {
-    effect.tileTitle.split(separator: " ").flatMap { word in
+    tileTitle.split(separator: " ").flatMap { word in
       let parts = word.split(separator: "\u{AD}")
       return parts.enumerated().map { $0.offset < parts.count - 1 ? String($0.element) + "-" : String($0.element) }
     }.map { ($0 as NSString).size(withAttributes: [.font: label.font!]).width.rounded(.up) }.max() ?? 0
@@ -405,10 +421,10 @@ private final class EffectTile: UIControl {
   func setWide(_ isWide: Bool, minimumHeight height: CGFloat) {
     minimumHeight.constant = height
     stack.axis = isWide ? .horizontal : .vertical
-    stack.spacing = isWide ? EffectTile.wideSpacing : 4
+    stack.spacing = isWide ? HUDTile.wideSpacing : 4
     label.textAlignment = isWide ? .natural : .center
     NSLayoutConstraint.deactivate(sideConstraints)
-    let inset = isWide ? EffectTile.wideInset : EffectTile.inset
+    let inset = isWide ? HUDTile.wideInset : HUDTile.inset
     sideConstraints = [
       isWide ? stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: inset)
              : stack.leadingAnchor.constraint(greaterThanOrEqualTo: leadingAnchor, constant: inset),

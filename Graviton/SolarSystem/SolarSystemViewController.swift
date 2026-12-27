@@ -45,29 +45,19 @@ final class SolarSystemViewController: UIViewController {
   private let scene = SolarSystemScene(size: CGSize(width: 400, height: 800))
   private let onClose: () -> Void
 
-  private let closeButton = DockButton(icon: "chevron.backward", accessibilityLabel: "Back to the simulation")
-  private let timeButton = DockButton(icon: "clock", activeIcon: "clock.fill", accessibilityLabel: "Speed of time")
-  private let temperatureButton = DockButton(icon: "thermometer.medium", accessibilityLabel: "Temperature and habitable zone")
-  private let brightnessButton = DockButton(icon: "sun.max", activeIcon: "sun.max.fill",
-                                            accessibilityLabel: "Brightness of the Sun")
-  private let lightButton = DockButton(icon: "dot.radiowaves.left.and.right", accessibilityLabel: "Light travel time")
-  private let heliopauseButton = DockButton(icon: "circle.dashed", activeIcon: "circle.dashed.inset.filled",
-                                            accessibilityLabel: "Solar wind bubble")
-  private let satelliteButton = DockButton(image: DockButton.satelliteIcon(), accessibilityLabel: "Satellites")
+  /// At the same place and with the same symbol as the button that opened this screen.
+  private let closeButton = DockButton(image: DockButton.solarSystemIcon(), accessibilityLabel: "Back to the simulation")
+  private let timeButton = SolarTimeButton()
+  private let viewButton = DockButton(icon: "square.3.layers.3d", accessibilityLabel: "View")
   private let soundButton = DockButton(icon: "speaker.wave.2", accessibilityLabel: "Sound")
+  private let infoButton = DockButton(icon: "info.circle", accessibilityLabel: "Info")
 
   private let infoPanel = SolarInfoPanel()
   private let picker = SolarTargetPicker()
-  private let scaleBar = SolarScaleBar()
-  private let dateLabel = UILabel()
-  private let slider = UISlider()
-  private let brightnessLabel = UILabel()
-  private var brightnessGroup: UIVisualEffectView!
+  private let viewMenu = SolarViewMenu()
   private var bottomArea = UIStackView()
   private var portraitPanel: [NSLayoutConstraint] = []
   private var landscapePanel: [NSLayoutConstraint] = []
-  /// As wide as the dock on a narrow screen, otherwise as wide as its content.
-  private var narrowPicker: NSLayoutConstraint!
   private var music: SKAudioNode?
   private var hasAppeared = false
 
@@ -125,57 +115,53 @@ final class SolarSystemViewController: UIViewController {
       self?.applySound()
     }, for: .touchUpInside)
 
-    for (button, setting) in [(temperatureButton, Setting.temperature), (lightButton, .lightRings),
-                              (heliopauseButton, .heliopause)] {
-      button.addAction(UIAction { [weak self] _ in self?.toggle(setting) }, for: .touchUpInside)
+    infoButton.addAction(UIAction { [weak self] _ in self?.showInfo() }, for: .touchUpInside)
+    viewButton.addAction(UIAction { [weak self] _ in self?.toggleViewMenu() }, for: .touchUpInside)
+    viewButton.accessibilityExpandedStatus = .collapsed
+    closeButton.setActive(true)
+
+    for (tile, setting) in settingTiles {
+      tile.addAction(UIAction { [weak self] _ in self?.toggle(setting) }, for: .touchUpInside)
+    }
+    for (tile, groups) in satelliteTiles {
+      tile.addAction(UIAction { [weak self] _ in self?.toggleSatellites(groups) }, for: .touchUpInside)
     }
 
     timeButton.showsMenuAsPrimaryAction = true
     updateTimeMenu()
-    satelliteButton.showsMenuAsPrimaryAction = true
-    satelliteButton.preferredMenuElementOrder = .fixed
-    updateSatelliteMenu()
+    updateSatelliteTiles()
 
+    let slider = viewMenu.slider
     slider.minimumValue = Float(log10(SolarSystem.luminosities.lowerBound))
     slider.maximumValue = Float(log10(SolarSystem.luminosities.upperBound))
     slider.value = 0
-    slider.minimumTrackTintColor = HUDStyle.ember
-    slider.accessibilityLabel = String(localized: "Brightness of the Sun")
     slider.addAction(UIAction { [weak self] _ in self?.brightnessChanged() }, for: .valueChanged)
-    brightnessLabel.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
-    brightnessLabel.textColor = HUDStyle.idle
-    brightnessLabel.textAlignment = .right
-    brightnessButton.addAction(UIAction { [weak self] _ in self?.toggleBrightness() }, for: .touchUpInside)
     updateBrightnessLabel()
 
     picker.onSelect = { [weak self] target in self?.fly(to: target) }
+  }
 
-    dateLabel.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
-    dateLabel.textColor = HUDStyle.idle
-    dateLabel.accessibilityIdentifier = "solar.date"
-    for label in [dateLabel, scaleBar.label] {
-      label.layer.shadowColor = UIColor.black.cgColor
-      label.layer.shadowOpacity = 1
-      label.layer.shadowRadius = 3
-      label.layer.shadowOffset = .zero
-    }
+  private var settingTiles: [(HUDTile, Setting)] {
+    [(viewMenu.temperatureTile, .temperature), (viewMenu.lightTile, .lightRings), (viewMenu.heliopauseTile, .heliopause)]
+  }
+
+  private var satelliteTiles: [(HUDTile, Set<SatelliteGroup>)] {
+    [(viewMenu.satelliteTile, SatelliteGroup.basic), (viewMenu.starlinkTile, [.starlink])]
   }
 
   private func setupLayout() {
-    let dockButtons = [closeButton, timeButton, temperatureButton, brightnessButton, lightButton, heliopauseButton,
-                       satelliteButton, soundButton]
-    if min(view.bounds.width, view.bounds.height) < 8 * DockButton.regularWidth + 44 {
-      dockButtons.forEach { $0.isCompact = true }
-    }
-    let dock = HUDStyle.glassGroup(containing: dockButtons, inset: 5)
+    let tools = UIStackView(arrangedSubviews: [timeButton, viewButton, soundButton, infoButton,
+                                               HUDStyle.divider(isVertical: true), closeButton])
+    tools.alignment = .center
+    tools.spacing = 2
+    let content = UIStackView(arrangedSubviews: [picker, HUDStyle.divider(isVertical: false), tools])
+    content.axis = .vertical
+    content.spacing = 3
+    let panel = HUDStyle.glassPanel(containing: content)
+    panel.accessibilityIdentifier = "solar.controls"
 
-    brightnessGroup = HUDStyle.glassGroup(containing: [slider, brightnessLabel], inset: 4)
-    brightnessGroup.isHidden = true
-    let readings = UIStackView(arrangedSubviews: [scaleBar, UIView(), dateLabel])
-    readings.alignment = .bottom
-    readings.isUserInteractionEnabled = false
-
-    bottomArea = UIStackView(arrangedSubviews: [brightnessGroup, readings, picker, dock])
+    viewMenu.isHidden = true
+    bottomArea = UIStackView(arrangedSubviews: [viewMenu, panel])
     bottomArea.axis = .vertical
     bottomArea.alignment = .center
     bottomArea.spacing = 9
@@ -190,17 +176,12 @@ final class SolarSystemViewController: UIViewController {
     // beside the planet, there is no room for both on top of each other
     landscapePanel = [infoPanel.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 10),
                       infoPanel.widthAnchor.constraint(equalToConstant: 250)]
-    narrowPicker = picker.widthAnchor.constraint(equalTo: dock.widthAnchor)
     NSLayoutConstraint.activate([
       bottomArea.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor, constant: -12),
       bottomArea.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-      slider.leadingAnchor.constraint(equalTo: brightnessGroup.contentView.leadingAnchor, constant: 16),
-      brightnessLabel.widthAnchor.constraint(equalToConstant: 88),
-      brightnessGroup.heightAnchor.constraint(equalToConstant: 44),
       picker.heightAnchor.constraint(equalToConstant: 42),
-      picker.widthAnchor.constraint(lessThanOrEqualTo: safeArea.widthAnchor, constant: -20),
-      brightnessGroup.widthAnchor.constraint(equalTo: dock.widthAnchor),
-      readings.widthAnchor.constraint(equalTo: dock.widthAnchor),
+      panel.widthAnchor.constraint(lessThanOrEqualTo: safeArea.widthAnchor, constant: -20),
+      viewMenu.widthAnchor.constraint(lessThanOrEqualTo: safeArea.widthAnchor, constant: -20),
 
       infoPanel.topAnchor.constraint(equalTo: safeArea.topAnchor, constant: 8),
       infoPanel.leadingAnchor.constraint(greaterThanOrEqualTo: safeArea.leadingAnchor, constant: 10),
@@ -211,7 +192,10 @@ final class SolarSystemViewController: UIViewController {
   private var isLow: Bool { view.bounds.height < 500 }
 
   private func arrangePanel() {
-    narrowPicker.isActive = view.bounds.width < 500
+    viewMenu.isLow = isLow
+    let isCompact = view.bounds.width < 360
+    [viewButton, soundButton, infoButton, closeButton].forEach { $0.isCompact = isCompact }
+    timeButton.showsSymbol = !isCompact
     let (old, new) = isLow ? (portraitPanel, landscapePanel) : (landscapePanel, portraitPanel)
     guard new.contains(where: { !$0.isActive }) else { return }
     NSLayoutConstraint.deactivate(old)
@@ -279,11 +263,7 @@ final class SolarSystemViewController: UIViewController {
     scene.showsTemperature = Setting.temperature.isOn
     scene.showsLightRings = Setting.lightRings.isOn
     scene.showsHeliopause = Setting.heliopause.isOn
-    for (button, setting) in [(temperatureButton, Setting.temperature), (lightButton, .lightRings),
-                              (heliopauseButton, .heliopause)] {
-      button.setActive(setting.isOn)
-      button.accessibilityValue = setting.isOn ? String(localized: "On") : String(localized: "Off")
-    }
+    for (tile, setting) in settingTiles { tile.isSelected = setting.isOn }
     updateReadings()
   }
 
@@ -313,27 +293,15 @@ final class SolarSystemViewController: UIViewController {
       [weak self] _ in self?.scene.returnToToday()
     }
     timeButton.menu = UIMenu(children: [UIMenu(options: [.displayInline, .singleSelection], children: rates), today])
-    timeButton.accessibilityValue = scene.rate.title
+    updateReadings()
   }
 
   // MARK: - Satellites
 
-  private func updateSatelliteMenu() {
-    let choices: [(title: String, subtitle: String?, groups: Set<SatelliteGroup>)] = [
-      (String(localized: "ISS, GPS and geostationary"), nil, SatelliteGroup.basic),
-      ("Starlink", String(localized: "Thousands of satellites"), [.starlink]),
-    ]
-    let actions = choices.map { choice in
-      UIAction(title: choice.title, subtitle: choice.subtitle,
-               state: satelliteGroups.isSuperset(of: choice.groups) ? .on : .off) { [weak self] _ in
-        self?.toggleSatellites(choice.groups)
-      }
-    }
-    satelliteButton.menu = UIMenu(title: String(localized: "Orbit data: U.S. Space Command via CelesTrak"), children: actions)
-    satelliteButton.setActive(!satelliteGroups.isEmpty)
+  private func updateSatelliteTiles() {
+    for (tile, groups) in satelliteTiles { tile.isSelected = satelliteGroups.isSuperset(of: groups) }
     // VoiceOver would have to go through thousands of dots
     skView.accessibilityElementsHidden = !satelliteGroups.isEmpty
-    satelliteButton.accessibilityValue = satelliteGroups.isEmpty ? String(localized: "Off") : String(localized: "On")
   }
 
   private func toggleSatellites(_ groups: Set<SatelliteGroup>) {
@@ -354,7 +322,7 @@ final class SolarSystemViewController: UIViewController {
         fly(to: satelliteGroups.isEmpty ? .body(.earth) : target == .starlink ? .satellites : .starlink)
       }
     }
-    updateSatelliteMenu()
+    updateSatelliteTiles()
     loadSatellites()
   }
 
@@ -416,18 +384,35 @@ final class SolarSystemViewController: UIViewController {
     return SolarSystemViewController.keepingUnits(lines.joined(separator: "\n"))
   }
 
-  private func toggleBrightness() {
-    let show = brightnessGroup.isHidden
-    brightnessGroup.isHidden = !show
-    brightnessButton.setActive(show || scene.luminosity != 1)
-    // the slider moves the habitable zone, so make sure it can be seen
+  private func toggleViewMenu() {
+    let show = viewMenu.isHidden
+    viewMenu.isHidden = !show
+    viewButton.setActive(show)
+    viewButton.accessibilityExpandedStatus = show ? .expanded : .collapsed
     if show {
-      if !Setting.temperature.isOn { toggle(.temperature) }
-      if scene.target == .allPlanets || scene.target == .heliosphere { fly(to: .innerPlanets) }
+      viewMenu.alpha = 0
+      UIView.animate(withDuration: 0.2) { self.viewMenu.alpha = 1 }
     }
+    UIAccessibility.post(notification: .layoutChanged, argument: show ? viewMenu.temperatureTile : viewButton)
+  }
+
+  private func showInfo() {
+    let info = InfoSheetViewController()
+    info.modalPresentationStyle = .pageSheet
+    if let sheet = info.sheetPresentationController {
+      sheet.detents = [.large()]
+      sheet.prefersGrabberVisible = true
+      sheet.preferredCornerRadius = 24
+    }
+    present(info, animated: true)
   }
 
   private func brightnessChanged() {
+    // the slider moves the habitable zone, so make sure it can be seen
+    if !Setting.temperature.isOn { toggle(.temperature) }
+    if scene.target == .allPlanets || scene.target == .heliosphere { fly(to: .innerPlanets) }
+
+    let slider = viewMenu.slider
     // the present sun is easy to find again
     if abs(slider.value) < 0.05, slider.value != 0 {
       slider.value = 0
@@ -442,8 +427,8 @@ final class SolarSystemViewController: UIViewController {
     let text = scene.luminosity == 1
       ? String(localized: "Today")
       : String(localized: "\(SolarFormat.number(scene.luminosity, digits: 2)) ×")
-    brightnessLabel.text = text
-    slider.accessibilityValue = text
+    viewMenu.brightnessLabel.text = text
+    viewMenu.slider.accessibilityValue = text
   }
 
   // MARK: - Gestures
@@ -474,13 +459,14 @@ final class SolarSystemViewController: UIViewController {
   // MARK: - Readings
 
   private func updateReadings() {
-    scaleBar.update(kmPerPoint: scene.camera2D.kmPerPoint)
+    infoPanel.scaleBar.update(kmPerPoint: scene.camera2D.kmPerPoint)
     let date = SolarSystem.date(ofDays: scene.days)
-    dateLabel.text = scene.rate.daysPerSecond > 1
+    let dateText = scene.rate.daysPerSecond > 1
       ? date.formatted(.dateTime.month(.abbreviated).year())
       : scene.rate == .day
         ? date.formatted(date: .abbreviated, time: .omitted)
         : date.formatted(date: .abbreviated, time: .shortened)
+    timeButton.show(date: dateText, rate: scene.rate.title)
 
     if case .body(let body)? = scene.target {
       infoPanel.show(title: body.name, text: description(of: body))
@@ -535,11 +521,13 @@ final class SolarSystemViewController: UIViewController {
 
 // MARK: - SolarInfoPanel
 
-/// Glass panel at the top with the name and the numbers of what is in view.
+/// Glass panel at the top with the name and the numbers of what is in view and
+/// the scale of the map.
 private final class SolarInfoPanel: UIVisualEffectView {
 
   private let titleLabel = UILabel()
   private let textLabel = UILabel()
+  let scaleBar = SolarScaleBar()
 
   init() {
     let effect = UIGlassEffect()
@@ -561,6 +549,8 @@ private final class SolarInfoPanel: UIVisualEffectView {
       label.textAlignment = .center
       label.adjustsFontForContentSizeCategory = true
     }
+    stack.addArrangedSubview(scaleBar)
+    stack.setCustomSpacing(6, after: textLabel)
     stack.axis = .vertical
     stack.spacing = 2
     stack.translatesAutoresizingMaskIntoConstraints = false
@@ -593,6 +583,7 @@ private final class SolarScaleBar: UIView {
     super.init(frame: .zero)
     label.font = .monospacedDigitSystemFont(ofSize: 12, weight: .medium)
     label.textColor = HUDStyle.idle
+    label.accessibilityIdentifier = "solar.scale"
     label.translatesAutoresizingMaskIntoConstraints = false
     addSubview(label)
     line.strokeColor = HUDStyle.idle.cgColor
@@ -600,9 +591,8 @@ private final class SolarScaleBar: UIView {
     line.lineWidth = 1.5
     layer.addSublayer(line)
     NSLayoutConstraint.activate([
-      widthAnchor.constraint(equalToConstant: 130),
       heightAnchor.constraint(equalToConstant: 24),
-      label.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 2),
+      label.centerXAnchor.constraint(equalTo: centerXAnchor),
       label.topAnchor.constraint(equalTo: topAnchor),
     ])
   }
@@ -618,37 +608,100 @@ private final class SolarScaleBar: UIView {
     label.text = SolarFormat.length(length)
     let width = CGFloat(length / kmPerPoint)
     let path = UIBezierPath()
-    path.move(to: CGPoint(x: 1, y: 18))
-    path.addLine(to: CGPoint(x: 1, y: 23))
-    path.addLine(to: CGPoint(x: 1 + width, y: 23))
-    path.addLine(to: CGPoint(x: 1 + width, y: 18))
+    path.move(to: CGPoint(x: -width / 2, y: 18))
+    path.addLine(to: CGPoint(x: -width / 2, y: 23))
+    path.addLine(to: CGPoint(x: width / 2, y: 23))
+    path.addLine(to: CGPoint(x: width / 2, y: 18))
     CATransaction.begin()
     CATransaction.setDisableActions(true)
     line.path = path.cgPath
     CATransaction.commit()
   }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    line.position = CGPoint(x: bounds.midX, y: 0)
+    CATransaction.commit()
+  }
+}
+
+// MARK: - SolarTimeButton
+
+/// Shows the date and how fast time passes; the menu changes both.
+private final class SolarTimeButton: UIButton {
+
+  private let symbolView = UIImageView(image: UIImage(systemName: "clock"))
+  private let dateLabel = UILabel()
+  private let rateLabel = UILabel()
+
+  var showsSymbol = true { didSet { symbolView.isHidden = !showsSymbol } }
+
+  init() {
+    super.init(frame: .zero)
+    accessibilityLabel = String(localized: "Speed of time")
+    accessibilityIdentifier = "solar.time"
+    symbolView.tintColor = HUDStyle.idle
+    symbolView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: 18, weight: .medium)
+    symbolView.setContentHuggingPriority(.required, for: .horizontal)
+    symbolView.setContentCompressionResistancePriority(.required, for: .horizontal)
+    dateLabel.font = .monospacedDigitSystemFont(ofSize: 14, weight: .semibold)
+    dateLabel.textColor = .white
+    rateLabel.font = .systemFont(ofSize: 12)
+    rateLabel.textColor = UIColor.white.withAlphaComponent(0.65)
+    for label in [dateLabel, rateLabel] {
+      label.adjustsFontSizeToFitWidth = true
+      label.minimumScaleFactor = 0.6
+      label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    }
+    let texts = UIStackView(arrangedSubviews: [dateLabel, rateLabel])
+    texts.axis = .vertical
+    let row = UIStackView(arrangedSubviews: [symbolView, texts])
+    row.alignment = .center
+    row.spacing = 8
+    row.isUserInteractionEnabled = false
+    row.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(row)
+    // takes all the room that the other buttons leave
+    setContentHuggingPriority(.defaultLow, for: .horizontal)
+    NSLayoutConstraint.activate([
+      heightAnchor.constraint(equalToConstant: 46),
+      row.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+      row.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor, constant: -4),
+      row.centerYAnchor.constraint(equalTo: centerYAnchor),
+    ])
+  }
+
+  required init?(coder: NSCoder) { fatalError() }
+
+  override var isHighlighted: Bool { didSet { alpha = isHighlighted ? 0.5 : 1 } }
+
+  func show(date: String, rate: String) {
+    guard dateLabel.text != date || rateLabel.text != rate else { return }
+    dateLabel.text = date
+    rateLabel.text = rate
+    accessibilityValue = "\(date), \(rate)"
+  }
 }
 
 // MARK: - SolarTargetPicker
 
-/// Row of destinations: the overviews, the sun and every planet.
-private final class SolarTargetPicker: UIView {
+/// Row of destinations: the overviews, the sun and every planet. Fades out
+/// where more of them can be scrolled into view.
+private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
 
   var onSelect: ((SolarSystemScene.Target) -> Void)?
 
   private let scrollView = UIScrollView()
+  private let fade = CAGradientLayer()
   private var buttons: [(target: SolarSystemScene.Target, button: UIButton)] = []
 
   init() {
     super.init(frame: .zero)
-    let effect = UIGlassEffect()
-    effect.tintColor = HUDStyle.glassTint
-    let glass = UIVisualEffectView(effect: effect)
-    glass.overrideUserInterfaceStyle = .dark
-    glass.cornerConfiguration = .capsule()
-    glass.clipsToBounds = true
-    glass.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(glass)
+    fade.startPoint = CGPoint(x: 0, y: 0.5)
+    fade.endPoint = CGPoint(x: 1, y: 0.5)
+    layer.mask = fade
 
     let targets: [(SolarSystemScene.Target, String, UIColor?)] = [
       (.allPlanets, String(localized: "All planets"), nil),
@@ -664,6 +717,8 @@ private final class SolarTargetPicker: UIView {
       configuration.imagePadding = 5
       if let color { configuration.image = SolarTargetPicker.disc(color) }
       configuration.baseForegroundColor = HUDStyle.idle
+      configuration.background.cornerRadius = 17
+      configuration.background.backgroundInsets = NSDirectionalEdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)
       button.configuration = configuration
       button.setContentCompressionResistancePriority(.required, for: .horizontal)
       buttons.append((target, button))
@@ -673,22 +728,19 @@ private final class SolarTargetPicker: UIView {
     stack.translatesAutoresizingMaskIntoConstraints = false
     scrollView.translatesAutoresizingMaskIntoConstraints = false
     scrollView.showsHorizontalScrollIndicator = false
-    scrollView.contentInset = UIEdgeInsets(top: 0, left: 8, bottom: 0, right: 8)
+    scrollView.contentInset = UIEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
+    scrollView.delegate = self
     scrollView.addSubview(stack)
-    glass.contentView.addSubview(scrollView)
-    let fitting = widthAnchor.constraint(equalTo: stack.widthAnchor, constant: 16)
+    addSubview(scrollView)
+    let fitting = widthAnchor.constraint(equalTo: stack.widthAnchor, constant: 8)
     // below the resistance of the names against being squeezed
     fitting.priority = UILayoutPriority(500)
     NSLayoutConstraint.activate([
       fitting,
-      glass.topAnchor.constraint(equalTo: topAnchor),
-      glass.leadingAnchor.constraint(equalTo: leadingAnchor),
-      glass.bottomAnchor.constraint(equalTo: bottomAnchor),
-      glass.trailingAnchor.constraint(equalTo: trailingAnchor),
-      scrollView.topAnchor.constraint(equalTo: glass.contentView.topAnchor),
-      scrollView.leadingAnchor.constraint(equalTo: glass.contentView.leadingAnchor),
-      scrollView.bottomAnchor.constraint(equalTo: glass.contentView.bottomAnchor),
-      scrollView.trailingAnchor.constraint(equalTo: glass.contentView.trailingAnchor),
+      scrollView.topAnchor.constraint(equalTo: topAnchor),
+      scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
+      scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
+      scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
       stack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
       stack.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
       stack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
@@ -703,11 +755,33 @@ private final class SolarTargetPicker: UIView {
     for (target, button) in buttons {
       let isSelected = target == selected
       button.configuration?.baseForegroundColor = isSelected ? HUDStyle.sun : HUDStyle.idle
+      button.configuration?.background.backgroundColor = isSelected ? HUDStyle.ember.withAlphaComponent(0.2) : .clear
+      button.configuration?.background.strokeColor = isSelected ? HUDStyle.sun.withAlphaComponent(0.35) : .clear
       button.accessibilityTraits = isSelected ? [.button, .selected] : .button
       if isSelected {
         scrollView.scrollRectToVisible(button.frame.insetBy(dx: -40, dy: 0), animated: true)
       }
     }
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    updateFade()
+  }
+
+  func scrollViewDidScroll(_ scrollView: UIScrollView) { updateFade() }
+
+  private func updateFade() {
+    guard bounds.width > 0 else { return }
+    let visible = scrollView.bounds, width = scrollView.contentSize.width
+    let hasMoreBefore = visible.minX > 1, hasMoreAfter = visible.maxX < width - 1
+    let edge = NSNumber(value: Double(min(36 / bounds.width, 0.5)))
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    fade.frame = bounds
+    fade.colors = [hasMoreBefore ? UIColor.clear : .black, .black, .black, hasMoreAfter ? .clear : .black].map(\.cgColor)
+    fade.locations = [0, edge, NSNumber(value: 1 - edge.doubleValue), 1]
+    CATransaction.commit()
   }
 
   private static func disc(_ color: UIColor) -> UIImage {

@@ -207,7 +207,7 @@ final class StoreVideoTests: XCTestCase {
     let clear = app.buttons[label("Löschen", "Clear")]
     XCTAssertTrue(clear.waitForExistence(timeout: 20))
     clear.tap()
-    XCTAssertTrue(app.staticTexts["0"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts[label("0 Planeten", "0 planets")].waitForExistence(timeout: 5))
     wait(1.5)
   }
 

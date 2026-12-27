@@ -71,6 +71,46 @@
         }
       }
     },
+    "%lld planets" : {
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Planet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Planeten"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planet"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld planets"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%lld Starlink satellites" : {
       "localizations" : {
         "de" : {
@@ -651,12 +691,12 @@
         }
       }
     },
-    "ISS, GPS and geostationary" : {
+    "ISS, GPS, geostationary" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ISS, GPS und geostationäre"
+            "value" : "ISS, GPS, geostationär"
           }
         }
       }
@@ -857,16 +897,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Satellitenbahnen sind nur für die Tage um heute bekannt."
-          }
-        }
-      }
-    },
-    "Satellites" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Satelliten"
           }
         }
       }
@@ -1161,16 +1191,6 @@
         }
       }
     },
-    "Thousands of satellites" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tausende Satelliten"
-          }
-        }
-      }
-    },
     "Tidal forces" : {
       "localizations" : {
         "de" : {
@@ -1257,6 +1277,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Venus"
+          }
+        }
+      }
+    },
+    "View" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ansicht"
           }
         }
       }

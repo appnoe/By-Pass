@@ -31,8 +31,8 @@ enum HUDStyle {
 
   static let glassTint = UIColor(red: 0.05, green: 0.06, blue: 0.13, alpha: 0.6)
 
-  /// Dark glass capsule with the given controls laid out in a row.
-  static func glassGroup(containing views: [UIView], inset: CGFloat) -> UIVisualEffectView {
+  /// Dark glass panel around the given content.
+  static func glassPanel(containing content: UIView, inset: CGFloat = 5, radius: CGFloat = 28) -> UIVisualEffectView {
     let effect = UIGlassEffect()
     effect.tintColor = glassTint
     effect.isInteractive = true
@@ -40,22 +40,30 @@ enum HUDStyle {
     // the app runs in light appearance, which would turn the glass milky grey
     glass.overrideUserInterfaceStyle = .dark
     glass.translatesAutoresizingMaskIntoConstraints = false
-    glass.cornerConfiguration = .capsule()
+    glass.cornerConfiguration = .uniformCorners(radius: .fixed(radius))
 
-    let stack = UIStackView(arrangedSubviews: views)
-    stack.axis = .horizontal
-    stack.alignment = .center
-    stack.spacing = 2
-    stack.translatesAutoresizingMaskIntoConstraints = false
-    glass.contentView.addSubview(stack)
-
+    content.translatesAutoresizingMaskIntoConstraints = false
+    glass.contentView.addSubview(content)
     NSLayoutConstraint.activate([
-      stack.topAnchor.constraint(equalTo: glass.contentView.topAnchor, constant: inset),
-      stack.leadingAnchor.constraint(equalTo: glass.contentView.leadingAnchor, constant: inset),
-      stack.bottomAnchor.constraint(equalTo: glass.contentView.bottomAnchor, constant: -inset),
-      stack.trailingAnchor.constraint(equalTo: glass.contentView.trailingAnchor, constant: -inset),
+      content.topAnchor.constraint(equalTo: glass.contentView.topAnchor, constant: inset),
+      content.leadingAnchor.constraint(equalTo: glass.contentView.leadingAnchor, constant: inset),
+      content.bottomAnchor.constraint(equalTo: glass.contentView.bottomAnchor, constant: -inset),
+      content.trailingAnchor.constraint(equalTo: glass.contentView.trailingAnchor, constant: -inset),
     ])
     return glass
+  }
+
+  /// Thin line that separates groups of controls within a panel.
+  static func divider(isVertical: Bool) -> UIView {
+    let line = UIView()
+    line.backgroundColor = UIColor.white.withAlphaComponent(0.14)
+    if isVertical {
+      line.widthAnchor.constraint(equalToConstant: 1).isActive = true
+      line.heightAnchor.constraint(equalToConstant: 26).isActive = true
+    } else {
+      line.heightAnchor.constraint(equalToConstant: 1).isActive = true
+    }
+    return line
   }
 
   /// Springy feedback while a control is held down.
@@ -277,7 +285,7 @@ final class ShutterButton: UIButton {
 
 /// Selector for the number of gravity centres. Every segment shows its suns
 /// instead of a digit; the chosen ones shine.
-/// Has no background of its own; it lives inside a glass group.
+/// Has no background of its own; it lives inside the control dock.
 final class SunPickerView: UIView {
 
   let button1: UIButton
@@ -416,30 +424,78 @@ final class SunPickerView: UIView {
 
 // MARK: - ControlDock
 
-/// Floating dark glass capsule with the shutter in its centre:
-/// speed · learning · effects · (capture) · sound · clear · info
+/// One dark glass panel with all controls. A single row where there is room:
+/// suns | speed · learning · effects · (capture) · sound · info | planets · clear | solar system
+/// On a narrow screen suns and planets move into a row above the tools.
 final class ControlDock: UIView {
 
+  let sunPickerView  = SunPickerView()
+  let rewindButton   = DockButton(icon: "backward", activeIcon: "backward.fill", accessibilityLabel: "Hold to rewind")
   let speedButton    = DockButton(icon: "forward", activeIcon: "forward.fill", accessibilityLabel: "Fast forward")
   let learningButton = DockButton(icon: "graduationcap", activeIcon: "graduationcap.fill",
                                   accessibilityLabel: "Learning mode")
   let effectsButton  = DockButton(icon: "sparkles", accessibilityLabel: "Effects")
   let captureButton  = ShutterButton()
   let soundButton    = DockButton(icon: "speaker.wave.2", accessibilityLabel: "Sound")
-  let clearButton    = DockButton(icon: "trash", accessibilityLabel: "Clear")
   let infoButton     = DockButton(icon: "info.circle", accessibilityLabel: "Info")
+  let clearButton    = DockButton(icon: "trash", accessibilityLabel: "Clear")
+  let solarSystemButton = DockButton(image: DockButton.solarSystemIcon(), accessibilityLabel: "Solar system")
+
+  private let countLabel = UILabel()
+  private let rows = UIStackView()
+  private let upperRow = UIStackView()
+  private let lowerRow = UIStackView()
+  private var narrowWidth: NSLayoutConstraint!
+
+  private enum Arrangement { case oneRow, twoRows, compact }
+  private var arrangement: Arrangement?
 
   private static let inset: CGFloat = 5
+  private static let spacing: CGFloat = 2
+  /// Seven controls side by side with regular (non-compact) buttons.
+  private static let regularWidth: CGFloat = 7 * DockButton.regularWidth + 6 * spacing + 2 * inset
+
+  var planetCount = 0 { didSet { if planetCount != oldValue { updateCount() } } }
+
+  /// Only visible while the time reversal effect is switched on.
+  var isRewindVisible = false {
+    didSet {
+      rewindButton.isHidden = !isRewindVisible
+      arrange()
+    }
+  }
+
+  /// Width that the dock may take up at most.
+  var availableWidth: CGFloat = 0 { didSet { if availableWidth != oldValue { arrange() } } }
 
   override init(frame: CGRect) {
     super.init(frame: frame)
     translatesAutoresizingMaskIntoConstraints = false
+    rewindButton.isHidden = true
 
-    let glass = HUDStyle.glassGroup(containing: [
-      speedButton, learningButton, effectsButton, captureButton, soundButton, clearButton, infoButton,
-    ], inset: ControlDock.inset)
+    countLabel.font = .monospacedDigitSystemFont(ofSize: 13, weight: .medium)
+    countLabel.textColor = HUDStyle.idle
+    countLabel.textAlignment = .right
+    countLabel.adjustsFontSizeToFitWidth = true
+    countLabel.minimumScaleFactor = 0.6
+    countLabel.accessibilityIdentifier = "planet.count"
+    countLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    // room for two digits, so that nothing moves while planets come and go
+    let widest = (ControlDock.countText(88) as NSString).size(withAttributes: [.font: countLabel.font!]).width
+    let countWidth = countLabel.widthAnchor.constraint(equalToConstant: widest.rounded(.up) + 6)
+    countWidth.priority = .defaultHigh
+    updateCount()
+
+    rows.axis = .vertical
+    for row in [upperRow, lowerRow] {
+      row.alignment = .center
+      row.spacing = ControlDock.spacing
+    }
+    let glass = HUDStyle.glassPanel(containing: rows, inset: ControlDock.inset)
     addSubview(glass)
+    narrowWidth = widthAnchor.constraint(equalToConstant: 0)
     NSLayoutConstraint.activate([
+      countWidth,
       glass.topAnchor.constraint(equalTo: topAnchor),
       glass.leadingAnchor.constraint(equalTo: leadingAnchor),
       glass.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -449,18 +505,56 @@ final class ControlDock: UIView {
 
   required init?(coder: NSCoder) { fatalError() }
 
-  /// Narrower buttons for iPhones with enlarged display (320 points wide).
-  var isCompact = false {
-    didSet {
-      guard isCompact != oldValue else { return }
-      for button in [speedButton, learningButton, effectsButton, soundButton, clearButton, infoButton] {
-        button.isCompact = isCompact
-      }
-    }
+  private static func countText(_ count: Int) -> String { String(localized: "\(count) planets") }
+
+  private func updateCount() { countLabel.text = ControlDock.countText(planetCount) }
+
+  /// Width of the single row, which has to fit without squeezing anything.
+  private var oneRowWidth: CGFloat {
+    let buttons: CGFloat = isRewindVisible ? 12 : 11
+    let count = (ControlDock.countText(88) as NSString).size(withAttributes: [.font: countLabel.font!]).width + 7
+    // buttons (three of them suns), count, three dividers with their margins
+    return buttons * DockButton.regularWidth + count + 3 * 13 + buttons * ControlDock.spacing + 2 * ControlDock.inset
   }
 
-  /// Width of the dock with regular (non-compact) buttons.
-  static let regularWidth: CGFloat = 6 * DockButton.regularWidth + 46 + 6 * 2 + 2 * inset
+  private func arrange() {
+    guard availableWidth > 0 else { return }
+    let new: Arrangement = availableWidth >= oneRowWidth ? .oneRow
+      : availableWidth >= ControlDock.regularWidth ? .twoRows : .compact
+    narrowWidth.constant = min(availableWidth, 380)
+    guard new != arrangement else { return }
+    arrangement = new
+
+    for row in [rows, upperRow, lowerRow] { row.arrangedSubviews.forEach { $0.removeFromSuperview() } }
+    for button in [rewindButton, speedButton, learningButton, effectsButton, soundButton, infoButton, clearButton,
+                   solarSystemButton] {
+      button.isCompact = new == .compact
+    }
+    let tools = [speedButton, learningButton, effectsButton, captureButton, soundButton, infoButton]
+    if new == .oneRow {
+      fill(lowerRow, [sunPickerView, HUDStyle.divider(isVertical: true), rewindButton] + tools
+        + [HUDStyle.divider(isVertical: true), countLabel, clearButton, HUDStyle.divider(isVertical: true),
+           solarSystemButton])
+      for (index, view) in lowerRow.arrangedSubviews.enumerated() where view is DockButton == false {
+        guard view !== captureButton, view !== countLabel, view !== sunPickerView else { continue }
+        lowerRow.setCustomSpacing(6, after: view)
+        lowerRow.setCustomSpacing(6, after: lowerRow.arrangedSubviews[index - 1])
+      }
+      lowerRow.distribution = .fill
+      rows.spacing = 0
+      rows.addArrangedSubview(lowerRow)
+    } else {
+      // the empty view takes the room between suns and planets
+      fill(upperRow, [sunPickerView, UIView(), rewindButton, countLabel, clearButton])
+      fill(lowerRow, tools + [solarSystemButton])
+      lowerRow.distribution = .equalSpacing
+      rows.spacing = 3
+      [upperRow, HUDStyle.divider(isVertical: false), lowerRow].forEach(rows.addArrangedSubview)
+    }
+    narrowWidth.isActive = new != .oneRow
+  }
+
+  private func fill(_ row: UIStackView, _ views: [UIView]) { views.forEach(row.addArrangedSubview) }
 }
 
 // MARK: - GameView
@@ -468,23 +562,12 @@ final class ControlDock: UIView {
 class GameView: UIView {
 
   let skView: GravitySKView
-  let satellitesCountLabel: UILabel
   let controlDock = ControlDock()
   let learningLegend = LearningLegendView()
-  let sunPickerView = SunPickerView()
-  let rewindButton = DockButton(icon: "backward", activeIcon: "backward.fill", accessibilityLabel: "Hold to rewind")
-  let solarSystemButton = DockButton(image: DockButton.solarSystemIcon(), accessibilityLabel: "Solar system")
-  private let rewindGroup: UIVisualEffectView
 
   /// Moves the simulation up by this many points, away from a sheet.
   var sceneShift: CGFloat = 0 {
     didSet { if sceneShift != oldValue { setNeedsLayout() } }
-  }
-
-  /// Only visible while the time reversal effect is switched on.
-  var isRewindVisible: Bool {
-    get { !rewindGroup.isHidden }
-    set { rewindGroup.isHidden = !newValue }
   }
 
   var speedButton:   DockButton    { controlDock.speedButton }
@@ -494,25 +577,14 @@ class GameView: UIView {
   var soundButton:   DockButton    { controlDock.soundButton }
   var infoButton:    DockButton    { controlDock.infoButton }
   var effectsButton: DockButton    { controlDock.effectsButton }
+  var rewindButton:  DockButton    { controlDock.rewindButton }
+  var sunPickerView: SunPickerView { controlDock.sunPickerView }
+  var solarSystemButton: DockButton { controlDock.solarSystemButton }
 
   override init(frame: CGRect) {
 
     skView = GravitySKView(frame: frame)
     skView.isMultipleTouchEnabled = true
-
-    satellitesCountLabel = UILabel()
-    satellitesCountLabel.translatesAutoresizingMaskIntoConstraints = false
-    satellitesCountLabel.text = "0"
-    satellitesCountLabel.textColor = HUDStyle.idle
-    // keeps the number readable while suns and planets pass behind it
-    satellitesCountLabel.layer.shadowColor = UIColor.black.cgColor
-    satellitesCountLabel.layer.shadowOpacity = 1
-    satellitesCountLabel.layer.shadowRadius = 3
-    satellitesCountLabel.layer.shadowOffset = .zero
-    satellitesCountLabel.font = UIFont.monospacedDigitSystemFont(ofSize: 13, weight: .medium)
-
-    rewindGroup = HUDStyle.glassGroup(containing: [rewindButton], inset: 0)
-    rewindGroup.isHidden = true
 
     super.init(frame: frame)
     backgroundColor = .black
@@ -522,32 +594,11 @@ class GameView: UIView {
 
     addSubview(skView)
     addSubview(controlDock)
-    addSubview(satellitesCountLabel)
     addSubview(learningLegend)
-    let sunGroup = HUDStyle.glassGroup(containing: [sunPickerView], inset: 4)
-    addSubview(sunGroup)
-    addSubview(rewindGroup)
-    let solarSystemGroup = HUDStyle.glassGroup(containing: [solarSystemButton], inset: 0)
-    addSubview(solarSystemGroup)
-
     NSLayoutConstraint.activate([
       // ── Bottom-centre: control dock ───────────────────────────
       controlDock.bottomAnchor.constraint(equalTo: safeAreaLayoutGuide.bottomAnchor, constant: -12),
       controlDock.centerXAnchor.constraint(equalTo: centerXAnchor),
-      controlDock.leadingAnchor.constraint(greaterThanOrEqualTo: safeAreaLayoutGuide.leadingAnchor, constant: 10),
-
-      // ── Row above the dock: suns · planet count · rewind · solar system
-      sunGroup.bottomAnchor.constraint(equalTo: controlDock.topAnchor, constant: -10),
-      sunGroup.leadingAnchor.constraint(equalTo: controlDock.leadingAnchor),
-
-      satellitesCountLabel.centerYAnchor.constraint(equalTo: sunGroup.centerYAnchor),
-      satellitesCountLabel.centerXAnchor.constraint(equalTo: controlDock.centerXAnchor),
-
-      rewindGroup.centerYAnchor.constraint(equalTo: sunGroup.centerYAnchor),
-      rewindGroup.trailingAnchor.constraint(equalTo: solarSystemGroup.leadingAnchor, constant: -8),
-
-      solarSystemGroup.centerYAnchor.constraint(equalTo: sunGroup.centerYAnchor),
-      solarSystemGroup.trailingAnchor.constraint(equalTo: controlDock.trailingAnchor),
 
       // ── Top-centre: learning mode legend ──────────────────────
       learningLegend.topAnchor.constraint(equalTo: safeAreaLayoutGuide.topAnchor, constant: 12),
@@ -559,7 +610,7 @@ class GameView: UIView {
   required init?(coder: NSCoder) { fatalError() }
 
   override func layoutSubviews() {
-    controlDock.isCompact = safeAreaLayoutGuide.layoutFrame.width - 20 < ControlDock.regularWidth
+    controlDock.availableWidth = safeAreaLayoutGuide.layoutFrame.width - 20
     super.layoutSubviews()
     if skView.bounds.size != bounds.size { skView.bounds.size = bounds.size }
     skView.center = CGPoint(x: bounds.midX, y: bounds.midY - sceneShift)
