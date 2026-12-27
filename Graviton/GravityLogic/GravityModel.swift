@@ -274,7 +274,7 @@ public class GravityModel {
 
   // MARK: - Velocity
 
-  public func updateVelocity(id: Int, input: CGPoint) -> SKNode? {
+  public func updateVelocity(id: Int, input: CGPoint, zoom: CGFloat = 1) -> SKNode? {
     if let velocityNode = velocityNodes[id] {
       velocityNode.removeFromParent()
     }
@@ -283,14 +283,14 @@ public class GravityModel {
       return nil
     }
 
-    satellite.addColor(forInput: input)
+    satellite.addColor(forInput: input, zoom: zoom)
 
     let velocityNode = NodeFactory.velocity(from: satellite.position, to: input)
     velocityNodes[id] = velocityNode
     return velocityNode
   }
 
-  public func addVelocityToSatellite(id: Int, input: CGPoint) {
+  public func addVelocityToSatellite(id: Int, input: CGPoint, zoom: CGFloat = 1) {
     if let velocityNode = velocityNodes[id] {
       velocityNode.removeFromParent()
     }
@@ -301,10 +301,16 @@ public class GravityModel {
       return
     }
 
-    let position = satellite.position
-    let velocityScale: CGFloat = 0.6
-    let velocity = CGVector(dx: (position.x - input.x) * velocityScale, dy: (position.y - input.y) * velocityScale)
-    satellite.addPhysicsBody(with: velocity)
+    satellite.addPhysicsBody(with: launchVelocity(from: satellite.position, to: input, zoom: zoom))
+  }
+
+  /// Velocity for a drag from `position` to `input`, both in scene points.
+  /// The same drag on the display leads to the same shape of orbit on the display
+  /// at every zoom: with all distances `zoom` times as large, an orbit keeps its
+  /// shape at 1/√zoom of the speed, but the drag is `zoom` times as long.
+  func launchVelocity(from position: CGPoint, to input: CGPoint, zoom: CGFloat) -> CGVector {
+    let scale = 0.6 / (zoom * zoom.squareRoot())
+    return CGVector(dx: (position.x - input.x) * scale, dy: (position.y - input.y) * scale)
   }
 
   // MARK: - Emitter
@@ -354,15 +360,20 @@ public class GravityModel {
     from startPosition: CGPoint,
     velocity startVelocity: CGVector,
     steps: Int = 360,
-    dt: CGFloat = 1.0 / 60.0
+    zoom: CGFloat = 1
   ) -> [CGPoint] {
+    // Orbits that look alike take zoom^1.5 times as long. Several calculation
+    // steps per point keep the preview accurate next to the sun.
+    let interval = zoom * zoom.squareRoot() / 60
+    let substeps = max(1, Int((interval * 60).rounded(.up)))
+    let dt = interval / CGFloat(substeps)
     let suns = attractors
     var pos = startPosition
     var vel = startVelocity
     var points = [CGPoint]()
     points.reserveCapacity(steps)
 
-    for _ in 0..<steps {
+    for step in 1...(steps * substeps) {
       var ax: CGFloat = 0
       var ay: CGFloat = 0
 
@@ -383,7 +394,7 @@ public class GravityModel {
       pos.y  += vel.dy * dt
 
       guard pos.x * pos.x + pos.y * pos.y < 3000 * 3000 else { break }
-      points.append(pos)
+      if step.isMultiple(of: substeps) { points.append(pos) }
     }
 
     return points

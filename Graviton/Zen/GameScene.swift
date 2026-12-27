@@ -193,7 +193,7 @@ class GameScene: SKScene {
       heldTouches[touch.hash] = nil
     }
 
-    if let velocityNode = model.updateVelocity(id: touch.hash, input: movePosition) {
+    if let velocityNode = model.updateVelocity(id: touch.hash, input: movePosition, zoom: zoom) {
       insertChild(velocityNode, at: 0)
     }
 
@@ -206,7 +206,7 @@ class GameScene: SKScene {
     effects.touchEnded(touch.hash)
 
     removeTrajectoryPreview(for: touch)
-    model.addVelocityToSatellite(id: touch.hash, input: endPosition)
+    model.addVelocityToSatellite(id: touch.hash, input: endPosition, zoom: zoom)
   }
 
   override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
@@ -273,14 +273,8 @@ class GameScene: SKScene {
     guard model.suns.count == 1 || model.areSunsFixed else { return }
     guard let satellite = model.temporaryNodes[touch.hash] else { return }
 
-    let input = touch.location(in: self)
-    let velocityScale: CGFloat = 0.6
-    let predictedVelocity = CGVector(
-      dx: (satellite.position.x - input.x) * velocityScale,
-      dy: (satellite.position.y - input.y) * velocityScale
-    )
-
-    let points = model.trajectoryPoints(from: satellite.position, velocity: predictedVelocity)
+    let velocity = model.launchVelocity(from: satellite.position, to: touch.location(in: self), zoom: zoom)
+    let points = model.trajectoryPoints(from: satellite.position, velocity: velocity, zoom: zoom)
     guard points.count > 1 else { return }
 
     let path = CGMutablePath()
