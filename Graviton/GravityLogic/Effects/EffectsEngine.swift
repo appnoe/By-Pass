@@ -43,6 +43,7 @@ final class EffectsEngine {
     let bodies: [BodyState]
     let waves: [Wave]
     let suns: SunSystem
+    let time: CGFloat
   }
 
   static let maxBodies = 160
@@ -585,6 +586,7 @@ final class EffectsEngine {
       guard let velocity = planet.physicsBody?.velocity, planet.portalCooldown <= 0,
             let exit = wormholeExit(from: planet.position, velocity: velocity) else { continue }
       planet.position = exit
+      planet.trail.interrupt()
       planet.physicsBody?.velocity = velocity
       planet.portalCooldown = 0.5
       planet.popOut()
@@ -691,7 +693,8 @@ final class EffectsEngine {
       },
       bodies: bodies.map { BodyState(node: $0, position: $0.position, velocity: $0.velocity, age: $0.age) },
       waves: waves,
-      suns: model.suns))
+      suns: model.suns,
+      time: model.simulationTime))
     // drop in blocks, removing the first element every frame would be O(n)
     if history.count > EffectsEngine.historyLength + 120 {
       history.removeFirst(history.count - EffectsEngine.historyLength)
@@ -750,6 +753,7 @@ final class EffectsEngine {
 
     let count = model.suns.count
     model.suns = snapshot.suns
+    model.simulationTime = snapshot.time
     model.applySuns()
     syncSunNodes()
     if model.suns.count != count { sunCountChanged?(model.suns.count) }

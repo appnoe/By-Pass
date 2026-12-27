@@ -20,13 +20,12 @@
 		CFE884152F661B66006183C5 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE884142F661B66006183C5 /* SceneDelegate.swift */; };
 		CFE884172F66B314006183C5 /* SplashViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE884162F66B314006183C5 /* SplashViewController.swift */; };
 		CFE884192F66B6BB006183C5 /* InfoSheetViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFE884182F66B6BB006183C5 /* InfoSheetViewController.swift */; };
-		F23AFF872EFE870D0046B0D1 /* RectangleEmitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23AFF792EFE870D0046B0D1 /* RectangleEmitter.swift */; };
 		F23AFF882EFE870D0046B0D1 /* GravityModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23AFF7F2EFE870D0046B0D1 /* GravityModel.swift */; };
 		F23AFF892EFE870D0046B0D1 /* Satellite.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23AFF832EFE870D0046B0D1 /* Satellite.swift */; };
 		F23AFF8C2EFE870D0046B0D1 /* ExplosionEmitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23AFF782EFE870D0046B0D1 /* ExplosionEmitter.swift */; };
 		F23AFF8D2EFE870D0046B0D1 /* NodeFactory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23AFF802EFE870D0046B0D1 /* NodeFactory.swift */; };
 		F23AFF8F2EFE870D0046B0D1 /* PhysicsCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23AFF822EFE870D0046B0D1 /* PhysicsCategory.swift */; };
-		F23AFF912EFE870D0046B0D1 /* BoxEmitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F23AFF772EFE870D0046B0D1 /* BoxEmitter.swift */; };
+		7D1E5A90C3B84F2697A1E0B5 /* OrbitTrail.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7D1E5A90C3B84F2697A1E0B4 /* OrbitTrail.swift */; };
 		F23AFF922EFE870D0046B0D1 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F23AFF7B2EFE870D0046B0D1 /* Assets.xcassets */; };
 		7C1E5A90D4B24F6E8A3B1C02 /* ControlTips.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7C1E5A90D4B24F6E8A3B1C01 /* ControlTips.swift */; };
 		F2A21E3C277B0F7C00EA5825 /* GameView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A21E3B277B0F7C00EA5825 /* GameView.swift */; };
@@ -95,9 +94,8 @@
 		CFE884142F661B66006183C5 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		CFE884162F66B314006183C5 /* SplashViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SplashViewController.swift; sourceTree = "<group>"; };
 		CFE884182F66B6BB006183C5 /* InfoSheetViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InfoSheetViewController.swift; sourceTree = "<group>"; };
-		F23AFF772EFE870D0046B0D1 /* BoxEmitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BoxEmitter.swift; sourceTree = "<group>"; };
+		7D1E5A90C3B84F2697A1E0B4 /* OrbitTrail.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrbitTrail.swift; sourceTree = "<group>"; };
 		F23AFF782EFE870D0046B0D1 /* ExplosionEmitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExplosionEmitter.swift; sourceTree = "<group>"; };
-		F23AFF792EFE870D0046B0D1 /* RectangleEmitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RectangleEmitter.swift; sourceTree = "<group>"; };
 		F23AFF7B2EFE870D0046B0D1 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F23AFF7F2EFE870D0046B0D1 /* GravityModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GravityModel.swift; sourceTree = "<group>"; };
 		F23AFF802EFE870D0046B0D1 /* NodeFactory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NodeFactory.swift; sourceTree = "<group>"; };
@@ -184,9 +182,7 @@
 		F23AFF7A2EFE870D0046B0D1 /* Emitter */ = {
 			isa = PBXGroup;
 			children = (
-				F23AFF772EFE870D0046B0D1 /* BoxEmitter.swift */,
 				F23AFF782EFE870D0046B0D1 /* ExplosionEmitter.swift */,
-				F23AFF792EFE870D0046B0D1 /* RectangleEmitter.swift */,
 			);
 			path = Emitter;
 			sourceTree = "<group>";
@@ -197,6 +193,7 @@
 				413E5D12B549FD6120168BAC /* LearningOverlay.swift */,
 				B1BBF890B229F36E5E41B7FB /* Effects */,
 				35B8EFFAA823E0847D816DE7 /* OrbitMath.swift */,
+				7D1E5A90C3B84F2697A1E0B4 /* OrbitTrail.swift */,
 				F23AFF7A2EFE870D0046B0D1 /* Emitter */,
 				F23AFF7B2EFE870D0046B0D1 /* Assets.xcassets */,
 				F23AFF7F2EFE870D0046B0D1 /* GravityModel.swift */,
@@ -478,7 +475,6 @@
 				3842D481F0F342EADC02E83D /* EffectMath.swift in Sources */,
 				48A6C9AB73E7B90E6E85BD0B /* Effect.swift in Sources */,
 				B84862406CDE290330DDC040 /* OrbitMath.swift in Sources */,
-				F23AFF872EFE870D0046B0D1 /* RectangleEmitter.swift in Sources */,
 				F23AFF882EFE870D0046B0D1 /* GravityModel.swift in Sources */,
 				CFE884192F66B6BB006183C5 /* InfoSheetViewController.swift in Sources */,
 				F23AFF892EFE870D0046B0D1 /* Satellite.swift in Sources */,
@@ -488,7 +484,7 @@
 				F23AFF8D2EFE870D0046B0D1 /* NodeFactory.swift in Sources */,
 				CF56F8952F69E3060072A4E2 /* OnboardingOverlayView.swift in Sources */,
 				F23AFF8F2EFE870D0046B0D1 /* PhysicsCategory.swift in Sources */,
-				F23AFF912EFE870D0046B0D1 /* BoxEmitter.swift in Sources */,
+				7D1E5A90C3B84F2697A1E0B5 /* OrbitTrail.swift in Sources */,
 				F2BD5C612773C4DC00136C85 /* GameScene.swift in Sources */,
 				F2BD5C632773C4DC00136C85 /* GameViewController.swift in Sources */,
 				45FA4179B5035B209ED6D28D /* EffectsViewController.swift in Sources */,
