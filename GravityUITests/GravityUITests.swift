@@ -92,6 +92,22 @@ final class GravityUITests: XCTestCase {
     let rate = app.buttons["1 day per second"]
     XCTAssertTrue(rate.waitForExistence(timeout: 3))
     rate.tap()
+    XCTAssertTrue(timeTip.waitForNonExistence(timeout: 5))
+    for title in ["Change the Sun", "Follow the light"] {
+      let tip = waitForTip(title)
+      app.buttons["Close"].tap()
+      XCTAssertTrue(tip.waitForNonExistence(timeout: 5))
+    }
+    // the menu stays open although its tip goes
+    let satellitesTip = waitForTip("Real satellites")
+    app.buttons["Satellites"].tap()
+    let satellites = app.buttons["ISS, GPS and geostationary"]
+    XCTAssertTrue(satellites.waitForExistence(timeout: 3))
+    sleep(2)
+    XCTAssertTrue(satellites.isHittable)
+    // beside the menu, choosing an entry would ask CelesTrak
+    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+    XCTAssertTrue(satellitesTip.waitForNonExistence(timeout: 5))
     back.tap()
     XCTAssertTrue(back.waitForNonExistence(timeout: 5))
 
