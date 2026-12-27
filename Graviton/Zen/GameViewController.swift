@@ -6,7 +6,6 @@ import SpriteKit
 import GameplayKit
 import ReplayKit
 import Photos
-import TipKit
 
 class GameViewController: UIViewController {
 
@@ -14,6 +13,7 @@ class GameViewController: UIViewController {
   private var pinchBaseScale: CGFloat = 1.0
   private var isFastForward = false
   private var isRecording = false
+  private var isRecordingStarting = false
   /// Height in which the effects menu shows everything at once.
   private var menuHeight: CGFloat = 0
   private var isMenuVisible = false
@@ -27,7 +27,8 @@ class GameViewController: UIViewController {
     .init(tip: .learningMode, anchor: contentView.learningButton),
   ], canShow: { [weak self] in
     // not over the introduction and not in the user's video
-    self?.onboardingOverlay == nil && self?.isRecording == false
+    guard let self else { return false }
+    return onboardingOverlay == nil && !isRecording && !isRecordingStarting
   })
 
   override func loadView() {
@@ -310,8 +311,11 @@ extension GameViewController {
 
   /// The simulation rests while the solar system is on screen.
   @objc func solarSystemTapped(_ sender: UIButton) {
-    guard presentedViewController == nil || presentedViewController is EffectsViewController
-      || presentedViewController is TipUIPopoverViewController else { return }
+    tips.makeWay { [weak self] in self?.showSolarSystem() }
+  }
+
+  private func showSolarSystem() {
+    guard presentedViewController == nil || presentedViewController is EffectsViewController else { return }
     gameScene?.setSound(enabled: false)
     contentView.skView.isPaused = true
     // VoiceOver would still find the controls behind the new screen
@@ -413,10 +417,17 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
   }
 
   private func startVideoRecording() {
-    guard RPScreenRecorder.shared().isAvailable else { return }
+    guard RPScreenRecorder.shared().isAvailable, !isRecordingStarting else { return }
     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    ControlTip.capture.invalidate(reason: .actionPerformed)
+    isRecordingStarting = true
+    tips.makeWay { [weak self] in self?.recordScreen() }
+  }
+
+  private func recordScreen() {
     RPScreenRecorder.shared().startRecording { @Sendable [weak self] error in
       DispatchQueue.main.async { [weak self] in
+        self?.isRecordingStarting = false
         guard error == nil else { return }
         self?.isRecording = true
         self?.contentView.captureButton.setRecording(true)

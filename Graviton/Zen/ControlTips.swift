@@ -59,13 +59,17 @@ final class TipPresenter {
   private var task: Task<Void, Never>?
   private var current: (tip: ControlTip, popover: TipUIPopoverViewController)?
   private var nextTip = ContinuousClock.now
+  /// A tip is fading in or out, UIKit cannot present anything else meanwhile.
+  private var isInTransition = false
+  private var waiting: [() -> Void] = []
 
   init(controller: UIViewController, steps: [Step], canShow: @escaping () -> Bool = { true }) {
     self.controller = controller
     self.steps = steps
     self.canShow = canShow
     for step in steps {
-      let used = UIAction { _ in step.tip.invalidate(reason: .actionPerformed) }
+      let tip = step.tip
+      let used = UIAction { _ in tip.invalidate(reason: .actionPerformed) }
       step.anchor.addAction(used, for: [.touchUpInside, .menuActionTriggered])
     }
   }
@@ -90,34 +94,50 @@ final class TipPresenter {
   /// Only one screen can be presented at a time: takes the tip away and then
   /// calls `present`. The tip returns later unless its control was used.
   func makeWay(then present: @escaping () -> Void) {
-    nextTip = .now + TipPresenter.pause
-    guard let popover = current?.popover, popover.presentingViewController != nil else {
+    guard isInTransition || current?.popover.presentingViewController != nil else {
       current = nil
       present()
       return
     }
+    waiting.append(present)
+    if !isInTransition { close(animated: false) }
+  }
+
+  private func close(animated: Bool) {
+    guard let presenting = current?.popover.presentingViewController else { return }
     current = nil
-    popover.dismiss(animated: false, completion: present)
+    isInTransition = true
+    presenting.dismiss(animated: animated) { [self] in
+      isInTransition = false
+      nextTip = .now + TipPresenter.pause
+      let actions = waiting
+      waiting = []
+      actions.forEach { $0() }
+    }
   }
 
   private func update() {
+    guard !isInTransition, let controller else { return }
     if let (tip, popover) = current {
-      if case .invalidated = tip.status {
-        popover.presentingViewController?.dismiss(animated: true)
-      } else if popover.presentingViewController == nil {
+      if popover.presentingViewController == nil {
         // closed without the button, for example with the VoiceOver gesture
         tip.invalidate(reason: .tipClosed)
+        current = nil
+        nextTip = .now + TipPresenter.pause
+      } else if case .invalidated = tip.status {
+        close(animated: true)
       } else if !canShow() {
-        popover.presentingViewController?.dismiss(animated: true)
-      } else {
-        return
+        close(animated: true)
       }
-      current = nil
-      nextTip = .now + TipPresenter.pause
       return
     }
-    guard ContinuousClock.now >= nextTip, canShow(), let controller, controller.presentedViewController == nil,
-          !controller.isBeingPresented, !controller.isBeingDismissed, controller.view.window != nil,
+    guard canShow(), controller.presentedViewController == nil else {
+      // gives the user a moment after another screen has gone
+      nextTip = max(nextTip, .now + TipPresenter.firstDelay)
+      return
+    }
+    guard ContinuousClock.now >= nextTip, !controller.isBeingPresented, !controller.isBeingDismissed,
+          controller.view.window != nil,
           let step = steps.first(where: { $0.tip.shouldDisplay && $0.anchor.window != nil }) else { return }
     show(step, in: controller)
   }
@@ -130,8 +150,15 @@ final class TipPresenter {
     popover.popoverPresentationController?.permittedArrowDirections = .down
     // the simulation and the controls that the tip does not cover stay usable
     popover.popoverPresentationController?.passthroughViews = [controller.view]
-    controller.present(popover, animated: true)
-    guard controller.presentedViewController === popover else { return }
+    isInTransition = true
+    controller.present(popover, animated: true) { [self] in
+      isInTransition = false
+      if !waiting.isEmpty { close(animated: false) }
+    }
+    guard controller.presentedViewController === popover else {
+      isInTransition = false
+      return
+    }
     current = (step.tip, popover)
   }
 }

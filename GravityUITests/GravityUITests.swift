@@ -71,14 +71,23 @@ final class GravityUITests: XCTestCase {
     let solarSystem = app.buttons["Solar system"]
     XCTAssertTrue(effectTile("fixedSuns").waitForNonExistence(timeout: 5))
     solarSystem.tap()
-    XCTAssertTrue(app.staticTexts["Speed up time"].waitForExistence(timeout: 10))
+    let timeTip = app.staticTexts["Speed up time"]
+    let back = app.buttons["Back to the simulation"]
+    XCTAssertTrue(timeTip.waitForExistence(timeout: 10))
     sleep(1)
     takeScreenshot(named: "tip_time")
+    // closing the screen takes the tip along
+    back.tap()
+    XCTAssertTrue(back.waitForNonExistence(timeout: 5))
+    XCTAssertFalse(timeTip.exists)
+
+    solarSystem.tap()
+    XCTAssertTrue(timeTip.waitForExistence(timeout: 10))
     app.buttons["Speed of time"].tap()
     let rate = app.buttons["1 day per second"]
     XCTAssertTrue(rate.waitForExistence(timeout: 3))
     rate.tap()
-    app.buttons["Back to the simulation"].tap()
+    back.tap()
     XCTAssertTrue(solarSystem.waitForExistence(timeout: 5))
     XCTAssertTrue(app.buttons["Clear"].isHittable)
   }
