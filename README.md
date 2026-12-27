@@ -92,7 +92,7 @@ scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
 
 ### TestFlight
 
-Test versions are an app of their own, "By-Pass Beta" (`de.appnoe.by-pass.beta`, icon `AppIcon-Beta`), so they can be installed next to the store version. The build configuration `TestFlight` is `Release` with that identifier, name and icon. Use the archive and upload command from step 2 with `-configuration TestFlight` instead of `-configuration Release`. When a setting of `Release` changes, change `TestFlight` as well.
+Test versions are an app of their own, "By-Pass Beta" (`de.appnoe.by-pass.beta`, icon `AppIcon-Beta`), so they can be installed next to the store version. The build configuration `TestFlight` is `Release` with that identifier, name and icon. Use the archive and upload command from step 2 with `-configuration TestFlight` instead of `-configuration Release` and with its own paths, `build/By-Pass-Beta.xcarchive` and `build/export-beta`. When a setting of `Release` changes, change `TestFlight` as well.
 
 ## Credits
 
