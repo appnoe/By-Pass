@@ -122,11 +122,15 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(emptyCount.waitForExistence(timeout: 5))
   }
 
+  private func effectTile(_ effect: String) -> XCUIElement {
+    app.descendants(matching: .any)["effect.\(effect)"].firstMatch
+  }
+
   /// The app once hung on an iPad while the menu was laid out.
   func test_effectsMenu_opensAgainAndAfterRotation() throws {
     let effects = app.buttons["Effects"]
     XCTAssertTrue(effects.waitForExistence(timeout: 15))
-    let firstSwitch = app.switches["effect.fixedSuns"]
+    let firstSwitch = effectTile("fixedSuns")
 
     for isLandscape in [false, true] {
       if isLandscape { rotateToLandscape() }
@@ -146,7 +150,7 @@ final class GravityUITests: XCTestCase {
     try XCTSkipUnless(UIDevice.current.userInterfaceIdiom == .pad)
     let effects = app.buttons["Effects"]
     XCTAssertTrue(effects.waitForExistence(timeout: 15))
-    let firstSwitch = app.switches["effect.fixedSuns"]
+    let firstSwitch = effectTile("fixedSuns")
 
     effects.tap()
     XCTAssertTrue(firstSwitch.waitForExistence(timeout: 5))
@@ -174,13 +178,15 @@ final class GravityUITests: XCTestCase {
     if allOff.isEnabled { allOff.tap() }
     takeScreenshot(named: "effects_sheet")
 
-    let list = app.tables.firstMatch
-    let rewindSwitch = app.switches["effect.timeReversal"]
-    for _ in 0..<8 where !(rewindSwitch.exists && rewindSwitch.isHittable) { list.swipeUp() }
-    XCTAssertEqual(rewindSwitch.value as? String, "0")
-    // the control itself sits at the right end of its element
-    rewindSwitch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-    XCTAssertEqual(rewindSwitch.value as? String, "1")
+    for effect in ["fixedSuns", "collisions", "gravitationalWaves", "impactFeedback"] {
+      XCTAssertTrue(effectTile(effect).isHittable, "\(effect) is not in view")
+    }
+    let rewindTile = effectTile("timeReversal")
+    XCTAssertEqual(rewindTile.value as? String, "Off")
+    rewindTile.tap()
+    XCTAssertEqual(rewindTile.value as? String, "On")
+    XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Time reversal'")).firstMatch.exists)
+    takeScreenshot(named: "effects_menu_on")
     XCTAssertTrue(allOff.isEnabled)
     app.buttons["Done"].tap()
 

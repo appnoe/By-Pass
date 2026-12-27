@@ -20,7 +20,20 @@ enum Effect: String, CaseIterable, Sendable {
 
   var defaultsKey: String { "effect.\(rawValue)" }
 
-  var title: String {
+  /// In the order in which the menu shows them, four in a row.
+  static var groups: [(title: String, effects: [Effect])] {
+    [
+      (String(localized: "Suns"), [.fixedSuns, .blackHole, .supernova, .antigravity]),
+      (String(localized: "Planets"), [.collisions, .tides, .comets, .asteroids]),
+      (String(localized: "Space and time"), [.gravitationalWaves, .spacetimeGrid, .wormhole, .timeReversal]),
+      (String(localized: "Controls"), [.fingerGravity, .impactFeedback]),
+    ]
+  }
+
+  var title: String { tileTitle.replacing("\u{AD}", with: "") }
+
+  /// With soft hyphens where a long word may be divided.
+  var tileTitle: String {
     switch self {
     case .fixedSuns:          String(localized: "Stationary suns")
     case .collisions:         String(localized: "Shattering planets")

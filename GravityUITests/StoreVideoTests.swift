@@ -78,16 +78,9 @@ final class StoreVideoTests: XCTestCase {
     app.buttons[label("Effekte", "Effects")].tap()
     XCTAssertTrue(app.buttons[label("Alle aus", "All off")].waitForExistence(timeout: 5))
     wait(1)
-    let blackHole = app.switches[label("Schwarzes Loch", "Black hole")].firstMatch
-    if !blackHole.isHittable { app.tables.firstMatch.swipeUp(velocity: .slow) }
-    // the trailing end is the switch itself, wherever the element's frame starts
-    blackHole.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-    wait(4)
-    if UIDevice.current.userInterfaceIdiom == .pad {
-      // beside the popover a swipe would launch a planet
-      app.tables.firstMatch.swipeUp(velocity: .slow)
-    } else {
-      app.swipeUp(velocity: .slow)
+    for effect in ["blackHole", "comets"] {
+      app.descendants(matching: .any)["effect.\(effect)"].firstMatch.tap()
+      wait(3)
     }
     wait(2)
   }

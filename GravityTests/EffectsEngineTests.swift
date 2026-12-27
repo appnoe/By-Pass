@@ -26,6 +26,16 @@ final class EffectsEngineTests: XCTestCase {
 
   // MARK: - Settings
 
+  func test_effectGroups_containEveryEffectOnce() {
+    let grouped = Effect.groups.flatMap(\.effects)
+    XCTAssertEqual(grouped.count, Effect.allCases.count)
+    XCTAssertEqual(Set(grouped), Set(Effect.allCases))
+  }
+
+  func test_effectTitles_containNoSoftHyphens() {
+    XCTAssertFalse(Effect.allCases.contains { $0.title.contains("\u{AD}") })
+  }
+
   func test_effects_areOffByDefaultAndSwitchedIndividually() throws {
     let name = "EffectsEngineTests"
     let defaults = try XCTUnwrap(UserDefaults(suiteName: name))

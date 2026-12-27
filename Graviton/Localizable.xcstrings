@@ -261,7 +261,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Antischwerkraft"
+            "value": "Antischwer­kraft"
           }
         }
       }
@@ -294,7 +294,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Asteroidenschauer"
+            "value": "Asteroiden­schauer"
           }
         }
       }
@@ -453,6 +453,17 @@
         }
       }
     },
+    "Controls": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bedienung"
+          }
+        }
+      }
+    },
     "Curved spacetime": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -591,7 +602,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gravitationswellen"
+            "value": "Gravitations­wellen"
           }
         }
       }
@@ -849,6 +860,17 @@
         }
       }
     },
+    "Planets": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Planeten"
+          }
+        }
+      }
+    },
     "Planets too close to a sun are stretched and torn into a stream of debris.": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -1036,6 +1058,17 @@
         }
       }
     },
+    "Space and time": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raum und Zeit"
+          }
+        }
+      }
+    },
     "Speed of time": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -1091,6 +1124,17 @@
         }
       }
     },
+    "Suns": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sonnen"
+          }
+        }
+      }
+    },
     "Suns become black holes that bend starlight and swallow planets.": {
       "extractionState": "extracted_with_value",
       "localizations": {
@@ -1131,6 +1175,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "T ≈ …"
+          }
+        }
+      }
+    },
+    "Tap an effect to switch it on or off.": {
+      "extractionState": "extracted_with_value",
+      "localizations": {
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tippe auf einen Effekt, um ihn ein- oder auszuschalten."
           }
         }
       }
@@ -1218,7 +1273,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Gezeitenkräfte"
+            "value": "Gezeiten­kräfte"
           }
         }
       }
