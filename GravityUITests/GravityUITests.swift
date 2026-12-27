@@ -18,6 +18,7 @@ final class GravityUITests: XCTestCase {
     app.launchArguments += [
       "-hasSeenOnboarding", "YES",
       "-soundEnabled", "NO",
+      "-com.apple.TipKit.HideAllTips", "1",
       "-AppleLanguages", "(en)",
       "-AppleLocale", "en_US",
     ]
@@ -46,6 +47,40 @@ final class GravityUITests: XCTestCase {
     app.buttons["Fast forward"].tap()
 
     takeScreenshot(named: "dock_portrait")
+  }
+
+  /// Tips point at controls, which stay usable meanwhile.
+  func test_tips_appearAndGiveWay() throws {
+    app.terminate()
+    let index = try XCTUnwrap(app.launchArguments.firstIndex(of: "-com.apple.TipKit.HideAllTips"))
+    app.launchArguments[index] = "-com.apple.TipKit.ShowAllTips"
+    app.launch()
+    let effectsTip = app.staticTexts["Try cosmic effects"]
+    XCTAssertTrue(effectsTip.waitForExistence(timeout: 20))
+    sleep(1)
+    takeScreenshot(named: "tip_effects")
+    app.buttons["3 suns"].tap()
+    XCTAssertTrue(app.buttons["3 suns"].isSelected)
+    XCTAssertTrue(effectsTip.exists)
+
+    app.buttons["Effects"].tap()
+    XCTAssertTrue(effectTile("fixedSuns").waitForExistence(timeout: 5))
+    XCTAssertFalse(effectsTip.exists)
+    app.buttons["Done"].tap()
+
+    let solarSystem = app.buttons["Solar system"]
+    XCTAssertTrue(effectTile("fixedSuns").waitForNonExistence(timeout: 5))
+    solarSystem.tap()
+    XCTAssertTrue(app.staticTexts["Speed up time"].waitForExistence(timeout: 10))
+    sleep(1)
+    takeScreenshot(named: "tip_time")
+    app.buttons["Speed of time"].tap()
+    let rate = app.buttons["1 day per second"]
+    XCTAssertTrue(rate.waitForExistence(timeout: 3))
+    rate.tap()
+    app.buttons["Back to the simulation"].tap()
+    XCTAssertTrue(solarSystem.waitForExistence(timeout: 5))
+    XCTAssertTrue(app.buttons["Clear"].isHittable)
   }
 
   func test_dock_isReachableInLandscape() throws {

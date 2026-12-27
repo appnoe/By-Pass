@@ -3,6 +3,7 @@
 
 import UIKit
 import AVFAudio
+import TipKit
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -12,6 +13,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     // Background music mixes with other audio and respects the silent switch
     try? AVAudioSession.sharedInstance().setCategory(.ambient)
     UserDefaults.standard.register(defaults: ["soundEnabled": true])
+    try? Tips.configure()
     return true
   }
 

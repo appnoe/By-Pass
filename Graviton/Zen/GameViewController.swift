@@ -6,6 +6,7 @@ import SpriteKit
 import GameplayKit
 import ReplayKit
 import Photos
+import TipKit
 
 class GameViewController: UIViewController {
 
@@ -19,6 +20,15 @@ class GameViewController: UIViewController {
 
   var contentView: GameView { view as! GameView }
   private var onboardingOverlay: OnboardingOverlayView?
+  private lazy var tips = TipPresenter(controller: self, steps: [
+    .init(tip: .effects, anchor: contentView.effectsButton),
+    .init(tip: .solarSystem, anchor: contentView.solarSystemButton),
+    .init(tip: .capture, anchor: contentView.captureButton),
+    .init(tip: .learningMode, anchor: contentView.learningButton),
+  ], canShow: { [weak self] in
+    // not over the introduction and not in the user's video
+    self?.onboardingOverlay == nil && self?.isRecording == false
+  })
 
   override func loadView() {
     let contentView = GameView(frame: .zero)
@@ -84,6 +94,11 @@ class GameViewController: UIViewController {
     } else {
       gameScene?.random(direction: .random)
     }
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    tips.start()
   }
 
   override func viewWillLayoutSubviews() {
@@ -202,7 +217,7 @@ extension GameViewController {
       // keep the simulation visible while trying out effects
       sheet.largestUndimmedDetentIdentifier = fitting
     }
-    present(menu, animated: true)
+    tips.makeWay { [weak self] in self?.present(menu, animated: true) }
   }
 
   private func animateSceneShift() {
@@ -246,7 +261,7 @@ extension GameViewController {
   /// presented at a time.
   private func presentReplacingMenu(_ controller: UIViewController) {
     guard let menu = presentedViewController as? EffectsViewController else {
-      present(controller, animated: true)
+      tips.makeWay { [weak self] in self?.present(controller, animated: true) }
       return
     }
     menu.dismiss(animated: true) { [weak self] in self?.present(controller, animated: true) }
@@ -295,7 +310,8 @@ extension GameViewController {
 
   /// The simulation rests while the solar system is on screen.
   @objc func solarSystemTapped(_ sender: UIButton) {
-    guard presentedViewController == nil || presentedViewController is EffectsViewController else { return }
+    guard presentedViewController == nil || presentedViewController is EffectsViewController
+      || presentedViewController is TipUIPopoverViewController else { return }
     gameScene?.setSound(enabled: false)
     contentView.skView.isPaused = true
     // VoiceOver would still find the controls behind the new screen
