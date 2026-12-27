@@ -173,6 +173,16 @@ final class OrbitTrailTests: XCTestCase {
     let oldest = try XCTUnwrap(planet.trail.samples.first)
     XCTAssertEqual(oldest.time, 40 - OrbitTrail.lifetime, accuracy: 0.1)
     XCTAssertEqual(planet.trail.children.count, planet.trail.pieceCount)
+    XCTAssertLessThan(planet.trail.pieceCount, planet.trail.samples.count / 60)
+
+    // still one line from the oldest sample to the planet
+    var points: [CGPoint] = []
+    for case let node as SKShapeNode in planet.trail.children {
+      node.path?.applyWithBlock { points.append($0.pointee.points[0]) }
+    }
+    for point in points { XCTAssertEqual(hypot(point.x, point.y), 200, accuracy: 0.1) }
+    let times = planet.trail.samples.map(\.time)
+    for (a, b) in zip(times, times.dropFirst()) { XCTAssertTrue(b >= a && b - a < 0.05) }
   }
 
   func test_line_isNotDrawnThroughAWormhole() {

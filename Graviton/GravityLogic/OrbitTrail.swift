@@ -3,8 +3,10 @@ import SpriteKit
 /// The line a planet leaves behind. It is drawn as vector paths, so it stays as
 /// fine as the display allows, whatever size the scene is shown at.
 ///
-/// The line consists of pieces. Only the first and the last one change from frame
-/// to frame, everything in between is left alone and costs no CPU time.
+/// The line consists of pieces, because SpriteKit cuts a path into triangles anew
+/// whenever it changes. Only the short pieces at both ends change from frame to
+/// frame. The long ones in between take up a short piece now and then, so that
+/// there are few nodes to draw.
 @MainActor
 final class OrbitTrail: SKNode {
 
@@ -39,7 +41,8 @@ final class OrbitTrail: SKNode {
   /// Distance between two samples in scene points; the curve between them follows
   /// the direction of flight.
   static let spacing: CGFloat = 6
-  static let samplesPerPiece = 64
+  static let samplesPerPiece = 128
+  static let samplesAtTheEnds = 8
   /// How far the drawn line may stray from the curve, in scene points.
   static let tolerance: CGFloat = 0.05
 
@@ -70,9 +73,10 @@ final class OrbitTrail: SKNode {
       let isFarEnough = hypot(position.x - previous.position.x, position.y - previous.position.y) >= OrbitTrail.spacing
       if isFarEnough { pieces[pieces.count - 1].samples.append(sample) }
       redraw(pieces.count - 1)
-      if last.color != color || pieces[pieces.count - 1].samples.count >= OrbitTrail.samplesPerPiece {
+      if last.color != color || pieces[pieces.count - 1].samples.count >= OrbitTrail.samplesAtTheEnds {
         // the new piece starts where the old one ends
         if !isFarEnough { pieces[pieces.count - 1].samples.append(sample) }
+        mergeLastPiece()
         addPiece(color: color, start: sample)
       }
     } else {
@@ -106,19 +110,50 @@ final class OrbitTrail: SKNode {
     removeExpired(now: now)
   }
 
+  /// Joins the last piece with the one before, unless that would get too long.
+  private func mergeLastPiece() {
+    guard pieces.count > 1, let last = pieces.last, !last.isAfterJump else { return }
+    let index = pieces.count - 2
+    guard pieces[index].color == last.color,
+          pieces[index].samples.count + last.samples.count <= OrbitTrail.samplesPerPiece else { return }
+    pieces[index].samples += last.samples.dropFirst()
+    last.node.removeFromParent()
+    pieces.removeLast()
+    redraw(index)
+  }
+
+  /// Cuts a short piece off the old end, so that only this one has to be redrawn
+  /// while it disappears.
+  private func splitFirstPiece() {
+    let first = pieces[0]
+    let cut = OrbitTrail.samplesAtTheEnds
+    guard first.samples.count > 2 * cut else { return }
+    let end = Piece(node: makeNode(color: first.color), color: first.color, isAfterJump: first.isAfterJump,
+                    samples: Array(first.samples[...cut]))
+    pieces[0] = Piece(node: first.node, color: first.color, isAfterJump: false, samples: Array(first.samples[cut...]))
+    pieces.insert(end, at: 0)
+    redraw(1)
+  }
+
   private func addPiece(color: UIColor, start: Sample, isAfterJump: Bool = false) {
+    pieces.append(Piece(node: makeNode(color: color), color: color, isAfterJump: isAfterJump, samples: [start]))
+  }
+
+  private func makeNode(color: UIColor) -> SKShapeNode {
     let node = SKShapeNode()
     node.strokeColor = color
     node.lineWidth = lineWidth
-    node.lineJoin = .round
+    node.lineJoin = .miter // the bends are tiny, round joins would only cost triangles
+    node.miterLimit = 2
     node.alpha = 0.7
     addChild(node)
-    pieces.append(Piece(node: node, color: color, isAfterJump: isAfterJump, samples: [start]))
+    return node
   }
 
   private func removeExpired(now: CGFloat) {
     var isChanged = false
     while let sample = pieces.first?.samples.first, now - sample.birth > OrbitTrail.lifetime {
+      splitFirstPiece()
       if pieces[0].samples.count > 2 || (pieces.count == 1 && pieces[0].samples.count == 2) {
         pieces[0].samples.removeFirst()
         isChanged = true
