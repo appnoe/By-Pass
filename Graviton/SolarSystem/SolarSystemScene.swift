@@ -349,11 +349,13 @@ final class SolarSystemScene: SKScene {
   /// A name only appears where it covers neither another marker nor another name.
   private func hideCrowdedLabels() {
     let nodes = SolarBody.allCases.compactMap { bodyNodes[$0] }
+    let webb = webbLayer.markerFrames
     var names: [CGRect] = []
     for node in nodes {
       guard let frame = node.labelFrame else { continue }
       let isCovering = names.contains { $0.intersects(frame) }
         || nodes.contains { $0 !== node && $0.markerFrame?.intersects(frame) == true }
+        || webb.contains { $0.intersects(frame) }
       if isCovering { node.hideLabel() } else { names.append(frame) }
     }
     names += webbLayer.placeLabels(avoiding: names + nodes.compactMap(\.markerFrame))

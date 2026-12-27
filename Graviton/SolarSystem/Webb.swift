@@ -148,7 +148,7 @@ final class WebbLayer: SKNode {
   func update(camera: SolarCamera, earth: SIMD3<Double>, days: Double, isVisible: Bool, clearArea: CGRect, dt: Double) {
     let l2 = WebbPath.l2(at: days)
     // from far away it would sit on the dot that marks the Earth
-    let closeness = min(max((camera.points(simd_length(l2)) - 24) / 24, 0), 1)
+    let closeness = min(max((camera.points(simd_length(l2)) - 12) / 8, 0), 1)
     let step = CGFloat(dt * 3)
     visibility += min(max((isVisible ? 1 : 0) - visibility, -step), step)
     alpha = visibility * closeness
@@ -204,6 +204,14 @@ final class WebbLayer: SKNode {
       }
     }
     return places
+  }
+
+  /// Places of the telescope and of L2 in the scene that can be seen.
+  var markerFrames: [CGRect] {
+    guard !isHidden else { return [] }
+    return [telescope, cross].filter { !$0.isHidden }.map {
+      CGRect(x: position.x + $0.position.x - 5, y: position.y + $0.position.y - 5, width: 10, height: 10)
+    }
   }
 
   /// Place of the telescope in the scene, nil while it cannot be seen.
