@@ -116,11 +116,24 @@ final class SolarViewMenu: UIVisualEffectView {
     sourceLabel.font = font(.caption2)
   }
 
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard bounds.width > 0 else { return }
+    for group in tileGroups {
+      let gaps = SolarViewMenu.spacing * CGFloat(group.count - 1)
+      let width = (bounds.width - 2 * SolarViewMenu.margin - gaps) / CGFloat(group.count)
+      group.forEach { $0.wrapName(forTileWidth: width) }
+    }
+  }
+
+  /// Tiles that share a row.
+  private var tileGroups: [[HUDTile]] { isLow ? [tiles] : [Array(tiles.prefix(3)), Array(tiles.suffix(2))] }
+
   private func arrange() {
     titleLabel.isHidden = isLow
     width.constant = isLow ? 600 : 400
     tileRows.arrangedSubviews.forEach { $0.removeFromSuperview() }
-    for group in isLow ? [tiles] : [Array(tiles.prefix(3)), Array(tiles.suffix(2))] {
+    for group in tileGroups {
       group.forEach { $0.setWide(false, minimumHeight: isLow ? 62 : 74) }
       let row = UIStackView(arrangedSubviews: group)
       row.distribution = .fillEqually

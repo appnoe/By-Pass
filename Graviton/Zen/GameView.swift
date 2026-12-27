@@ -32,6 +32,7 @@ enum HUDStyle {
   static let glassTint = UIColor(red: 0.05, green: 0.06, blue: 0.13, alpha: 0.6)
 
   /// Dark glass panel around the given content.
+  @MainActor
   static func glassPanel(containing content: UIView, inset: CGFloat = 5, radius: CGFloat = 28) -> UIVisualEffectView {
     let effect = UIGlassEffect()
     effect.tintColor = glassTint
@@ -54,6 +55,7 @@ enum HUDStyle {
   }
 
   /// Thin line that separates groups of controls within a panel.
+  @MainActor
   static func divider(isVertical: Bool) -> UIView {
     let line = UIView()
     line.backgroundColor = UIColor.white.withAlphaComponent(0.14)
@@ -61,12 +63,16 @@ enum HUDStyle {
       line.widthAnchor.constraint(equalToConstant: 1).isActive = true
       line.heightAnchor.constraint(equalToConstant: 26).isActive = true
     } else {
-      line.heightAnchor.constraint(equalToConstant: 1).isActive = true
+      let height = line.heightAnchor.constraint(equalToConstant: 1)
+      // gives way while the line is hidden in a stack
+      height.priority = UILayoutPriority(999)
+      height.isActive = true
     }
     return line
   }
 
   /// Springy feedback while a control is held down.
+  @MainActor
   static func animatePress(of view: UIView, pressed: Bool) {
     UIView.animate(withDuration: pressed ? 0.12 : 0.4, delay: 0,
                    usingSpringWithDamping: pressed ? 1 : 0.5, initialSpringVelocity: 0,

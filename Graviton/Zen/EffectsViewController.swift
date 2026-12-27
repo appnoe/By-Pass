@@ -401,6 +401,13 @@ class HUDTile: UIControl {
     symbolView.preferredSymbolConfiguration = UIImage.SymbolConfiguration(pointSize: font.pointSize * 1.75, weight: .medium)
   }
 
+  /// Wraps the name for a tile of this width with the symbol above. On its own
+  /// the label can keep the height from a layout in which there was more room.
+  func wrapName(forTileWidth width: CGFloat) {
+    let available = width - 2 * HUDTile.inset
+    if label.preferredMaxLayoutWidth != available { label.preferredMaxLayoutWidth = available }
+  }
+
   /// Width in which no word of the name has to be broken.
   func minimumWidth(isWide: Bool) -> CGFloat {
     guard isWide else { return widestWord + 2 * HUDTile.inset }

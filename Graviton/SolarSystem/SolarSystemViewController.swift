@@ -54,6 +54,7 @@ final class SolarSystemViewController: UIViewController {
 
   private let infoPanel = SolarInfoPanel()
   private let picker = SolarTargetPicker()
+  private let pickerDivider = HUDStyle.divider(isVertical: false)
   private let viewMenu = SolarViewMenu()
   private var bottomArea = UIStackView()
   private var portraitPanel: [NSLayoutConstraint] = []
@@ -154,7 +155,7 @@ final class SolarSystemViewController: UIViewController {
                                                HUDStyle.divider(isVertical: true), closeButton])
     tools.alignment = .center
     tools.spacing = 2
-    let content = UIStackView(arrangedSubviews: [picker, HUDStyle.divider(isVertical: false), tools])
+    let content = UIStackView(arrangedSubviews: [picker, pickerDivider, tools])
     content.axis = .vertical
     content.spacing = 3
     let panel = HUDStyle.glassPanel(containing: content)
@@ -176,10 +177,13 @@ final class SolarSystemViewController: UIViewController {
     // beside the planet, there is no room for both on top of each other
     landscapePanel = [infoPanel.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: 10),
                       infoPanel.widthAnchor.constraint(equalToConstant: 250)]
+    let pickerHeight = picker.heightAnchor.constraint(equalToConstant: 42)
+    // gives way while the row is hidden
+    pickerHeight.priority = UILayoutPriority(999)
     NSLayoutConstraint.activate([
       bottomArea.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor, constant: -12),
       bottomArea.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-      picker.heightAnchor.constraint(equalToConstant: 42),
+      pickerHeight,
       panel.widthAnchor.constraint(lessThanOrEqualTo: safeArea.widthAnchor, constant: -20),
       viewMenu.widthAnchor.constraint(lessThanOrEqualTo: safeArea.widthAnchor, constant: -20),
 
@@ -193,8 +197,9 @@ final class SolarSystemViewController: UIViewController {
 
   private func arrangePanel() {
     viewMenu.isLow = isLow
-    // there is no room for both on top of each other
-    infoPanel.isHidden = isLow && !viewMenu.isHidden
+    // there is no room for all of them on top of each other
+    let isCramped = isLow && !viewMenu.isHidden
+    for row in [infoPanel, picker, pickerDivider] where row.isHidden != isCramped { row.isHidden = isCramped }
     let isCompact = view.bounds.width < 360
     [viewButton, soundButton, infoButton, closeButton].forEach { $0.isCompact = isCompact }
     timeButton.showsSymbol = !isCompact
@@ -221,7 +226,7 @@ final class SolarSystemViewController: UIViewController {
     super.viewDidLayoutSubviews()
     let bottom = bottomArea.convert(bottomArea.bounds, to: view).minY
     let top = isLow ? view.safeAreaInsets.top : infoPanel.frame.maxY
-    let area = CGRect(x: 0, y: top, width: view.bounds.width, height: max(bottom - top, 100))
+    let area = CGRect(x: 0, y: top, width: view.bounds.width, height: max(bottom - top, 60))
     scene.layout(size: view.bounds.size, clearArea: area.insetBy(dx: 6, dy: 6))
   }
 
@@ -730,15 +735,28 @@ private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
       buttons.append((target, button))
     }
 
-    let stack = UIStackView(arrangedSubviews: buttons.map(\.button))
-    stack.translatesAutoresizingMaskIntoConstraints = false
+    // not a stack view: that would give every name the room of the longest one
+    let row = UIView()
+    row.translatesAutoresizingMaskIntoConstraints = false
+    var previousEdge = row.leadingAnchor
+    for (_, button) in buttons {
+      button.translatesAutoresizingMaskIntoConstraints = false
+      row.addSubview(button)
+      NSLayoutConstraint.activate([
+        button.leadingAnchor.constraint(equalTo: previousEdge),
+        button.topAnchor.constraint(equalTo: row.topAnchor),
+        button.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+      ])
+      previousEdge = button.trailingAnchor
+    }
+    previousEdge.constraint(equalTo: row.trailingAnchor).isActive = true
     scrollView.translatesAutoresizingMaskIntoConstraints = false
     scrollView.showsHorizontalScrollIndicator = false
     scrollView.contentInset = UIEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
     scrollView.delegate = self
-    scrollView.addSubview(stack)
+    scrollView.addSubview(row)
     addSubview(scrollView)
-    let fitting = widthAnchor.constraint(equalTo: stack.widthAnchor, constant: 8)
+    let fitting = widthAnchor.constraint(equalTo: row.widthAnchor, constant: 8)
     // below the resistance of the names against being squeezed
     fitting.priority = UILayoutPriority(500)
     NSLayoutConstraint.activate([
@@ -747,11 +765,11 @@ private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
       scrollView.leadingAnchor.constraint(equalTo: leadingAnchor),
       scrollView.bottomAnchor.constraint(equalTo: bottomAnchor),
       scrollView.trailingAnchor.constraint(equalTo: trailingAnchor),
-      stack.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
-      stack.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
-      stack.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
-      stack.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
-      stack.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor),
+      row.topAnchor.constraint(equalTo: scrollView.contentLayoutGuide.topAnchor),
+      row.leadingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.leadingAnchor),
+      row.bottomAnchor.constraint(equalTo: scrollView.contentLayoutGuide.bottomAnchor),
+      row.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor),
+      row.heightAnchor.constraint(equalTo: scrollView.frameLayoutGuide.heightAnchor),
     ])
   }
 
