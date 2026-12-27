@@ -40,6 +40,8 @@ final class OrbitTrail: SKNode {
   /// the direction of flight.
   static let spacing: CGFloat = 6
   static let samplesPerPiece = 64
+  /// How far the drawn line may stray from the curve, in scene points.
+  static let tolerance: CGFloat = 0.05
 
   private var pieces: [Piece] = []
   /// Where the planet is now, ahead of the last sample.
@@ -151,7 +153,8 @@ final class OrbitTrail: SKNode {
     guard distance > 0.01 else { return }
     let u = start.direction, v = end.direction
     let bend = abs(atan2(u.dx * v.dy - u.dy * v.dx, u.dx * v.dx + u.dy * v.dy))
-    let steps = min(max(Int((bend / 0.08).rounded(.up)), 1), 16)
+    // a chord strays from its arc by distance * bend / 8, n chords by 1 / n² of that
+    let steps = min(max(Int((distance * bend / 8 / tolerance).squareRoot().rounded(.up)), 1), 16)
     for step in 1..<steps {
       let t = CGFloat(step) / CGFloat(steps)
       let s = 1 - t

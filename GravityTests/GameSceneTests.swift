@@ -137,6 +137,25 @@ final class OrbitTrailTests: XCTestCase {
     XCTAssertEqual(points.last?.y ?? 0, planet.position.y, accuracy: 0.01)
   }
 
+  func test_line_staysRoundWhenSamplesAreFarApart() {
+    // fast forward at a low frame rate: 20 points and 0.1 radians per frame
+    let planet = makePlanet()
+    for index in 0...30 {
+      place(planet, at: CGFloat(index) * 0.05)
+      layer.update(planets: [planet], time: CGFloat(index) * 0.05, realTime: frame,
+                   isRewinding: false, displayScale: 1)
+    }
+
+    for path in paths(of: planet) {
+      var last: CGPoint?
+      path.applyWithBlock { element in
+        let point = element.pointee.points[0]
+        if let last { XCTAssertEqual(hypot(point.x + last.x, point.y + last.y) / 2, 200, accuracy: 0.1) }
+        last = point
+      }
+    }
+  }
+
   func test_line_isEquallyThinOnEveryDisplay() throws {
     let planet = makePlanet()
     for scale in [0.65, 1.83] {
