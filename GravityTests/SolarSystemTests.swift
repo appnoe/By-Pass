@@ -256,6 +256,18 @@ final class SolarSystemTests: XCTestCase {
     XCTAssertEqual(scene.camera2D.project(place).y, 90, accuracy: 1e-6)
   }
 
+  func test_tiltGesture_needsBothFingersToMoveTheSameWay() {
+    func isTilt(_ a: (Double, Double), _ b: (Double, Double)) -> Bool {
+      TiltGestureRecognizer.isTilt([CGVector(dx: a.0, dy: a.1), CGVector(dx: b.0, dy: b.1)])
+    }
+    XCTAssertTrue(isTilt((0, -10), (1, -10)))
+    XCTAssertTrue(isTilt((0, 16), (0, 5)), "one finger may lag behind")
+    XCTAssertFalse(isTilt((0, -20), (0, 0)), "one finger rests")
+    XCTAssertFalse(isTilt((0, -20), (0, -1)), "a resting finger trembles")
+    XCTAssertFalse(isTilt((0, -20), (0, 8)), "moving apart")
+    XCTAssertFalse(isTilt((12, 5), (12, 5)), "sideways")
+  }
+
   func test_moons_neverHideBehindTheirPlanet() {
     var camera = SolarCamera()
     camera.tilt = SolarCamera.steepestTilt

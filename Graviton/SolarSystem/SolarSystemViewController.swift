@@ -1,5 +1,6 @@
 import SpriteKit
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 import simd
 
 /// Texts with numbers for the solar system mode.
@@ -224,11 +225,7 @@ final class SolarSystemViewController: UIViewController {
     skView.addGestureRecognizer(pan)
     // fingers moving side by side tilt, fingers moving apart zoom: whichever
     // is recognized first keeps the touches
-    let tilt = UIPanGestureRecognizer(target: self, action: #selector(handleTilt(_:)))
-    tilt.minimumNumberOfTouches = 2
-    tilt.maximumNumberOfTouches = 2
-    tilt.delegate = self
-    skView.addGestureRecognizer(tilt)
+    skView.addGestureRecognizer(TiltGestureRecognizer(target: self, action: #selector(handleTilt(_:))))
     skView.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:))))
     skView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap(_:))))
   }
@@ -548,16 +545,45 @@ final class SolarSystemViewController: UIViewController {
   }
 }
 
-// MARK: - UIGestureRecognizerDelegate
+// MARK: - TiltGestureRecognizer
 
-extension SolarSystemViewController: UIGestureRecognizerDelegate {
+/// Two fingers moving up or down side by side. If only one of them moves, or
+/// they move apart, the touches are left to the pinch.
+final class TiltGestureRecognizer: UIPanGestureRecognizer, UIGestureRecognizerDelegate {
 
-  /// Only the gesture that tilts asks here. Two fingers that wander sideways
-  /// can still become a pinch.
+  private var starts: [(touch: UITouch, point: CGPoint)] = []
+
+  override init(target: Any?, action: Selector?) {
+    super.init(target: target, action: action)
+    minimumNumberOfTouches = 2
+    maximumNumberOfTouches = 2
+    delegate = self
+  }
+
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+    starts += touches.map { ($0, $0.location(in: view)) }
+    super.touchesBegan(touches, with: event)
+  }
+
+  override func reset() {
+    super.reset()
+    starts = []
+  }
+
   func gestureRecognizerShouldBegin(_ recognizer: UIGestureRecognizer) -> Bool {
-    guard let pan = recognizer as? UIPanGestureRecognizer else { return true }
-    let translation = pan.translation(in: skView)
-    return abs(translation.y) > abs(translation.x)
+    TiltGestureRecognizer.isTilt(starts.map { start in
+      let point = start.touch.location(in: view)
+      return CGVector(dx: point.x - start.point.x, dy: point.y - start.point.y)
+    })
+  }
+
+  /// Whether fingers that moved this far mean to tilt. A resting finger
+  /// trembles a little, and one of two moving fingers may lag behind.
+  static func isTilt(_ moves: [CGVector]) -> Bool {
+    guard moves.count == 2 else { return false }
+    let (first, second) = (moves[0], moves[1])
+    return first.dy * second.dy > 0 && min(abs(first.dy), abs(second.dy)) > 3
+      && abs(first.dy + second.dy) > abs(first.dx + second.dx)
   }
 }
 
