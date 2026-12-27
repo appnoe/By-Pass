@@ -19,7 +19,7 @@ struct SolarCamera {
   /// How much the plane of the Earth's orbit is foreshortened.
   private(set) var cosine = 1.0
 
-  /// At this angle the Sun and the planets still never cover their own companions.
+  /// At this angle the Sun still never covers a planet.
   static let steepestTilt = 75 * Double.pi / 180
 
   /// Visible part of the scene; the camera's centre is at its origin.

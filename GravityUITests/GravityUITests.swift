@@ -331,6 +331,20 @@ final class GravityUITests: XCTestCase {
       takeScreenshot(named: "solar_\(name)")
     }
 
+    for (planet, moon) in [("Earth", "Moon"), ("Mars", "Phobos"), ("Saturn", "Titan"), ("Uranus", "Miranda"), ("Neptune", "Triton")] {
+      app.buttons[planet].tap()
+      let overview = app.buttons[planet == "Mars" || planet == "Saturn" || planet == "Uranus" ? "With moons" : "With moon"]
+      XCTAssertTrue(overview.waitForExistence(timeout: 3))
+      overview.tap()
+      sleep(4)
+      XCTAssertTrue(title.label.hasPrefix("\(planet) and its moon"))
+      takeScreenshot(named: "solar_\(planet)_moons")
+      app.buttons[moon].tap()
+      sleep(4)
+      XCTAssertEqual(title.label, moon)
+      takeScreenshot(named: "solar_\(moon)")
+    }
+
     app.buttons["Info"].tap()
     let imprint = app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'HRB 74943'")).firstMatch
     XCTAssertTrue(imprint.waitForExistence(timeout: 5))

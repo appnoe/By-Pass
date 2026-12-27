@@ -11,6 +11,26 @@
         }
       }
     },
+    "%@ and its moon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mit Mond"
+          }
+        }
+      }
+    },
+    "%@ and its moons" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ mit Monden"
+          }
+        }
+      }
+    },
     "%@ AU" : {
       "localizations" : {
         "de" : {
@@ -691,6 +711,16 @@
         }
       }
     },
+    "Iapetus orbits farther out. The many small moons are not shown." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Iapetus kreist weiter außen. Die vielen kleinen Monde fehlen hier."
+          }
+        }
+      }
+    },
     "Impact sound and vibration" : {
       "localizations" : {
         "de" : {
@@ -1111,6 +1141,16 @@
         }
       }
     },
+    "Sizes and distances share the same scale. Tap a moon to fly there." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Größen und Entfernungen haben denselben Maßstab. Tippe auf einen Mond, um hinzufliegen."
+          }
+        }
+      }
+    },
     "Sizes and distances share the same scale. Tap a planet to fly there." : {
       "localizations" : {
         "de" : {
@@ -1351,6 +1391,16 @@
         }
       }
     },
+    "The many small moons are not shown." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die vielen kleinen Monde fehlen hier."
+          }
+        }
+      }
+    },
     "The solar wind blows a bubble into interstellar space. It ends about 120 AU from the Sun. Its true shape is not known exactly." : {
       "localizations" : {
         "de" : {
@@ -1507,6 +1557,26 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wo das Reich der Sonne endet"
+          }
+        }
+      }
+    },
+    "With moon" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Mond"
+          }
+        }
+      }
+    },
+    "With moons" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit Monden"
           }
         }
       }

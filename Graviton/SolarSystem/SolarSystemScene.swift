@@ -13,12 +13,14 @@ final class SolarSystemScene: SKScene {
   /// What the camera shows. All of them follow the motion of the body.
   enum Target: Equatable {
     case allPlanets, innerPlanets, heliosphere, body(SolarBody)
+    /// A planet with the orbits of its large moons.
+    case moons(SolarBody)
     /// The Earth with room for the geostationary satellites, or for Starlink.
     case satellites, starlink
 
     var body: SolarBody {
       switch self {
-      case .body(let body): body
+      case .body(let body), .moons(let body): body
       case .satellites, .starlink: .earth
       default: .sun
       }
@@ -33,6 +35,19 @@ final class SolarSystemScene: SKScene {
       case .satellites:   97_000
       case .starlink:     17_500
       case .body(let body): body.extent * (body == .saturn ? 2.5 : 3.2)
+      case .moons(let planet):
+        // Iapetus is so far out that the inner moons of Saturn would not be seen
+        2.15 * (planet.moons.last { $0 != .iapetus }?.orbit(at: 0)?.semiMajorAxis ?? planet.extent)
+      }
+    }
+
+    /// At most this fast one can follow what is shown with the eyes.
+    var fastestRate: SolarTimeRate {
+      switch self {
+      case .moons(.mars), .body(.phobos), .body(.deimos): .hour
+      case .moons: .day
+      case .body(let body) where body.isMoon: .day
+      default: .year
       }
     }
   }
@@ -212,7 +227,7 @@ final class SolarSystemScene: SKScene {
     let side = Double(clearSide)
     let near = SolarBody.allCases.filter {
       let point = camera2D.project(positions[$0] ?? .zero)
-      return hypot(point.x, point.y) < 3 * camera2D.points($0.radius)
+      return hypot(point.x, point.y) < max(3 * camera2D.points($0.radius), 30)
     }
     return near.map { $0.radius / side }.max() ?? 2_000 / side
   }
@@ -428,12 +443,15 @@ final class SolarBodyNode: SKNode {
 
   /// Radius an orbit needs on screen before its body gets a ring and a name.
   static let labelDistance: CGFloat = 24
+  /// The same for moons: there is no crowd as around the sun.
+  static let moonDistance: CGFloat = 16
 
   /// Kilometres around the centre that the name keeps clear of.
   var surroundings = 0.0
 
-  private let body: SolarBody
+  let body: SolarBody
   private let color: UIColor
+  private let pole: SIMD3<Double>?
   private let orbitLine = SKShapeNode()
   private let ring = SKShapeNode(circleOfRadius: 8)
   private let dot = SKShapeNode(circleOfRadius: 1.6)
@@ -452,6 +470,7 @@ final class SolarBodyNode: SKNode {
     switch body {
     case .sun: 2.2
     case .saturn: 2.35
+    case .titan: 1.3
     default: 1.15
     }
   }
@@ -459,6 +478,7 @@ final class SolarBodyNode: SKNode {
   init(body: SolarBody) {
     self.body = body
     color = body.markerColor
+    pole = body.pole
     super.init()
     zPosition = body.isMoon ? 5 : 6
 
@@ -491,9 +511,17 @@ final class SolarBodyNode: SKNode {
     let radius = camera.points(body.radius)
     let orbitRadius = orbit.map { camera.points($0.semiMajorAxis) } ?? .infinity
     // moons only show up once they are clear of their planet
-    isHidden = body.isMoon && orbitRadius < SolarBodyNode.labelDistance
+    let nearest = body.isMoon ? SolarBodyNode.moonDistance : SolarBodyNode.labelDistance
+    isHidden = body.isMoon && orbitRadius < nearest
     guard !isHidden else { return }
     position = camera.project(worldPosition)
+    var isCovered = false
+    if body.isMoon, let parent = body.parent {
+      // in front of the planet's surface or behind it
+      let place = camera.turned(worldPosition - origin)
+      zPosition = place.z > 0 ? 7.1 : 5
+      isCovered = place.z < 0 && hypot(place.x, place.y) < parent.radius
+    }
 
     if let orbit {
       orbitLine.path = camera.path(of: orbit, around: origin)
@@ -505,15 +533,15 @@ final class SolarBodyNode: SKNode {
     let reach = radius * CGFloat(extent) + 40
     let isInView = camera.viewport.insetBy(dx: -reach, dy: -reach).contains(position)
     drawSurface(camera: camera, radius: radius, isInView: isInView, worldPosition: worldPosition,
-                spin: spin, pixel: pixel)
+                pole: pole ?? orbit?.normal ?? SIMD3(0, 0, 1), spin: spin, pixel: pixel)
 
-    let isSeparate = orbitRadius >= SolarBodyNode.labelDistance
+    let isSeparate = orbitRadius >= nearest
     let marker = 1 - min(max((radius - 2) / 6, 0), 1)
     ring.isHidden = !isInView || !isSeparate || marker <= 0
     ring.alpha = marker * 0.9
     dot.isHidden = !isInView || marker <= 0
     dot.alpha = marker
-    label.isHidden = !isInView || (body == .sun ? camera.points(SolarSystem.astronomicalUnit) < 60 : !isSeparate)
+    label.isHidden = !isInView || isCovered || (body == .sun ? camera.points(SolarSystem.astronomicalUnit) < 60 : !isSeparate)
     placeLabel(camera: camera, origin: origin, marker: marker)
   }
 
@@ -544,7 +572,7 @@ final class SolarBodyNode: SKNode {
   }
 
   private func drawSurface(camera: SolarCamera, radius: CGFloat, isInView: Bool, worldPosition: SIMD3<Double>,
-                           spin: Double, pixel: CGFloat) {
+                           pole: SIMD3<Double>, spin: Double, pixel: CGFloat) {
     guard isInView, radius > pixel / 2 else {
       if surface.parent != nil { surface.removeFromParent() }
       return
@@ -554,10 +582,13 @@ final class SolarBodyNode: SKNode {
     surface.size = CGSize(width: side, height: side)
     pixelUniform.floatValue = Float(min(pixel / radius, 0.5))
     spinUniform.floatValue = Float(spin)
+    let axis = SolarAxis(pole: camera.turned(pole))
+    surface.zRotation = CGFloat(axis.roll)
+    tiltUniform.floatValue = Float(axis.tilt)
     let toSun = simd_length(worldPosition) > 0 ? -simd_normalize(camera.turned(worldPosition)) : .zero
-    sunUniform.vectorFloat3Value = SIMD3<Float>(toSun)
-    // the view and the axis of the planet turn about the same direction
-    tiltUniform.floatValue = (look?.tilt ?? 0) - Float(camera.tilt)
+    // the sprite is rotated, the light is not
+    let (c, s) = (cos(axis.roll), sin(axis.roll))
+    sunUniform.vectorFloat3Value = SIMD3<Float>(SIMD3(toSun.x * c + toSun.y * s, toSun.y * c - toSun.x * s, toSun.z))
   }
 
   private func makeSurface() -> SKSpriteNode {
@@ -580,6 +611,23 @@ final class SolarBodyNode: SKNode {
   }
 }
 
+/// How the axis of a body lies on the screen, in the terms of `SolarShaders.body`.
+struct SolarAxis {
+  /// Rotation in the plane of the screen after which the pole leans straight down.
+  let roll: Double
+  /// Angle between the pole and the viewer, never exactly 90°: rings seen from
+  /// the edge would have no height at all.
+  let tilt: Double
+
+  /// - Parameter pole: x and y on the screen, z points at the viewer.
+  init(pole: SIMD3<Double>) {
+    let side = hypot(pole.x, pole.y)
+    roll = side > 1e-9 ? atan2(pole.x, -pole.y) : 0
+    let height = abs(pole.z) < 0.01 ? (pole.z < 0 ? -0.01 : 0.01) : pole.z
+    tilt = atan2(side, height)
+  }
+}
+
 extension SolarBody {
   var markerColor: UIColor {
     switch self {
@@ -593,7 +641,9 @@ extension SolarBody {
     case .uranus:   UIColor(red: 0.60, green: 0.90, blue: 0.92, alpha: 1)
     case .neptune:  UIColor(red: 0.48, green: 0.68, blue: 1.00, alpha: 1)
     case .io:       UIColor(red: 0.93, green: 0.84, blue: 0.45, alpha: 1)
-    case .moon, .europa, .ganymede, .callisto: UIColor(white: 0.78, alpha: 1)
+    case .titan:    UIColor(red: 0.95, green: 0.70, blue: 0.36, alpha: 1)
+    case .triton:   UIColor(red: 0.92, green: 0.80, blue: 0.77, alpha: 1)
+    default:        UIColor(white: 0.78, alpha: 1)
     }
   }
 }
