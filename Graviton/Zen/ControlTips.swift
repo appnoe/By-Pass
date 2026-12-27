@@ -31,6 +31,22 @@ struct ControlTip: Tip {
   static let view = ControlTip(
     id: "solar.view", titleText: "See more",
     messageText: "Habitable zone, light travel time, real satellites: show whatever interests you.")
+  // on the tiles behind the view button
+  static let satellites = ControlTip(
+    id: "solar.view.satellites", titleText: "Real satellites",
+    messageText: "See where the ISS and the GPS satellites are right now. Starlink is right next to it.")
+  static let lightTime = ControlTip(
+    id: "solar.view.lightTime", titleText: "Follow the light",
+    messageText: "Rings show how long sunlight travels to the planets.")
+  static let heliopause = ControlTip(
+    id: "solar.view.heliopause", titleText: "Where the Sun's realm ends",
+    messageText: "See how far the solar wind reaches, far beyond Neptune.")
+  static let temperature = ControlTip(
+    id: "solar.view.temperature", titleText: "Where life could exist",
+    messageText: "Colors show how warm it is. In the green band water can be liquid.")
+  static let brightness = ControlTip(
+    id: "solar.view.brightness", titleText: "Change the Sun",
+    messageText: "Make the Sun brighter or dimmer and watch the habitable zone move.")
 }
 
 /// Shows the tips of a screen one after another next to their controls. A tip
@@ -46,26 +62,39 @@ final class TipPresenter {
   }
 
   private static let firstDelay = Duration.seconds(2)
-  private static let pause = Duration.seconds(6)
+  private static let pause = Duration.seconds(3)
 
   private weak var controller: UIViewController?
   private let steps: [Step]
   /// No tip is on screen while this returns false.
   private let canShow: () -> Bool
+  /// A menu within the screen. While it is open, only its own controls get
+  /// tips: others would cover it.
+  private let openMenu: () -> UIView?
+  private var isMenuOpen = false
   private var task: Task<Void, Never>?
-  private var current: (tip: ControlTip, popover: TipUIPopoverViewController)?
+  private var current: (step: Step, popover: TipUIPopoverViewController)?
   private var nextTip = ContinuousClock.now
   /// A tip is fading in or out, UIKit cannot present anything else meanwhile.
   private var isInTransition = false
   private var waiting: [() -> Void] = []
 
-  init(controller: UIViewController, steps: [Step], canShow: @escaping () -> Bool = { true }) {
+  init(controller: UIViewController, steps: [Step], canShow: @escaping () -> Bool = { true },
+       openMenu: @escaping () -> UIView? = { nil }) {
     self.controller = controller
     self.steps = steps
     self.canShow = canShow
+    self.openMenu = openMenu
     for step in steps {
       let tip = step.tip
       step.anchor.addAction(UIAction { _ in tip.invalidate(reason: .actionPerformed) }, for: .touchUpInside)
+      if let slider = step.anchor as? UISlider {
+        slider.addAction(UIAction { _ in tip.invalidate(reason: .actionPerformed) }, for: [.touchUpOutside, .touchCancel])
+        // VoiceOver changes the value without a touch
+        slider.addAction(UIAction { [weak slider] _ in
+          if slider?.isTracking == false { tip.invalidate(reason: .actionPerformed) }
+        }, for: .valueChanged)
+      }
       // not when the menu opens: dismissing the tip would take the menu along
       (step.anchor as? MenuButton)?.onMenuClosed = { tip.invalidate(reason: .actionPerformed) }
     }
@@ -116,7 +145,14 @@ final class TipPresenter {
   private func update() {
     guard !isInTransition, let controller,
           !steps.contains(where: { ($0.anchor as? MenuButton)?.isShowingMenu == true }) else { return }
-    if let (tip, popover) = current {
+    let menu = openMenu()
+    if (menu != nil) != isMenuOpen {
+      isMenuOpen = menu != nil
+      // first a look at the menu, then the tips
+      nextTip = max(nextTip, .now + TipPresenter.firstDelay)
+    }
+    if let (step, popover) = current {
+      let tip = step.tip
       if popover.presentingViewController == nil {
         // closed without the button, for example with the VoiceOver gesture
         tip.invalidate(reason: .tipClosed)
@@ -124,7 +160,7 @@ final class TipPresenter {
         nextTip = .now + TipPresenter.pause
       } else if case .invalidated = tip.status {
         close(animated: true)
-      } else if !canShow() {
+      } else if !canShow() || !TipPresenter.isReachable(step.anchor, menu: menu) {
         close(animated: true)
       }
       return
@@ -136,8 +172,14 @@ final class TipPresenter {
     }
     guard ContinuousClock.now >= nextTip, !controller.isBeingPresented, !controller.isBeingDismissed,
           controller.view.window != nil,
-          let step = steps.first(where: { $0.tip.shouldDisplay && $0.anchor.window != nil }) else { return }
+          let step = steps.first(where: { $0.tip.shouldDisplay && TipPresenter.isReachable($0.anchor, menu: menu) }) else { return }
     show(step, in: controller)
+  }
+
+  /// Controls in a closed menu keep their window, only the menu is hidden.
+  private static func isReachable(_ anchor: UIView, menu: UIView?) -> Bool {
+    if let menu, !anchor.isDescendant(of: menu) { return false }
+    return anchor.window != nil && !sequence(first: anchor, next: \.superview).contains(where: \.isHidden)
   }
 
   private func show(_ step: Step, in controller: UIViewController) {
@@ -157,6 +199,6 @@ final class TipPresenter {
       isInTransition = false
       return
     }
-    current = (step.tip, popover)
+    current = (step, popover)
   }
 }

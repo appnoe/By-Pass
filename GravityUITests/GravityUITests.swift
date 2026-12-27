@@ -78,18 +78,28 @@ final class GravityUITests: XCTestCase {
 
     _ = waitForTip("Visit our solar system")
     solarSystem.tap()
-    let timeTip = waitForTip("Speed up time")
-    takeScreenshot(named: "tip_time")
+    let viewTip = waitForTip("See more")
+    takeScreenshot(named: "tip_view")
     // closing the screen takes the tip along
     back.tap()
     XCTAssertTrue(back.waitForNonExistence(timeout: 5))
-    XCTAssertFalse(timeTip.exists)
+    XCTAssertFalse(viewTip.exists)
 
     let captureTip = waitForTip("Photo or video")
     app.buttons["Close"].tap()
     XCTAssertTrue(captureTip.waitForNonExistence(timeout: 5))
     solarSystem.tap()
-    _ = waitForTip("Speed up time")
+    // the view menu opens although a tip points at its button
+    _ = waitForTip("See more")
+    app.buttons["View"].tap()
+    XCTAssertTrue(viewTip.waitForNonExistence(timeout: 5))
+
+    // the tips on the tiles come and go with the menu
+    let satellitesTip = waitForTip("Real satellites")
+    takeScreenshot(named: "tip_satellites")
+    app.buttons["View"].tap()
+    XCTAssertTrue(satellitesTip.waitForNonExistence(timeout: 5))
+    let timeTip = waitForTip("Speed up time")
     app.buttons["Speed of time"].tap()
     let rate = app.buttons["1 day per second"]
     XCTAssertTrue(rate.waitForExistence(timeout: 3))
@@ -98,15 +108,16 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(rate.isHittable)
     rate.tap()
     XCTAssertTrue(timeTip.waitForNonExistence(timeout: 5))
-    // the view menu opens although a tip points at its button
-    let viewTip = waitForTip("See more")
-    takeScreenshot(named: "tip_view")
     app.buttons["View"].tap()
-    XCTAssertTrue(viewTip.waitForNonExistence(timeout: 5))
+    for title in ["Real satellites", "Follow the light", "Where the Sun's realm ends", "Where life could exist", "Change the Sun"] {
+      let tip = waitForTip(title)
+      takeScreenshot(named: "tip_\(title)")
+      app.buttons["Close"].tap()
+      XCTAssertTrue(tip.waitForNonExistence(timeout: 5))
+    }
     XCTAssertTrue(viewTile("Light travel time").isHittable)
     back.tap()
     XCTAssertTrue(back.waitForNonExistence(timeout: 5))
-
     // used and closed tips never come back
     app.terminate()
     app.launchArguments.removeSubrange(index...index + 1)

@@ -63,11 +63,17 @@ final class SolarSystemViewController: UIViewController {
   private var music: SKAudioNode?
   private var hasAppeared = false
   private lazy var tips = TipPresenter(controller: self, steps: [
-    .init(tip: .time, anchor: timeButton, target: timeButton.content),
     .init(tip: .view, anchor: viewButton),
-  ], canShow: { [weak self] in
-    // would cover the menu
-    self?.viewMenu.isHidden ?? false
+    // these wait until the view menu is open
+    .init(tip: .satellites, anchor: viewMenu.satelliteTile),
+    .init(tip: .lightTime, anchor: viewMenu.lightTile),
+    .init(tip: .heliopause, anchor: viewMenu.heliopauseTile),
+    .init(tip: .temperature, anchor: viewMenu.temperatureTile),
+    .init(tip: .brightness, anchor: viewMenu.slider),
+    .init(tip: .time, anchor: timeButton, target: timeButton.content),
+  ], openMenu: { [weak self] in
+    guard let self, !viewMenu.isHidden else { return nil }
+    return viewMenu
   })
 
   private let satelliteFeed = SatelliteFeed.shared
