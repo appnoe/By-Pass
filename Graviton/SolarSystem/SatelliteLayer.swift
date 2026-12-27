@@ -33,7 +33,7 @@ final class SatelliteLayer: SKNode {
     }
   }
 
-  func update(camera: SolarCamera, earth: SIMD2<Double>, days: Double, isVisible: Bool, clearArea: CGRect, dt: Double) {
+  func update(camera: SolarCamera, earth: SIMD3<Double>, days: Double, isVisible: Bool, clearArea: CGRect, dt: Double) {
     // from far away all of them would sit on the dot that marks the Earth
     let reach = camera.points(42_164)
     let closeness = min(max((reach - 24) / 24, 0), 1)
@@ -46,7 +46,7 @@ final class SatelliteLayer: SKNode {
     guard !isHidden else { return }
     let visible = camera.viewport.offsetBy(dx: -position.x, dy: -position.y).insetBy(dx: -6, dy: -6)
     for swarm in swarms.values {
-      swarm.update(kmPerPoint: camera.kmPerPoint, visible: visible, days: days)
+      swarm.update(camera: camera, visible: visible, days: days)
     }
     labelArea = clearArea.offsetBy(dx: -position.x, dy: -position.y)
   }
@@ -69,7 +69,8 @@ final class SatelliteLayer: SKNode {
     swarms[group]?.dots.lazy.filter { !$0.isHidden }.map(\.position) ?? []
   }
 
-  /// Whether the Earth covers a point given relative to its centre in kilometres.
+  /// Whether the Earth covers a point given in kilometres relative to its
+  /// centre, with z pointing at the viewer.
   static func isBehindEarth(_ point: SIMD3<Double>) -> Bool {
     let radius = SolarBody.earth.radius
     return point.z < 0 && point.x * point.x + point.y * point.y < radius * radius
@@ -137,14 +138,14 @@ private final class Swarm: SKNode {
 
   required init?(coder aDecoder: NSCoder) { fatalError() }
 
-  func update(kmPerPoint: Double, visible: CGRect, days: Double) {
+  func update(camera: SolarCamera, visible: CGRect, days: Double) {
     if abs(days - ellipseDays) > 0.02 {
       ellipseDays = days
       ellipses = satellites.map { $0.ellipse(at: days) }
     }
     for index in satellites.indices {
-      let place = ellipses[index].point(at: satellites[index].anomaly(at: days))
-      let point = CGPoint(x: place.x / kmPerPoint, y: place.y / kmPerPoint)
+      let place = camera.turned(ellipses[index].point(at: satellites[index].anomaly(at: days)))
+      let point = CGPoint(x: place.x / camera.kmPerPoint, y: place.y / camera.kmPerPoint)
       let dot = dots[index]
       let isHidden = SatelliteLayer.isBehindEarth(place) || !visible.contains(point)
       if dot.isHidden != isHidden { dot.isHidden = isHidden }
@@ -153,7 +154,7 @@ private final class Swarm: SKNode {
     }
 
     if group == .iss, let ellipse = ellipses.first {
-      orbitLine.path = Swarm.path(of: ellipse, kmPerPoint: kmPerPoint)
+      orbitLine.path = Swarm.path(of: ellipse, camera: camera)
     }
   }
 
@@ -192,17 +193,17 @@ private final class Swarm: SKNode {
   }
 
   /// The part of an orbit that is not behind the Earth.
-  private static func path(of ellipse: ArtificialSatellite.Ellipse, kmPerPoint: Double) -> CGPath {
+  private static func path(of ellipse: ArtificialSatellite.Ellipse, camera: SolarCamera) -> CGPath {
     let path = CGMutablePath()
     var isDrawing = false
     let pieces = 360
     for index in 0...pieces {
-      let place = ellipse.point(at: Double(index) / Double(pieces) * 2 * .pi)
+      let place = camera.turned(ellipse.point(at: Double(index) / Double(pieces) * 2 * .pi))
       guard !SatelliteLayer.isBehindEarth(place) else {
         isDrawing = false
         continue
       }
-      let point = CGPoint(x: place.x / kmPerPoint, y: place.y / kmPerPoint)
+      let point = CGPoint(x: place.x / camera.kmPerPoint, y: place.y / camera.kmPerPoint)
       if isDrawing { path.addLine(to: point) } else { path.move(to: point) }
       isDrawing = true
     }

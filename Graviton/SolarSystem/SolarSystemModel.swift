@@ -125,8 +125,9 @@ enum SolarBody: String, CaseIterable, Sendable {
   /// Orbit around the parent at the given time, nil for the sun.
   func orbit(at days: Double) -> SolarOrbit? { elements?.orbit(at: days) }
 
-  /// Position relative to the sun, looking down on the plane of the Earth's orbit.
-  func position(at days: Double) -> SIMD2<Double> {
+  /// Position relative to the sun. x and y lie in the plane of the Earth's orbit,
+  /// z points north.
+  func position(at days: Double) -> SIMD3<Double> {
     guard let parent, let orbit = orbit(at: days) else { return .zero }
     return parent.position(at: days) + orbit.position
   }
@@ -163,31 +164,32 @@ private struct OrbitalElements {
     let argument = radians(value(peri) - value(self.node))
     let anomaly = SolarSystem.eccentricAnomaly(mean: radians(value(l) - value(peri)), eccentricity: e)
 
-    // axes of the ellipse, projected onto the ecliptic
-    let (cw, sw, cn, sn, ci) = (cos(argument), sin(argument), cos(node), sin(node), cos(inclination))
-    let major = SIMD2(cw * cn - sw * sn * ci, cw * sn + sw * cn * ci) * a
-    let minor = SIMD2(-sw * cn - cw * sn * ci, -sw * sn + cw * cn * ci) * (a * (1 - e * e).squareRoot())
+    // axes of the ellipse, relative to the ecliptic
+    let (cw, sw, cn, sn) = (cos(argument), sin(argument), cos(node), sin(node))
+    let (ci, si) = (cos(inclination), sin(inclination))
+    let major = SIMD3(cw * cn - sw * sn * ci, cw * sn + sw * cn * ci, sw * si) * a
+    let minor = SIMD3(-sw * cn - cw * sn * ci, -sw * sn + cw * cn * ci, cw * si) * (a * (1 - e * e).squareRoot())
     return SolarOrbit(major: major, minor: minor, eccentricity: e, semiMajorAxis: a, anomaly: anomaly)
   }
 }
 
 /// Kepler ellipse around a parent in the origin.
 struct SolarOrbit {
-  let major: SIMD2<Double>
-  let minor: SIMD2<Double>
+  let major: SIMD3<Double>
+  let minor: SIMD3<Double>
   let eccentricity: Double
   let semiMajorAxis: Double
   /// Where on the ellipse the body is right now.
   let anomaly: Double
 
-  var position: SIMD2<Double> { point(at: anomaly) }
+  var position: SIMD3<Double> { point(at: anomaly) }
 
-  func point(at anomaly: Double) -> SIMD2<Double> {
+  func point(at anomaly: Double) -> SIMD3<Double> {
     major * (cos(anomaly) - eccentricity) + minor * sin(anomaly)
   }
 
   static func circle(radius: Double) -> SolarOrbit {
-    SolarOrbit(major: SIMD2(radius, 0), minor: SIMD2(0, radius), eccentricity: 0, semiMajorAxis: radius, anomaly: 0)
+    SolarOrbit(major: SIMD3(radius, 0, 0), minor: SIMD3(0, radius, 0), eccentricity: 0, semiMajorAxis: radius, anomaly: 0)
   }
 }
 

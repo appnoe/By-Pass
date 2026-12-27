@@ -1,5 +1,6 @@
 import SpriteKit
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 import simd
 
 /// Texts with numbers for the solar system mode.
@@ -220,6 +221,9 @@ final class SolarSystemViewController: UIViewController {
     let pan = UIPanGestureRecognizer(target: self, action: #selector(handlePan(_:)))
     pan.maximumNumberOfTouches = 1
     skView.addGestureRecognizer(pan)
+    // fingers moving side by side tilt, fingers moving apart zoom: whichever
+    // is recognized first keeps the touches
+    skView.addGestureRecognizer(TiltGestureRecognizer(target: self, action: #selector(handleTilt(_:))))
     skView.addGestureRecognizer(UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:))))
     skView.addGestureRecognizer(UITapGestureRecognizer(target: self, action: #selector(handleTap(_:))))
   }
@@ -476,6 +480,14 @@ final class SolarSystemViewController: UIViewController {
     scene.pan(by: CGPoint(x: translation.x, y: -translation.y))
   }
 
+  /// Like on a map: two fingers up lay the plane of the orbits flat, two fingers
+  /// down return to the view from above.
+  @objc private func handleTilt(_ recognizer: UIPanGestureRecognizer) {
+    let translation = recognizer.translation(in: skView)
+    recognizer.setTranslation(.zero, in: skView)
+    scene.tilt(by: -Double(translation.y) * 0.006)
+  }
+
   @objc private func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
     guard recognizer.state == .changed else { return }
     scene.zoom(by: recognizer.scale, around: scenePoint(recognizer.location(in: skView)))
@@ -547,6 +559,67 @@ final class SolarSystemViewController: UIViewController {
   /// Number and unit stay on the same line.
   private static func keepingUnits(_ text: String) -> String {
     text.replacing(/(\d) (km|AU|AE|°C)/) { "\($0.1)\u{A0}\($0.2)" }
+  }
+}
+
+// MARK: - TiltGestureRecognizer
+
+/// Two fingers moving up or down side by side. As long as only one of them
+/// moves, or they move apart, this waits and the pinch can take the touches.
+final class TiltGestureRecognizer: UIPanGestureRecognizer {
+
+  private var starts: [(touch: UITouch, point: CGPoint)] = []
+
+  override init(target: Any?, action: Selector?) {
+    super.init(target: target, action: action)
+    minimumNumberOfTouches = 2
+    maximumNumberOfTouches = 2
+  }
+
+  override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+    for touch in touches where !starts.contains(where: { $0.touch === touch }) {
+      starts.append((touch, touch.location(in: view)))
+    }
+    super.touchesBegan(touches, with: event)
+  }
+
+  override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+    // the pan can only begin with a movement it gets to know about
+    guard state != .possible || TiltGestureRecognizer.isTilt(moves) else { return }
+    super.touchesMoved(touches, with: event)
+  }
+
+  // a second finger that lands a little later is reported twice, and the first
+  // report ends at once
+  override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+    super.touchesEnded(touches, with: event)
+    starts.removeAll { touches.contains($0.touch) }
+  }
+
+  override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+    super.touchesCancelled(touches, with: event)
+    starts.removeAll { touches.contains($0.touch) }
+  }
+
+  override func reset() {
+    super.reset()
+    starts = []
+  }
+
+  private var moves: [CGVector] {
+    starts.map { start in
+      let point = start.touch.location(in: view)
+      return CGVector(dx: point.x - start.point.x, dy: point.y - start.point.y)
+    }
+  }
+
+  /// Whether fingers that moved this far mean to tilt. A resting finger
+  /// trembles a little, and one of two moving fingers may lag behind.
+  static func isTilt(_ moves: [CGVector]) -> Bool {
+    guard moves.count == 2 else { return false }
+    let (first, second) = (moves[0], moves[1])
+    return first.dy * second.dy > 0 && min(abs(first.dy), abs(second.dy)) > 3
+      && abs(first.dy + second.dy) > abs(first.dx + second.dx)
   }
 }
 
