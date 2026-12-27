@@ -464,6 +464,8 @@ final class SolarBodyNode: SKNode {
   private let color: UIColor
   private let pole: SIMD3<Double>?
   private let orbitLine = SKShapeNode()
+  /// The part of a moon's orbit that passes in front of the planet.
+  private let nearLine = SKShapeNode()
   private let ring = SKShapeNode(circleOfRadius: 8)
   private let dot = SKShapeNode(circleOfRadius: 1.6)
   private let label = SKLabelNode()
@@ -493,9 +495,11 @@ final class SolarBodyNode: SKNode {
     super.init()
     zPosition = body.isMoon ? 5 : 6
 
-    orbitLine.strokeColor = color
-    orbitLine.lineWidth = 1
-    orbitLine.alpha = 0.4
+    for line in [orbitLine, nearLine] {
+      line.strokeColor = color
+      line.lineWidth = 1
+      line.alpha = 0.4
+    }
     // the orbit is drawn in scene coordinates below all bodies
     orbitLine.zPosition = -10
     ring.strokeColor = color
@@ -510,7 +514,7 @@ final class SolarBodyNode: SKNode {
     label.verticalAlignmentMode = .top
     label.zPosition = 2
     if body != .sun {
-      for node in [orbitLine, ring, dot] { addChild(node) }
+      for node in [orbitLine, nearLine, ring, dot] { addChild(node) }
     }
     addChild(label)
   }
@@ -534,10 +538,21 @@ final class SolarBodyNode: SKNode {
     }
 
     if let orbit {
-      orbitLine.path = camera.path(of: orbit, around: origin)
+      if let parent = body.parent, body.isMoon, camera.points(parent.radius) > 1 {
+        let near = camera.nearPart(of: orbit)
+        nearLine.path = camera.path(of: orbit, around: origin, in: near)
+        orbitLine.path = camera.path(of: orbit, around: origin, in: near.upperBound...(near.lowerBound + 2 * .pi))
+      } else {
+        nearLine.path = nil
+        orbitLine.path = camera.path(of: orbit, around: origin)
+      }
       orbitLine.position = CGPoint(x: -position.x, y: -position.y)
+      nearLine.position = orbitLine.position
+      // above the surface of the planet, below the moons in front of it
+      nearLine.zPosition = 7.05 - zPosition
       // the line would run across the disc
       orbitLine.alpha = 0.4 * (1 - min(max((radius - 20) / 60, 0), 0.75))
+      nearLine.alpha = orbitLine.alpha
     }
 
     let reach = radius * CGFloat(extent) + 40
@@ -551,7 +566,9 @@ final class SolarBodyNode: SKNode {
     ring.alpha = marker * 0.9
     dot.isHidden = !isInView || marker <= 0
     dot.alpha = marker
-    label.isHidden = !isInView || isCovered || (body == .sun ? camera.points(SolarSystem.astronomicalUnit) < 60 : !isSeparate)
+    // a name without its marker would be a riddle
+    let isOnScreen = camera.viewport.insetBy(dx: -radius, dy: -radius).contains(position)
+    label.isHidden = !isOnScreen || isCovered || (body == .sun ? camera.points(SolarSystem.astronomicalUnit) < 60 : !isSeparate)
     placeLabel(camera: camera, origin: origin, marker: marker)
   }
 

@@ -395,6 +395,24 @@ final class SolarSystemTests: XCTestCase {
     XCTAssertGreaterThan(hits, 0)
   }
 
+  func test_orbit_isSplitWhereItPassesThePlaneOfThePlanet() {
+    var camera = SolarCamera()
+    for moon in [SolarBody.miranda, .mimas, .triton, .moon] {
+      for tilt in [0.0, 0.6, 1.3] {
+        camera.tilt = tilt
+        let orbit = moon.orbit(at: days)!
+        let near = camera.nearPart(of: orbit)
+        for step in 1..<20 {
+          let part = Double(step) / 20
+          let inside = near.lowerBound + part * (near.upperBound - near.lowerBound)
+          let outside = near.upperBound + part * (near.lowerBound + 2 * .pi - near.upperBound)
+          XCTAssertGreaterThan(camera.turned(orbit.point(at: inside)).z, 0, "\(moon)")
+          XCTAssertLessThan(camera.turned(orbit.point(at: outside)).z, 0, "\(moon)")
+        }
+      }
+    }
+  }
+
   func test_scene_drawsMoonsInFrontOfAndBehindTheirPlanet() {
     let scene = makeScene()
     scene.rate = .hour
