@@ -222,6 +222,25 @@ final class SolarSystemTests: XCTestCase {
     XCTAssertLessThan(hypot(point.x, point.y), 5)
   }
 
+  func test_scene_flightToAPlanetInViewStaysClose() {
+    let scene = makeScene()
+    scene.rate = .realTime
+    scene.show(.body(.sun), animated: false)
+    let away = scene.camera2D.project(scene.positions[.saturn]!)
+    scene.pan(by: CGPoint(x: -away.x, y: -away.y))
+    scene.zoom(by: 2, around: .zero)
+    let start = scene.camera2D.kmPerPoint
+
+    scene.show(.body(.saturn), animated: true)
+
+    var widest = 0.0
+    for _ in 0..<300 {
+      scene.advance(by: 1.0 / 60)
+      widest = max(widest, scene.camera2D.kmPerPoint)
+    }
+    XCTAssertLessThan(widest, 1.05 * start)
+  }
+
   func test_scene_panAndZoomFollowTheFingersWhileTilted() {
     let scene = makeScene()
     scene.show(.innerPlanets, animated: false)

@@ -148,6 +148,8 @@ final class SolarSystemScene: SKScene {
     followed = body
     let center = positions[body] ?? .zero
     if animated {
+      // a difference in height that cannot be seen must not lengthen the flight
+      camera2D.moveCenter(toHeight: center.z)
       flight = SolarFlight(to: body, startOffset: camera2D.center - center,
                            startWidth: camera2D.kmPerPoint * Double(clearSide), endWidth: target.width)
     } else {
@@ -364,9 +366,11 @@ final class SolarSystemScene: SKScene {
       let last = Int(Double(farthest) / spacing)
       // labels run from the sun to the upper left, or towards the camera
       let side = Double(clearSide) * camera2D.kmPerPoint
-      let direction = simd_normalize(SIMD3(camera2D.center.x - 0.34 * side, camera2D.center.y + 0.6 * side, 0))
+      var ground = camera2D
+      ground.moveCenter(toHeight: 0)
+      let direction = simd_normalize(ground.center + SIMD3(-0.34, 0.6, 0) * side)
       if first <= last {
-        for index in first...min(last, first + 23) {
+        for index in first...min(last, first + 47) {
           if used == lightRings.count {
             let ring = LightRing()
             lightRings.append(ring)
