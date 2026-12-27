@@ -9,7 +9,8 @@ struct ControlTip: Tip {
   let messageText: LocalizedStringResource
 
   var title: Text { Text(titleText) }
-  var message: Text? { Text(messageText) }
+  /// Brighter than TipKit's grey, which is hard to read on the dark glass.
+  var message: Text? { Text(messageText).foregroundStyle(.white.opacity(0.8)) }
 
   static let effects = ControlTip(
     id: "effects", titleText: "Try cosmic effects",
@@ -127,7 +128,7 @@ final class TipPresenter {
     popover.overrideUserInterfaceStyle = .dark
     popover.view.tintColor = HUDStyle.ember
     popover.popoverPresentationController?.permittedArrowDirections = .down
-    // the simulation and all controls stay usable beside the tip
+    // the simulation and the controls that the tip does not cover stay usable
     popover.popoverPresentationController?.passthroughViews = [controller.view]
     controller.present(popover, animated: true)
     guard controller.presentedViewController === popover else { return }

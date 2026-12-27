@@ -49,7 +49,7 @@ final class GravityUITests: XCTestCase {
     takeScreenshot(named: "dock_portrait")
   }
 
-  /// Tips point at controls, which stay usable meanwhile.
+  /// Tips point at controls. What they do not cover stays usable meanwhile.
   func test_tips_appearAndGiveWay() throws {
     app.terminate()
     let index = try XCTUnwrap(app.launchArguments.firstIndex(of: "-com.apple.TipKit.HideAllTips"))
@@ -59,8 +59,8 @@ final class GravityUITests: XCTestCase {
     XCTAssertTrue(effectsTip.waitForExistence(timeout: 20))
     sleep(1)
     takeScreenshot(named: "tip_effects")
-    app.buttons["3 suns"].tap()
-    XCTAssertTrue(app.buttons["3 suns"].isSelected)
+    app.buttons["Clear"].tap()
+    XCTAssertTrue(app.staticTexts["0"].waitForExistence(timeout: 5))
     XCTAssertTrue(effectsTip.exists)
 
     app.buttons["Effects"].tap()
