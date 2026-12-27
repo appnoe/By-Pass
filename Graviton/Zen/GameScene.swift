@@ -14,6 +14,8 @@ class GameScene: SKScene {
   var updateSatellitesHandler: ((Int) -> Void)?
   private var trajectoryNodes: [Int: SKShapeNode] = [:]
   private var lastUpdateTime: TimeInterval?
+  /// Real time of the current frame, clamped after pauses.
+  private var realTime: CGFloat = 0
   private let learningOverlay = LearningOverlay()
   private(set) lazy var effects = EffectsEngine(scene: self, model: model)
   private var simulationSpeed: CGFloat = 1
@@ -63,7 +65,7 @@ class GameScene: SKScene {
     // SpriteKit physics so fast-forward affects all simulated motion equally.
     let frameTime = lastUpdateTime.map { currentTime - $0 } ?? 1.0/60.0
     lastUpdateTime = currentTime
-    let realTime = CGFloat(min(max(frameTime, 0), 1.0/30.0))
+    realTime = CGFloat(min(max(frameTime, 0), 1.0/30.0))
     if effects.isRewinding {
       effects.rewind(by: realTime * 1.5)
       reportSatelliteCount()
@@ -71,6 +73,7 @@ class GameScene: SKScene {
     }
     let dt = realTime * physicsWorld.speed
 
+    model.simulationTime += dt
     model.updateSunOrbit(dt: dt)
     if isLearningModeOn {
       learningOverlay.update(model: model, dt: dt)
@@ -102,6 +105,18 @@ class GameScene: SKScene {
     updateHeldTouches(realTime: realTime)
     effects.update(dt: dt, realTime: realTime)
     reportSatelliteCount()
+  }
+
+  override func didFinishUpdate() {
+    // after the physics, so that the lines end exactly at the planets
+    model.trails.update(planets: model.satelliteNodes, time: model.simulationTime, realTime: realTime,
+                        isRewinding: effects.isRewinding, displayScale: displayScale)
+  }
+
+  /// Points of the display per scene point (.aspectFill).
+  private var displayScale: CGFloat {
+    guard let view, view.bounds.width > 0 else { return 1 }
+    return max(view.bounds.width / size.width, view.bounds.height / size.height)
   }
 
   private func reportSatelliteCount() {
@@ -292,7 +307,6 @@ class GameScene: SKScene {
   func setSimulationSpeed(_ speed: CGFloat) {
     simulationSpeed = speed
     if !effects.isRewinding { physicsWorld.speed = speed }
-    model.simulationSpeed = speed
   }
 
   /// 1 shows the scene in its base size, larger values show more of space.
