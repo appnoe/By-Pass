@@ -90,6 +90,10 @@ scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
 
 5. Create the version, attach the build, release notes and screenshots in App Store Connect (or via the API), then submit for review.
 
+### TestFlight
+
+Test versions are an app of their own, "By-Pass Beta" (`de.appnoe.by-pass.beta`, icon `AppIcon-Beta`), so they can be installed next to the store version. The build configuration `TestFlight` is `Release` with that identifier, name and icon. Use the archive and upload command from step 2 with `-configuration TestFlight` instead of `-configuration Release` and with its own paths, `build/By-Pass-Beta.xcarchive` and `build/export-beta`. When a setting of `Release` changes, change `TestFlight` as well.
+
 ## Credits
 
 By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser. Orbits of the planets and moons: JPL ([Standish](https://ssd.jpl.nasa.gov/planets/approx_pos.html), [Horizons](https://ssd.jpl.nasa.gov/horizons/)). Satellite orbits: U.S. Space Command ([Space-Track.org](https://www.space-track.org/documentation)) via [CelesTrak](https://celestrak.org). Path of the James Webb Space Telescope: [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), flown until the last refresh, planned for about five years more, brought along by the app and never downloaded. The app brings orbits along and asks for new ones only when satellites are switched on, at most once a day after a successful download and two hours after a refusal, and never in tests: CelesTrak [blocks](https://celestrak.org/usage-policy.php) whoever asks too often.
