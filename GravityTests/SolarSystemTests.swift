@@ -29,14 +29,32 @@ final class SolarSystemTests: XCTestCase {
   }
 
   func test_moons_areCloseToWhereJPLHorizonsSeesThem() {
-    let reference: [(SolarBody, Double, Double)] = [
-      (.moon, -1.869057e5, 3.066769e5), (.io, 2.317926e5, -3.502050e5),
-      (.europa, 4.487695e5, -5.071184e5), (.ganymede, 7.501983e5, 7.611319e5),
+    let reference: [(SolarBody, SIMD3<Double>)] = [
+      (.moon, SIMD3(-186_906, 306_677, 10_873)),
+      (.phobos, SIMD3(-7_333, 4_590, 3_750)),
+      (.deimos, SIMD3(-20_906, -5_861, 8_872)),
+      (.io, SIMD3(232_795, -349_539, -9_316)),
+      (.europa, SIMD3(449_475, -506_495, -6_171)),
+      (.ganymede, SIMD3(749_662, 761_661, 40_105)),
+      (.callisto, SIMD3(68_694, -1_882_383, -58_040)),
+      (.mimas, SIMD3(-85_338, 145_350, -72_616)),
+      (.enceladus, SIMD3(-236_232, -17_566, 32_050)),
+      (.tethys, SIMD3(-292_988, -11_479, 29_123)),
+      (.dione, SIMD3(130_379, -319_535, 154_690)),
+      (.rhea, SIMD3(348_636, 334_569, -209_985)),
+      (.titan, SIMD3(-1_214_207, 321_727, -45_114)),
+      (.iapetus, SIMD3(1_692_637, -3_074_313, 366_560)),
+      (.ariel, SIMD3(-135_621, 11_078, -133_893)),
+      (.umbriel, SIMD3(-144_817, 504, -223_617)),
+      (.titania, SIMD3(-195_308, -11_592, -389_693)),
+      (.oberon, SIMD3(-570_858, 122_337, -14_406)),
+      (.miranda, SIMD3(107_564, -22_795, 69_023)),
+      (.triton, SIMD3(-190_157, 125_243, 271_993)),
     ]
-    for (body, x, y) in reference {
-      let expected = SIMD2(x, y)
+    XCTAssertEqual(Set(reference.map(\.0)), Set(SolarBody.planets.flatMap(\.moons)))
+    for (body, expected) in reference {
       let position = body.position(at: days) - body.parent!.position(at: days)
-      XCTAssertLessThan(simd_distance(SIMD2(position.x, position.y), expected) / simd_length(expected), 0.05, "\(body)")
+      XCTAssertLessThan(simd_distance(position, expected) / simd_length(expected), 0.05, "\(body)")
     }
   }
 
@@ -268,16 +286,146 @@ final class SolarSystemTests: XCTestCase {
     XCTAssertFalse(isTilt((12, 5), (12, 5)), "sideways")
   }
 
-  func test_moons_neverHideBehindTheirPlanet() {
+  func test_planets_neverHideBehindTheSun() {
     var camera = SolarCamera()
     camera.tilt = SolarCamera.steepestTilt
-    for body in SolarBody.allCases {
-      guard let parent = body.parent, let orbit = body.orbit(at: days) else { continue }
+    for body in SolarBody.planets {
+      let orbit = body.orbit(at: days)!
       for step in 0..<360 {
         let point = camera.project(orbit.point(at: Double(step) * .pi / 180))
-        XCTAssertGreaterThan(hypot(point.x, point.y), parent.radius, "\(body)")
+        XCTAssertGreaterThan(hypot(point.x, point.y), SolarBody.sun.radius, "\(body)")
       }
     }
+  }
+
+  // MARK: - Moons
+
+  func test_moons_areListedFromTheInsideOut() {
+    XCTAssertEqual(SolarBody.planets.map(\.moons.count), [0, 0, 1, 2, 4, 7, 5, 1])
+    XCTAssertTrue(SolarBody.sun.moons.isEmpty)
+    for planet in SolarBody.planets {
+      let distances = planet.moons.map { $0.orbit(at: days)!.semiMajorAxis }
+      XCTAssertEqual(distances, distances.sorted())
+    }
+  }
+
+  /// Kepler's third law ties distances and speeds together: every moon has to
+  /// yield the same mass for its planet.
+  func test_moons_ofAPlanetAgreeOnItsMass() {
+    for planet in SolarBody.planets {
+      let masses = planet.moons.map { pow($0.orbit(at: days)!.semiMajorAxis, 3) / pow($0.rotationHours, 2) }
+      for mass in masses { XCTAssertEqual(mass / masses[0], 1, accuracy: 0.02, "\(planet)") }
+    }
+  }
+
+  func test_moons_circleAboveTheEquatorOfTheirPlanet() {
+    for moon in SolarBody.planets.flatMap(\.moons) where ![.moon, .iapetus, .triton].contains(moon) {
+      let along = simd_dot(moon.orbit(at: days)!.normal, moon.parent!.pole!)
+      // Uranus and its moons turn clockwise seen from what counts as its north pole
+      let sign: Double = moon.parent == .uranus ? -1 : 1
+      XCTAssertGreaterThan(along * sign, cos(5 * Double.pi / 180), "\(moon)")
+    }
+  }
+
+  func test_axis_leansTheWayThePoleDoes() {
+    for pole in [SIMD3(0.3, 0.4, 0.866), SIMD3(-0.6, -0.1, -0.79), SIMD3(0, -0.5, 0.866)].map(simd_normalize) {
+      let axis = SolarAxis(pole: pole)
+      // what the shader takes for the pole, turned like the sprite
+      let x = sin(axis.roll) * sin(axis.tilt), y = -cos(axis.roll) * sin(axis.tilt)
+      XCTAssertEqual(x, pole.x, accuracy: 1e-3)
+      XCTAssertEqual(y, pole.y, accuracy: 1e-3)
+      XCTAssertEqual(cos(axis.tilt), pole.z, accuracy: 1e-3)
+    }
+    XCTAssertGreaterThan(abs(cos(SolarAxis(pole: SIMD3(1, 0, 0)).tilt)), 0.005, "rings keep a height")
+  }
+
+  func test_scene_showsAllMoonsOfAPlanetAtOnce() {
+    let scene = makeScene()
+    scene.rate = .realTime
+    for planet in SolarBody.planets where !planet.moons.isEmpty {
+      scene.show(.moons(planet), animated: false)
+      scene.advance(by: 1.0 / 60)
+      XCTAssertEqual(scene.followed, planet)
+      for moon in planet.moons where moon != .iapetus {
+        let point = scene.camera2D.project(scene.positions[moon]!)
+        XCTAssertLessThan(max(abs(point.x), abs(point.y)), 200, "\(moon)")
+        XCTAssertNotNil(scene.target(at: point), "\(moon)")
+        XCTAssertNotEqual(scene.target(at: point), .innerPlanets)
+      }
+    }
+  }
+
+  func test_axis_countsTheRotationFromTheSameDirectionAtEveryTilt() {
+    let pole = SolarBody.jupiter.pole!
+    let start = simd_normalize(simd_cross(pole, SIMD3(1, 0, 0))), other = simd_cross(pole, start)
+    var camera = SolarCamera()
+    for step in 0...15 {
+      camera.tilt = Double(step) * 5 * .pi / 180
+      let axis = SolarAxis(pole: camera.turned(pole))
+      let turn = axis.angle(of: camera.turned(other)) - axis.angle(of: camera.turned(start))
+      XCTAssertEqual(cos(turn), 0, accuracy: 0.02)
+      XCTAssertEqual(sin(turn), 1, accuracy: 0.02)
+    }
+  }
+
+  func test_scene_zoomsIntoPhobosDespiteMars() {
+    let scene = makeScene()
+    scene.show(.body(.phobos), animated: false)
+    let before = scene.camera2D.kmPerPoint
+    scene.zoom(by: 0.5, around: .zero)
+    scene.zoom(by: 1.8, around: .zero)
+    XCTAssertEqual(scene.camera2D.kmPerPoint, before / 0.9, accuracy: before * 1e-6)
+  }
+
+  func test_scene_tapHitsAMoonInFrontOfItsPlanet() {
+    let scene = makeScene()
+    scene.rate = .hour
+    scene.show(.body(.uranus), animated: false)
+    scene.zoom(by: 0.5, around: .zero)
+    var hits = 0
+    for _ in 0..<900 {
+      scene.advance(by: 1.0 / 15)
+      let place = scene.camera2D.turned(scene.positions[.miranda]! - scene.positions[.uranus]!)
+      guard hypot(place.x, place.y) < SolarBody.uranus.radius * 0.9 else { continue }
+      let point = scene.camera2D.project(scene.positions[.miranda]!)
+      XCTAssertEqual(scene.target(at: point) == .body(.miranda), place.z > 0)
+      XCTAssertEqual(scene.isCovered(.miranda), place.z < 0)
+      hits += 1
+    }
+    XCTAssertGreaterThan(hits, 0)
+  }
+
+  func test_orbit_isSplitWhereItPassesThePlaneOfThePlanet() {
+    var camera = SolarCamera()
+    for moon in [SolarBody.miranda, .mimas, .triton, .moon] {
+      for tilt in [0.0, 0.6, 1.3] {
+        camera.tilt = tilt
+        let orbit = moon.orbit(at: days)!
+        let near = camera.nearPart(of: orbit)
+        for step in 1..<20 {
+          let part = Double(step) / 20
+          let inside = near.lowerBound + part * (near.upperBound - near.lowerBound)
+          let outside = near.upperBound + part * (near.lowerBound + 2 * .pi - near.upperBound)
+          XCTAssertGreaterThan(camera.turned(orbit.point(at: inside)).z, 0, "\(moon)")
+          XCTAssertLessThan(camera.turned(orbit.point(at: outside)).z, 0, "\(moon)")
+        }
+      }
+    }
+  }
+
+  func test_scene_drawsMoonsInFrontOfAndBehindTheirPlanet() {
+    let scene = makeScene()
+    scene.rate = .hour
+    scene.show(.moons(.uranus), animated: false)
+    var depths: Set<Bool> = []
+    let node = scene.children.compactMap { $0 as? SolarBodyNode }.first { $0.body == .miranda }!
+    for _ in 0..<600 {
+      scene.advance(by: 1.0 / 15)
+      let place = scene.camera2D.turned(scene.positions[.miranda]! - scene.positions[.uranus]!)
+      XCTAssertEqual(node.zPosition > 7, place.z > 0)
+      depths.insert(place.z > 0)
+    }
+    XCTAssertEqual(depths.count, 2)
   }
 
   func test_scene_isNoLongerFittedAfterZoomAndPan() {
@@ -307,7 +455,7 @@ final class SolarSystemTests: XCTestCase {
     scene.showsLightRings = true
     scene.showsHeliopause = true
     let targets: [SolarSystemScene.Target] = [.allPlanets, .innerPlanets, .heliosphere]
-      + ([.sun] + SolarBody.planets).map { .body($0) }
+      + SolarBody.allCases.map { .body($0) } + SolarBody.planets.filter { !$0.moons.isEmpty }.map { .moons($0) }
     for target in targets {
       scene.show(target, animated: false)
       scene.advance(by: 1.0 / 60)
@@ -317,7 +465,7 @@ final class SolarSystemTests: XCTestCase {
 
   func test_names_neverOverlap() {
     let scene = makeScene()
-    for target in [SolarSystemScene.Target.allPlanets, .innerPlanets, .heliosphere, .body(.jupiter)] {
+    for target in [SolarSystemScene.Target.allPlanets, .innerPlanets, .heliosphere, .body(.jupiter), .moons(.saturn)] {
       scene.show(target, animated: false)
       scene.rate = .month
       for _ in 0..<600 {

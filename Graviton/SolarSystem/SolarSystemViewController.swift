@@ -62,6 +62,8 @@ final class SolarSystemViewController: UIViewController {
   private var landscapePanel: [NSLayoutConstraint] = []
   private var music: SKAudioNode?
   private var hasAppeared = false
+  /// Speed of time to return to after a visit to moons or James Webb.
+  private var rateBeforeMoons: SolarTimeRate?
   private lazy var tips = TipPresenter(controller: self, steps: [
     .init(tip: .view, anchor: viewButton),
     // these wait until the view menu is open
@@ -157,7 +159,7 @@ final class SolarSystemViewController: UIViewController {
     slider.addAction(UIAction { [weak self] _ in self?.brightnessChanged() }, for: .valueChanged)
     updateBrightnessLabel()
 
-    picker.onSelect = { [weak self] target in self?.fly(to: target) }
+    picker.onSelect = { [weak self] target in self?.travel(to: target) }
   }
 
   private var settingTiles: [(HUDTile, Setting)] {
@@ -284,6 +286,20 @@ final class SolarSystemViewController: UIViewController {
     tips.makeWay { [weak self] in self?.dismiss(animated: true) }
   }
 
+  /// Flies to a place the user has picked. Moons need days or only hours for an
+  /// orbit: time slows down there until the user leaves again.
+  private func travel(to target: SolarSystemScene.Target) {
+    let wanted = rateBeforeMoons ?? scene.rate
+    let isTooFast = wanted.daysPerSecond > target.fastestRate.daysPerSecond
+    rateBeforeMoons = isTooFast ? wanted : nil
+    let rate = isTooFast ? target.fastestRate : wanted
+    if rate != scene.rate {
+      scene.rate = rate
+      updateTimeMenu()
+    }
+    fly(to: target)
+  }
+
   private func fly(to target: SolarSystemScene.Target) {
     scene.show(target, animated: !UIAccessibility.isReduceMotionEnabled)
   }
@@ -306,14 +322,9 @@ final class SolarSystemViewController: UIViewController {
     viewMenu.webbTile.isSelected = scene.showsWebb
     if scene.showsWebb {
       if !scene.webbLayer.isKnown(at: scene.days) { scene.returnToToday() }
-      // in years it would soon be over
-      if scene.rate == .year {
-        scene.rate = .month
-        updateTimeMenu()
-      }
-      fly(to: .webb)
+      travel(to: .webb)
     } else if scene.target == .webb {
-      fly(to: .body(.earth))
+      travel(to: .body(.earth))
     }
   }
 
@@ -344,6 +355,7 @@ final class SolarSystemViewController: UIViewController {
     let rates = SolarTimeRate.allCases.map { rate in
       UIAction(title: rate.title, state: rate == scene.rate ? .on : .off) { [weak self] _ in
         self?.scene.rate = rate
+        self?.rateBeforeMoons = nil
         self?.updateTimeMenu()
       }
     }
@@ -366,6 +378,7 @@ final class SolarSystemViewController: UIViewController {
     let isOn = !satelliteGroups.isSuperset(of: groups)
     if isOn {
       satelliteGroups.formUnion(groups)
+      rateBeforeMoons = nil
       // orbits are known for the days around today, and in months they would blur
       if scene.satelliteObstacle == .tooFast {
         scene.rate = .minute
@@ -537,7 +550,7 @@ final class SolarSystemViewController: UIViewController {
 
   @objc private func handleTap(_ recognizer: UITapGestureRecognizer) {
     guard let target = scene.target(at: scenePoint(recognizer.location(in: skView))) else { return }
-    fly(to: target)
+    travel(to: target)
   }
 
   // MARK: - Readings
@@ -554,6 +567,11 @@ final class SolarSystemViewController: UIViewController {
 
     if case .body(let body)? = scene.target {
       infoPanel.show(title: body.name, text: description(of: body))
+    } else if case .moons(let planet)? = scene.target {
+      let title = planet.moons.count == 1
+        ? String(localized: "\(planet.name) and its moon")
+        : String(localized: "\(planet.name) and its moons")
+      infoPanel.show(title: title, text: moonsText(of: planet))
     } else if scene.target == .satellites || scene.target == .starlink {
       infoPanel.show(title: String(localized: "Satellites around the Earth"), text: satelliteText())
     } else if scene.target == .webb {
@@ -575,6 +593,16 @@ final class SolarSystemViewController: UIViewController {
     return String(localized: "Sizes and distances share the same scale. Here the Earth measures only \(SolarFormat.number(pixels, digits: 1)) pixels, so dots and rings mark the planets.")
   }
 
+  private func moonsText(of planet: SolarBody) -> String {
+    var lines = [String(localized: "Sizes and distances share the same scale. Tap a moon to fly there.")]
+    switch planet {
+    case .earth, .mars: break
+    case .saturn: lines.append(String(localized: "Iapetus orbits farther out. The many small moons are not shown."))
+    default: lines.append(String(localized: "The many small moons are not shown."))
+    }
+    return lines.joined(separator: "\n")
+  }
+
   private func description(of body: SolarBody) -> String {
     let diameter = (2 * body.radius).formatted(.number.precision(.fractionLength(0)).grouping(.automatic))
     guard let parent = body.parent, let position = scene.positions[body] else {
@@ -587,6 +615,7 @@ final class SolarSystemViewController: UIViewController {
     if body.isMoon, let center = scene.positions[parent] {
       let range = SolarFormat.number(simd_distance(position, center))
       lines = [String(localized: "\(diameter) km across, \(range) km from \(parent.name)")]
+      if scene.isCovered(body) { lines.append(String(localized: "Right now behind \(parent.name)")) }
     } else {
       let au = (distance / SolarSystem.astronomicalUnit).formatted(.number.precision(.fractionLength(2)))
       lines = [String(localized: "\(diameter) km across, \(au) AU from the Sun")]
@@ -838,8 +867,9 @@ private final class SolarTimeButton: MenuButton {
 
 // MARK: - SolarTargetPicker
 
-/// Row of destinations: the overviews, the sun and every planet. Fades out
-/// where more of them can be scrolled into view.
+/// Row of destinations: the overviews, the sun and every planet, followed by
+/// the moons of the planet that is in view. Fades out where more of them can be
+/// scrolled into view.
 private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
 
   var onSelect: ((SolarSystemScene.Target) -> Void)?
@@ -847,6 +877,11 @@ private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
   private let scrollView = UIScrollView()
   private let fade = CAGradientLayer()
   private var buttons: [(target: SolarSystemScene.Target, button: UIButton)] = []
+  /// Not a stack view: that would give every name the room of the longest one.
+  private let row = UIView()
+  private var rowConstraints: [NSLayoutConstraint] = []
+  /// The planet whose moons are listed.
+  private var expanded: SolarBody?
 
   init() {
     super.init(frame: .zero)
@@ -854,42 +889,8 @@ private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
     fade.endPoint = CGPoint(x: 1, y: 0.5)
     layer.mask = fade
 
-    let targets: [(SolarSystemScene.Target, String, UIColor?)] = [
-      (.allPlanets, String(localized: "All planets"), nil),
-      (.innerPlanets, String(localized: "Inner planets"), nil),
-    ] + ([.sun] + SolarBody.planets).map { (.body($0), $0.name, $0.markerColor) }
-    for (target, title, color) in targets {
-      let button = UIButton(primaryAction: UIAction { [weak self] _ in self?.onSelect?(target) })
-      var configuration = UIButton.Configuration.plain()
-      configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 9, bottom: 0, trailing: 9)
-      configuration.attributedTitle = AttributedString(title, attributes: AttributeContainer([
-        .font: UIFont.systemFont(ofSize: 14, weight: .medium),
-      ]))
-      configuration.imagePadding = 5
-      if let color { configuration.image = SolarTargetPicker.disc(color) }
-      configuration.baseForegroundColor = HUDStyle.idle
-      configuration.background.cornerRadius = 17
-      configuration.background.backgroundInsets = NSDirectionalEdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)
-      button.configuration = configuration
-      button.setContentCompressionResistancePriority(.required, for: .horizontal)
-      buttons.append((target, button))
-    }
-
-    // not a stack view: that would give every name the room of the longest one
-    let row = UIView()
     row.translatesAutoresizingMaskIntoConstraints = false
-    var previousEdge = row.leadingAnchor
-    for (_, button) in buttons {
-      button.translatesAutoresizingMaskIntoConstraints = false
-      row.addSubview(button)
-      NSLayoutConstraint.activate([
-        button.leadingAnchor.constraint(equalTo: previousEdge),
-        button.topAnchor.constraint(equalTo: row.topAnchor),
-        button.bottomAnchor.constraint(equalTo: row.bottomAnchor),
-      ])
-      previousEdge = button.trailingAnchor
-    }
-    previousEdge.constraint(equalTo: row.trailingAnchor).isActive = true
+    fillRow()
     scrollView.translatesAutoresizingMaskIntoConstraints = false
     scrollView.showsHorizontalScrollIndicator = false
     scrollView.contentInset = UIEdgeInsets(top: 0, left: 4, bottom: 0, right: 4)
@@ -915,7 +916,77 @@ private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
 
   required init?(coder: NSCoder) { fatalError() }
 
+  /// Puts the buttons side by side. Those that stay keep their button.
+  private func fillRow() {
+    var targets: [(SolarSystemScene.Target, String, UIColor?)] = [
+      (.allPlanets, String(localized: "All planets"), nil),
+      (.innerPlanets, String(localized: "Inner planets"), nil),
+    ]
+    for body in [.sun] + SolarBody.planets {
+      targets.append((.body(body), body.name, body.markerColor))
+      guard body == expanded, !body.moons.isEmpty else { continue }
+      let title = body.moons.count == 1 ? String(localized: "With moon") : String(localized: "With moons")
+      targets.append((.moons(body), title, nil))
+      targets += body.moons.map { (.body($0), $0.name, $0.markerColor) }
+    }
+    let old = buttons
+    buttons = targets.map { target, title, color in
+      (target, old.first { $0.target == target }?.button ?? makeButton(target, title: title, color: color))
+    }
+
+    NSLayoutConstraint.deactivate(rowConstraints)
+    rowConstraints = []
+    for (target, button) in old where !buttons.contains(where: { $0.target == target }) { button.removeFromSuperview() }
+    var previousEdge = row.leadingAnchor
+    for (_, button) in buttons {
+      if button.superview == nil { row.addSubview(button) }
+      rowConstraints += [
+        button.leadingAnchor.constraint(equalTo: previousEdge),
+        button.topAnchor.constraint(equalTo: row.topAnchor),
+        button.bottomAnchor.constraint(equalTo: row.bottomAnchor),
+      ]
+      previousEdge = button.trailingAnchor
+    }
+    rowConstraints.append(previousEdge.constraint(equalTo: row.trailingAnchor))
+    NSLayoutConstraint.activate(rowConstraints)
+    // VoiceOver would read new buttons last
+    row.accessibilityElements = buttons.map(\.button)
+  }
+
+  private func makeButton(_ target: SolarSystemScene.Target, title: String, color: UIColor?) -> UIButton {
+    let button = UIButton(primaryAction: UIAction { [weak self] _ in self?.onSelect?(target) })
+    var configuration = UIButton.Configuration.plain()
+    configuration.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 9, bottom: 0, trailing: 9)
+    configuration.attributedTitle = AttributedString(title, attributes: AttributeContainer([
+      .font: UIFont.systemFont(ofSize: 14, weight: .medium),
+    ]))
+    configuration.imagePadding = 5
+    if let color {
+      var isMoon = false
+      if case .body(let body) = target { isMoon = body.isMoon }
+      configuration.image = SolarTargetPicker.disc(color, diameter: isMoon ? 6 : 9)
+    }
+    configuration.baseForegroundColor = HUDStyle.idle
+    configuration.background.cornerRadius = 17
+    configuration.background.backgroundInsets = NSDirectionalEdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0)
+    button.configuration = configuration
+    button.setContentCompressionResistancePriority(.required, for: .horizontal)
+    button.translatesAutoresizingMaskIntoConstraints = false
+    return button
+  }
+
   func select(_ selected: SolarSystemScene.Target?) {
+    // the moons stay listed while the user moves the view by hand
+    if let selected {
+      let planet = selected.body.center
+      let new = planet.moons.isEmpty ? nil : planet
+      if new != expanded {
+        expanded = new
+        fillRow()
+        superview?.setNeedsLayout()
+        layoutIfNeeded()
+      }
+    }
     for (target, button) in buttons {
       let isSelected = target == selected
       button.configuration?.baseForegroundColor = isSelected ? HUDStyle.sun : HUDStyle.idle
@@ -923,7 +994,10 @@ private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
       button.configuration?.background.strokeColor = isSelected ? HUDStyle.sun.withAlphaComponent(0.35) : .clear
       button.accessibilityTraits = isSelected ? [.button, .selected] : .button
       if isSelected {
-        scrollView.scrollRectToVisible(button.frame.insetBy(dx: -40, dy: 0), animated: true)
+        // a planet brings the way to its moons into view
+        let next = buttons.first { $0.target == .moons(target.body) }?.button
+        let area = next.map { button.frame.union($0.frame) } ?? button.frame
+        scrollView.scrollRectToVisible(area.insetBy(dx: -40, dy: 0), animated: true)
       }
     }
   }
@@ -950,10 +1024,11 @@ private final class SolarTargetPicker: UIView, UIScrollViewDelegate {
     CATransaction.commit()
   }
 
-  private static func disc(_ color: UIColor) -> UIImage {
-    UIGraphicsImageRenderer(size: CGSize(width: 9, height: 9)).image { _ in
+  private static func disc(_ color: UIColor, diameter: CGFloat) -> UIImage {
+    let circle = CGRect(x: 0, y: 0, width: diameter, height: diameter)
+    return UIGraphicsImageRenderer(size: circle.size).image { _ in
       color.setFill()
-      UIBezierPath(ovalIn: CGRect(x: 0, y: 0, width: 9, height: 9)).fill()
+      UIBezierPath(ovalIn: circle).fill()
     }.withRenderingMode(.alwaysOriginal)
   }
 }

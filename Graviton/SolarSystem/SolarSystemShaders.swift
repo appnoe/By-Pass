@@ -30,7 +30,8 @@ enum SolarShaders {
 
   /// Planets and moons.
   static let body = noise + "\n" + """
-  // x and y on the screen in planet radii, z points at the viewer.
+  // x and y in planet radii, z points at the viewer. The sprite is rotated so
+  // that the north pole leans straight down.
   void main() {
     vec2 p = (v_tex_coord - 0.5) * 2.0 * u_extent;
     float r = length(p);
@@ -38,8 +39,7 @@ enum SolarShaders {
     float disc = 1.0 - smoothstep(1.0 - edge, 1.0 + edge * 0.5, r);
     vec3 n = vec3(p, sqrt(max(1.0 - r * r, 0.0)));
 
-    // into the frame of the planet's own axis: tilt about x, then spin.
-    // u_tilt already contains the angle of the camera
+    // into the frame of the planet's own axis: tilt about x, then spin
     float ct = cos(u_tilt);
     float st = sin(u_tilt);
     vec3 q = vec3(n.x, n.y * ct + n.z * st, n.z * ct - n.y * st);
@@ -173,9 +173,6 @@ struct SolarSurface {
   let detail: SIMD4<Float>
   /// Edge of the polar cap (above 1: none), cloud cover, rings (1: Saturn), unused.
   var cover = SIMD4<Float>(2, 0, 0, 0)
-  /// Tilt of the axis in radians. Its direction is only modelled for the Earth,
-  /// whose north pole leans towards the top like the orbits of its satellites.
-  var tilt: Float = 0
 
   init?(of body: SolarBody) {
     switch body {
@@ -185,25 +182,25 @@ struct SolarSurface {
       dark = [0.30, 0.27, 0.25]; light = [0.66, 0.61, 0.56]; detail = [4.5, 0, 0, 0]
     case .venus:
       dark = [0.78, 0.60, 0.34]; light = [0.97, 0.88, 0.66]; air = [0.9, 0.7, 0.35]
-      detail = [1.6, 7, 0.75, 7]; cover = [2, 0.12, 0, 0]; tilt = 0.046
+      detail = [1.6, 7, 0.75, 7]; cover = [2, 0.12, 0, 0]
     case .earth:
       dark = [0.03, 0.15, 0.38]; light = [0.24, 0.40, 0.16]; air = [0.35, 0.62, 1.0]
-      detail = [1.9, 0, 0, 0]; cover = [0.93, 0.75, 0, 0]; tilt = -0.409
+      detail = [1.9, 0, 0, 0]; cover = [0.93, 0.75, 0, 0]
     case .mars:
       dark = [0.42, 0.19, 0.10]; light = [0.80, 0.44, 0.24]; air = [0.55, 0.32, 0.20]
-      detail = [2.3, 0, 0, 0]; cover = [0.965, 0.04, 0, 0]; tilt = 0.440
+      detail = [2.3, 0, 0, 0]; cover = [0.965, 0.04, 0, 0]
     case .jupiter:
       dark = [0.58, 0.38, 0.24]; light = [0.92, 0.84, 0.70]; air = [0.50, 0.42, 0.32]
-      detail = [2.6, 26, 0.85, 5]; tilt = 0.054
+      detail = [2.6, 26, 0.85, 5]
     case .saturn:
       dark = [0.74, 0.60, 0.38]; light = [0.93, 0.84, 0.62]; air = [0.45, 0.38, 0.25]
-      detail = [1.8, 22, 0.92, 1.5]; cover = [2, 0, 1, 0]; tilt = 0.466
+      detail = [1.8, 22, 0.92, 1.5]; cover = [2, 0, 1, 0]
     case .uranus:
       dark = [0.55, 0.79, 0.82]; light = [0.70, 0.90, 0.90]; air = [0.40, 0.65, 0.70]
-      detail = [1.2, 5, 0.95, 0.8]; tilt = 1.43
+      detail = [1.2, 5, 0.95, 0.8]
     case .neptune:
       dark = [0.40, 0.63, 0.84]; light = [0.60, 0.81, 0.93]; air = [0.32, 0.55, 0.85]
-      detail = [1.6, 8, 0.9, 2]; cover = [2, 0.1, 0, 0]; tilt = 0.494
+      detail = [1.6, 8, 0.9, 2]; cover = [2, 0.1, 0, 0]
     case .moon:
       dark = [0.30, 0.30, 0.31]; light = [0.70, 0.69, 0.67]; detail = [2.6, 0, 0, 0]
     case .io:
@@ -214,6 +211,31 @@ struct SolarSurface {
       dark = [0.36, 0.32, 0.28]; light = [0.72, 0.68, 0.62]; detail = [3.2, 0, 0, 0]
     case .callisto:
       dark = [0.22, 0.19, 0.17]; light = [0.52, 0.47, 0.42]; detail = [6, 0, 0, 0]
+    case .phobos:
+      dark = [0.24, 0.21, 0.19]; light = [0.50, 0.44, 0.40]; detail = [3, 0, 0, 0]
+    case .deimos:
+      dark = [0.34, 0.29, 0.25]; light = [0.56, 0.50, 0.44]; detail = [2, 0, 0, 0]
+    case .mimas, .tethys:
+      dark = [0.55, 0.54, 0.53]; light = [0.86, 0.85, 0.83]; detail = [5, 0, 0, 0]
+    case .enceladus:
+      dark = [0.78, 0.84, 0.88]; light = [0.97, 0.98, 1.0]; detail = [2.6, 0, 0, 0]
+    case .dione, .rhea:
+      dark = [0.44, 0.43, 0.42]; light = [0.82, 0.81, 0.79]; detail = [3.4, 0, 0, 0]
+    case .titan:
+      // nothing but haze can be seen
+      dark = [0.78, 0.52, 0.20]; light = [0.88, 0.64, 0.30]; air = [0.55, 0.42, 0.60]
+      detail = [0.8, 2, 0.9, 0.4]
+    case .iapetus:
+      // one half is as dark as coal
+      dark = [0.13, 0.10, 0.08]; light = [0.80, 0.76, 0.68]; detail = [0.9, 0, 0, 0]
+    case .miranda, .ariel:
+      dark = [0.42, 0.42, 0.42]; light = [0.78, 0.77, 0.75]; detail = [3.6, 0, 0, 0]
+    case .umbriel:
+      dark = [0.22, 0.22, 0.23]; light = [0.42, 0.42, 0.42]; detail = [4, 0, 0, 0]
+    case .titania, .oberon:
+      dark = [0.36, 0.33, 0.31]; light = [0.66, 0.62, 0.58]; detail = [4, 0, 0, 0]
+    case .triton:
+      dark = [0.62, 0.55, 0.52]; light = [0.92, 0.84, 0.80]; detail = [2.4, 0, 0, 0]
     }
   }
 }
