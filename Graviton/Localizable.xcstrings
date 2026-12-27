@@ -81,6 +81,16 @@
         }
       }
     },
+    "%@ km from the Earth, signals take %@" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@ km von der Erde, Signale brauchen %2$@"
+          }
+        }
+      }
+    },
     "%lld GPS and %lld geostationary satellites" : {
       "localizations" : {
         "de" : {
@@ -791,6 +801,36 @@
         }
       }
     },
+    "It circles the point L2 about twice a year. L2 moves around the Sun together with the Earth." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Es umkreist etwa zweimal im Jahr den Punkt L2, der mit der Erde um die Sonne wandert."
+          }
+        }
+      }
+    },
+    "Its path is only known from %@ to %@." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seine Bahn ist nur von %1$@ bis %2$@ bekannt."
+          }
+        }
+      }
+    },
+    "James Webb Space Telescope" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "James-Webb-Weltraumteleskop"
+          }
+        }
+      }
+    },
     "Jupiter" : {
       "localizations" : {
         "de" : {
@@ -931,12 +971,12 @@
         }
       }
     },
-    "Orbit data: U.S. Space Command via CelesTrak" : {
+    "Orbit data: U.S. Space Command via CelesTrak, NASA/JPL" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bahndaten: U.S. Space Command über CelesTrak"
+            "value" : "Bahndaten: U.S. Space Command über CelesTrak, NASA/JPL"
           }
         }
       }
@@ -947,6 +987,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bahnen maßstäblich, Punkte vergrößert"
+          }
+        }
+      }
+    },
+    "Path to scale, dot enlarged" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bahn maßstäblich, Punkt vergrößert"
           }
         }
       }
@@ -1421,6 +1471,16 @@
         }
       }
     },
+    "The space telescope circles a point far behind the Moon." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Weltraumteleskop umkreist einen Punkt weit hinter dem Mond."
+          }
+        }
+      }
+    },
     "Tidal forces" : {
       "localizations" : {
         "de" : {
@@ -1537,6 +1597,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ansicht"
+          }
+        }
+      }
+    },
+    "Visit James Webb" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "James Webb besuchen"
           }
         }
       }

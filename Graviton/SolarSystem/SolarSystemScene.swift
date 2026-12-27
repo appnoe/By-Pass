@@ -17,11 +17,13 @@ final class SolarSystemScene: SKScene {
     case moons(SolarBody)
     /// The Earth with room for the geostationary satellites, or for Starlink.
     case satellites, starlink
+    /// The Earth with room for the path of the James Webb Space Telescope.
+    case webb
 
     var body: SolarBody {
       switch self {
       case .body(let body), .moons(let body): body
-      case .satellites, .starlink: .earth
+      case .satellites, .starlink, .webb: .earth
       default: .sun
       }
     }
@@ -34,6 +36,7 @@ final class SolarSystemScene: SKScene {
       case .heliosphere:  275 * SolarSystem.astronomicalUnit
       case .satellites:   97_000
       case .starlink:     17_500
+      case .webb:         3_900_000
       case .body(let body): body.extent * (body == .saturn ? 2.5 : 3.2)
       case .moons(let planet):
         // Iapetus is so far out that the inner moons of Saturn would not be seen
@@ -47,6 +50,7 @@ final class SolarSystemScene: SKScene {
       case .moons(.mars), .body(.phobos), .body(.deimos): .hour
       case .moons: .day
       case .body(let body) where body.isMoon: .day
+      case .webb: .month
       default: .year
       }
     }
@@ -58,6 +62,7 @@ final class SolarSystemScene: SKScene {
   var showsTemperature = true
   var showsLightRings = false
   var showsHeliopause = false
+  var showsWebb = false
 
   /// Orbital elements of the satellites that are switched on.
   var satellites: [SatelliteGroup: SatelliteFeed.Elements] = [:] {
@@ -95,6 +100,7 @@ final class SolarSystemScene: SKScene {
   private var bodyNodes: [SolarBody: SolarBodyNode] = [:]
   private var lightRings: [LightRing] = []
   let satelliteLayer = SatelliteLayer()
+  let webbLayer = WebbLayer()
 
   private let viewUniform = SKUniform(name: "u_view", vectorFloat4: .zero)
   private let starUniform = SKUniform(name: "u_star", vectorFloat4: .zero)
@@ -127,6 +133,7 @@ final class SolarSystemScene: SKScene {
       addChild(node)
     }
     addChild(satelliteLayer)
+    addChild(webbLayer)
     updatePositions()
   }
 
@@ -238,6 +245,7 @@ final class SolarSystemScene: SKScene {
   /// What a tap at this place means. In the crowd around the sun a tap shows the
   /// inner planets first.
   func target(at point: CGPoint) -> Target? {
+    let webb = webbLayer.telescopePoint.map { hypot($0.x - point.x, $0.y - point.y) } ?? .infinity
     var best: (body: SolarBody, distance: CGFloat)?
     for body in SolarBody.allCases {
       guard let node = bodyNodes[body], !node.isHidden, !node.isCovered else { continue }
@@ -247,6 +255,7 @@ final class SolarSystemScene: SKScene {
       let distance = max(hypot(node.position.x - point.x, node.position.y - point.y) - radius, least)
       if distance < 30, distance < best?.distance ?? .infinity { best = (body, distance) }
     }
+    if webb < 30, webb < best?.distance ?? .infinity { return .webb }
     guard let best else { return nil }
     let isCrowded = camera2D.points(SolarSystem.astronomicalUnit) < SolarBodyNode.labelDistance
     if isCrowded, [.sun, .mercury, .venus, .earth, .mars].contains(best.body) { return .innerPlanets }
@@ -330,6 +339,8 @@ final class SolarSystemScene: SKScene {
     }
     satelliteLayer.update(camera: camera2D, earth: positions[.earth] ?? .zero, days: days,
                           isVisible: satelliteObstacle == nil, clearArea: clearArea, dt: dt)
+    webbLayer.update(camera: camera2D, earth: positions[.earth] ?? .zero, days: days,
+                     isVisible: showsWebb, clearArea: clearArea, dt: dt)
     hideCrowdedLabels()
     drawSunGlow()
     drawLightRings()
@@ -338,13 +349,16 @@ final class SolarSystemScene: SKScene {
   /// A name only appears where it covers neither another marker nor another name.
   private func hideCrowdedLabels() {
     let nodes = SolarBody.allCases.compactMap { bodyNodes[$0] }
+    let webb = webbLayer.markerFrames
     var names: [CGRect] = []
     for node in nodes {
       guard let frame = node.labelFrame else { continue }
       let isCovering = names.contains { $0.intersects(frame) }
         || nodes.contains { $0 !== node && $0.markerFrame?.intersects(frame) == true }
+        || webb.contains { $0.intersects(frame) }
       if isCovering { node.hideLabel() } else { names.append(frame) }
     }
+    names += webbLayer.placeLabels(avoiding: names + nodes.compactMap(\.markerFrame))
     satelliteLayer.placeLabels(avoiding: names)
   }
 

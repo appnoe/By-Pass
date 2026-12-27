@@ -62,12 +62,13 @@ final class SolarSystemViewController: UIViewController {
   private var landscapePanel: [NSLayoutConstraint] = []
   private var music: SKAudioNode?
   private var hasAppeared = false
-  /// Speed of time to return to after a visit to moons.
+  /// Speed of time to return to after a visit to moons or James Webb.
   private var rateBeforeMoons: SolarTimeRate?
   private lazy var tips = TipPresenter(controller: self, steps: [
     .init(tip: .view, anchor: viewButton),
     // these wait until the view menu is open
     .init(tip: .satellites, anchor: viewMenu.satelliteTile),
+    .init(tip: .webb, anchor: viewMenu.webbTile),
     .init(tip: .lightTime, anchor: viewMenu.lightTile),
     .init(tip: .heliopause, anchor: viewMenu.heliopauseTile),
     .init(tip: .temperature, anchor: viewMenu.temperatureTile),
@@ -143,6 +144,9 @@ final class SolarSystemViewController: UIViewController {
     for (tile, groups) in satelliteTiles {
       tile.addAction(UIAction { [weak self] _ in self?.toggleSatellites(groups) }, for: .touchUpInside)
     }
+
+    viewMenu.webbTile.addAction(UIAction { [weak self] _ in self?.toggleWebb() }, for: .touchUpInside)
+    viewMenu.webbTile.isSelected = false
 
     timeButton.showsMenuAsPrimaryAction = true
     updateTimeMenu()
@@ -313,6 +317,17 @@ final class SolarSystemViewController: UIViewController {
     }
   }
 
+  private func toggleWebb() {
+    scene.showsWebb.toggle()
+    viewMenu.webbTile.isSelected = scene.showsWebb
+    if scene.showsWebb {
+      if !scene.webbLayer.isKnown(at: scene.days) { scene.returnToToday() }
+      travel(to: .webb)
+    } else if scene.target == .webb {
+      travel(to: .body(.earth))
+    }
+  }
+
   private func applySettings() {
     scene.showsTemperature = Setting.temperature.isOn
     scene.showsLightRings = Setting.lightRings.isOn
@@ -440,6 +455,21 @@ final class SolarSystemViewController: UIViewController {
     return SolarSystemViewController.keepingUnits(lines.joined(separator: "\n"))
   }
 
+  private func webbText() -> String {
+    guard let distance = scene.webbLayer.distance(at: scene.days) else {
+      guard let days = scene.webbLayer.knownDays else { return "" }
+      let format = Date.FormatStyle.dateTime.month(.wide).year()
+      let (start, end) = (SolarSystem.date(ofDays: days.lowerBound), SolarSystem.date(ofDays: days.upperBound))
+      return String(localized: "Its path is only known from \(start.formatted(format)) to \(end.formatted(format)).")
+    }
+    let time = SolarFormat.lightTime(SolarSystem.lightTime(distance))
+    return SolarSystemViewController.keepingUnits([
+      String(localized: "\(SolarFormat.number(distance)) km from the Earth, signals take \(time)"),
+      String(localized: "It circles the point L2 about twice a year. L2 moves around the Sun together with the Earth."),
+      String(localized: "Path to scale, dot enlarged"),
+    ].joined(separator: "\n"))
+  }
+
   private func toggleViewMenu() {
     let show = viewMenu.isHidden
     viewMenu.isHidden = !show
@@ -544,6 +574,8 @@ final class SolarSystemViewController: UIViewController {
       infoPanel.show(title: title, text: moonsText(of: planet))
     } else if scene.target == .satellites || scene.target == .starlink {
       infoPanel.show(title: String(localized: "Satellites around the Earth"), text: satelliteText())
+    } else if scene.target == .webb {
+      infoPanel.show(title: String(localized: "James Webb Space Telescope"), text: webbText())
     } else {
       infoPanel.show(title: String(localized: "Solar system to scale"), text: overviewText())
     }
