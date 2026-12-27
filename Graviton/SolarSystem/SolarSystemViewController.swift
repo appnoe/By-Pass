@@ -248,9 +248,10 @@ final class SolarSystemViewController: UIViewController {
     coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.fitTarget() }
   }
 
-  /// Fits what is in view into the area that the controls leave free now.
+  /// Fits what is in view into the area that the controls leave free now, unless
+  /// the user has chosen another section.
   private func fitTarget() {
-    guard hasAppeared, let target = scene.target else { return }
+    guard hasAppeared, scene.isFitted, let target = scene.target else { return }
     fly(to: target)
   }
 
