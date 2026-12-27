@@ -9,6 +9,14 @@ import SpriteKit
 
 /// SKView subclass that opts out of UIKit focus navigation.
 class GravitySKView: SKView {
+
+  /// A sheet that leaves the scene usable still watches for swipes in the whole
+  /// window, which would take the touch away from the planet being launched.
+  override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+    if gestureRecognizer is UIPanGestureRecognizer, gestureRecognizer.view !== self { return false }
+    return super.gestureRecognizerShouldBegin(gestureRecognizer)
+  }
+
   override func focusItems(in rect: CGRect) -> [any UIFocusItem] { [] }
 }
 
@@ -468,6 +476,11 @@ class GameView: UIView {
   let solarSystemButton = DockButton(image: DockButton.solarSystemIcon(), accessibilityLabel: "Solar system")
   private let rewindGroup: UIVisualEffectView
 
+  /// Moves the simulation up by this many points, away from a sheet.
+  var sceneShift: CGFloat = 0 {
+    didSet { if sceneShift != oldValue { setNeedsLayout() } }
+  }
+
   /// Only visible while the time reversal effect is switched on.
   var isRewindVisible: Bool {
     get { !rewindGroup.isHidden }
@@ -485,7 +498,6 @@ class GameView: UIView {
   override init(frame: CGRect) {
 
     skView = GravitySKView(frame: frame)
-    skView.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     skView.isMultipleTouchEnabled = true
 
     satellitesCountLabel = UILabel()
@@ -503,6 +515,7 @@ class GameView: UIView {
     rewindGroup.isHidden = true
 
     super.init(frame: frame)
+    backgroundColor = .black
 
     skView.ignoresSiblingOrder = true
     skView.preferredFramesPerSecond = 120
@@ -548,6 +561,8 @@ class GameView: UIView {
   override func layoutSubviews() {
     controlDock.isCompact = safeAreaLayoutGuide.layoutFrame.width - 20 < ControlDock.regularWidth
     super.layoutSubviews()
+    if skView.bounds.size != bounds.size { skView.bounds.size = bounds.size }
+    skView.center = CGPoint(x: bounds.midX, y: bounds.midY - sceneShift)
   }
 }
 
