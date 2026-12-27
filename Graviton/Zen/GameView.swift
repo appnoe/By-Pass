@@ -9,6 +9,14 @@ import SpriteKit
 
 /// SKView subclass that opts out of UIKit focus navigation.
 class GravitySKView: SKView {
+
+  /// A sheet that leaves the scene usable still watches for swipes in the whole
+  /// window, which would take the touch away from the planet being launched.
+  override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+    if gestureRecognizer is UIPanGestureRecognizer, gestureRecognizer.view !== self { return false }
+    return super.gestureRecognizerShouldBegin(gestureRecognizer)
+  }
+
   override func focusItems(in rect: CGRect) -> [any UIFocusItem] { [] }
 }
 

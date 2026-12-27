@@ -20,6 +20,7 @@ final class EffectsViewController: UIViewController {
   private let doneButton = UIButton(configuration: .plain())
   private let scrollView = TileScrollView()
   private let groupStack = UIStackView()
+  private let explanationArea = UIView()
   private let explanationLabel = UILabel()
   private var explanationHeight: NSLayoutConstraint!
 
@@ -108,8 +109,11 @@ final class EffectsViewController: UIViewController {
     scrollView.indicatorStyle = .white
     scrollView.alwaysBounceVertical = false
     explanationLabel.numberOfLines = 0
-    explanationHeight = explanationLabel.heightAnchor.constraint(equalToConstant: 0)
-    for view in [header, scrollView, explanationLabel] {
+    explanationHeight = explanationArea.heightAnchor.constraint(equalToConstant: 0)
+    // short texts start at the top like long ones
+    explanationLabel.translatesAutoresizingMaskIntoConstraints = false
+    explanationArea.addSubview(explanationLabel)
+    for view in [header, scrollView, explanationArea] {
       view.translatesAutoresizingMaskIntoConstraints = false
       self.view.addSubview(view)
     }
@@ -130,13 +134,16 @@ final class EffectsViewController: UIViewController {
       groupStack.trailingAnchor.constraint(equalTo: scrollView.contentLayoutGuide.trailingAnchor, constant: -margin),
       groupStack.widthAnchor.constraint(equalTo: scrollView.frameLayoutGuide.widthAnchor, constant: -2 * margin),
 
-      explanationLabel.topAnchor.constraint(equalTo: scrollView.bottomAnchor,
-                                            constant: EffectsViewController.explanationTop),
-      explanationLabel.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: margin + 3),
-      explanationLabel.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -margin - 3),
-      explanationLabel.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor,
-                                               constant: -EffectsViewController.bottomMargin),
+      explanationArea.topAnchor.constraint(equalTo: scrollView.bottomAnchor,
+                                           constant: EffectsViewController.explanationTop),
+      explanationArea.leadingAnchor.constraint(equalTo: safeArea.leadingAnchor, constant: margin + 3),
+      explanationArea.trailingAnchor.constraint(equalTo: safeArea.trailingAnchor, constant: -margin - 3),
+      explanationArea.bottomAnchor.constraint(equalTo: safeArea.bottomAnchor,
+                                              constant: -EffectsViewController.bottomMargin),
       explanationHeight,
+      explanationLabel.topAnchor.constraint(equalTo: explanationArea.topAnchor),
+      explanationLabel.leadingAnchor.constraint(equalTo: explanationArea.leadingAnchor),
+      explanationLabel.trailingAnchor.constraint(equalTo: explanationArea.trailingAnchor),
     ])
   }
 
@@ -183,11 +190,19 @@ final class EffectsViewController: UIViewController {
     let traits = UITraitCollection(preferredContentSizeCategory: category)
     func font(_ style: UIFont.TextStyle) -> UIFont { .preferredFont(forTextStyle: style, compatibleWith: traits) }
 
-    // the popover, but not even the widest iPhone in portrait
     let isRoomy = width >= 460
+    // an iPhone in landscape is wide, but has no height to spare
+    let showsTitles = isRoomy && UIDevice.current.userInterfaceIdiom == .pad
     let tileFont = font(isRoomy ? .caption1 : .caption2)
     tiles.forEach { $0.setFont(tileFont) }
     titleLabel.font = font(.headline)
+    // the buttons keep their old width when the text size changes while the menu is open
+    for button in [allOffButton, doneButton] {
+      button.updateTraitsIfNeeded()
+      button.setNeedsUpdateConfiguration()
+      button.updateConfiguration()
+      button.invalidateIntrinsicContentSize()
+    }
 
     let inner = width - 2 * EffectsViewController.margin
     let spacing = EffectsViewController.spacing
@@ -198,7 +213,7 @@ final class EffectsViewController: UIViewController {
 
     groupStack.arrangedSubviews.forEach { $0.removeFromSuperview() }
     for group in Effect.groups {
-      if isRoomy {
+      if showsTitles {
         let label = UILabel()
         label.text = group.title
         label.font = font(.caption1).withWeight(.semibold)
@@ -213,7 +228,7 @@ final class EffectsViewController: UIViewController {
       let isWide = perRow < 4
       for start in stride(from: 0, to: groupTiles.count, by: perRow) {
         let rowTiles = Array(groupTiles[start..<min(start + perRow, groupTiles.count)])
-        rowTiles.forEach { $0.setWide(isWide, minimumHeight: isWide ? 52 : isRoomy ? 80 : 68) }
+        rowTiles.forEach { $0.setWide(isWide, minimumHeight: isWide ? 52 : showsTitles ? 80 : 68) }
         let row = UIStackView(arrangedSubviews: rowTiles)
         row.distribution = .fillEqually
         row.spacing = spacing

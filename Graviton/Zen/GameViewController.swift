@@ -177,7 +177,7 @@ extension GameViewController {
     menu.overrideUserInterfaceStyle = .dark
     menu.view.tintColor = HUDStyle.ember
     let isPad = UIDevice.current.userInterfaceIdiom == .pad
-    menuHeight = menu.fittingHeight(width: isPad ? EffectsViewController.popoverWidth : view.bounds.width)
+    menuHeight = menu.fittingHeight(width: menuWidth)
     menu.onVisibilityChange = { [weak self] isVisible in
       self?.isMenuVisible = isVisible
       self?.animateSceneShift()
@@ -214,11 +214,16 @@ extension GameViewController {
     }
   }
 
+  /// In a narrow window on iPad the menu is a sheet as well.
+  private var menuWidth: CGFloat {
+    let isSheet = traitCollection.horizontalSizeClass == .compact || UIDevice.current.userInterfaceIdiom == .phone
+    return isSheet ? view.bounds.width : EffectsViewController.popoverWidth
+  }
+
   /// Fits the open sheet to a new width or text size. Never called during layout.
   private func refitMenu() {
     guard let menu = presentedViewController as? EffectsViewController, !menu.isBeingDismissed else { return }
-    let isSheet = traitCollection.horizontalSizeClass == .compact || UIDevice.current.userInterfaceIdiom == .phone
-    let height = menu.fittingHeight(width: isSheet ? view.bounds.width : EffectsViewController.popoverWidth)
+    let height = menu.fittingHeight(width: menuWidth)
     guard height != menuHeight else { return }
     menuHeight = height
     if UIDevice.current.userInterfaceIdiom == .pad {
