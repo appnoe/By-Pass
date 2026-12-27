@@ -1,20 +1,20 @@
 import AVFoundation
 import UIKit
 
-/// Deep rumble and vibration for explosions. The sound is synthesised, so the
-/// app needs no extra audio file.
+/// Deep rumble and vibration for explosions.
 @MainActor
 final class ImpactFeedback {
   var isEnabled = false {
     didSet {
-      if isEnabled, players.isEmpty { preparePlayers() }
+      guard isEnabled, !oldValue else { return }
+      let rumble = rumble
+      Task(priority: .userInitiated) { await rumble.prepare() }
     }
   }
   /// Follows the sound switch in the dock; the vibration does not.
   var isSoundEnabled = true
 
-  private var players: [AVAudioPlayer] = []
-  private var nextPlayer = 0
+  private let rumble = RumbleSound()
   private var lastImpact = Date.distantPast
 
   /// - Parameter strength: 0 (barely noticeable) to 1 (supernova)
@@ -23,22 +23,38 @@ final class ImpactFeedback {
     lastImpact = .now
     let style: UIImpactFeedbackGenerator.FeedbackStyle = strength > 0.7 ? .heavy : .medium
     UIImpactFeedbackGenerator(style: style).impactOccurred(intensity: min(max(strength, 0.2), 1))
-    guard isSoundEnabled, !players.isEmpty else { return }
-    let player = players[nextPlayer]
-    nextPlayer = (nextPlayer + 1) % players.count
-    player.currentTime = 0
-    player.volume = Float(0.2 + 0.8 * strength)
-    player.play()
+    guard isSoundEnabled else { return }
+    let rumble = rumble
+    Task(priority: .userInitiated) { await rumble.play(volume: Float(0.2 + 0.8 * strength)) }
   }
+}
 
-  private func preparePlayers() {
-    let data = ImpactFeedback.rumbleWAV()
+/// The rumble itself, synthesised so the app needs no extra audio file.
+///
+/// An actor because preparing and starting a player activates the audio
+/// session, which can block for a while and must stay off the main thread.
+actor RumbleSound {
+  private var players: [AVAudioPlayer] = []
+  private var nextPlayer = 0
+
+  func prepare() {
+    guard players.isEmpty else { return }
+    let data = RumbleSound.wav()
     players = (0..<3).compactMap { _ in try? AVAudioPlayer(data: data) }
     players.forEach { $0.prepareToPlay() }
   }
 
+  func play(volume: Float) {
+    guard !players.isEmpty else { return }
+    let player = players[nextPlayer]
+    nextPlayer = (nextPlayer + 1) % players.count
+    player.currentTime = 0
+    player.volume = volume
+    player.play()
+  }
+
   /// 1.4 s of a falling sine (130 → 45 Hz) plus low-passed noise, 16-bit mono.
-  static func rumbleWAV(sampleRate: Int = 22_050) -> Data {
+  static func wav(sampleRate: Int = 22_050) -> Data {
     let count = sampleRate * 14 / 10
     var samples = [Int16]()
     samples.reserveCapacity(count)
