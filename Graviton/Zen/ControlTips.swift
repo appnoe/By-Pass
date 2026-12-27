@@ -35,6 +35,9 @@ struct ControlTip: Tip {
   static let satellites = ControlTip(
     id: "solar.view.satellites", titleText: "Real satellites",
     messageText: "See where the ISS and the GPS satellites are right now. Starlink is right next to it.")
+  static let webb = ControlTip(
+    id: "solar.view.webb", titleText: "Visit James Webb",
+    messageText: "The space telescope circles a point far behind the Moon.")
   static let lightTime = ControlTip(
     id: "solar.view.lightTime", titleText: "Follow the light",
     messageText: "Rings show how long sunlight travels to the planets.")

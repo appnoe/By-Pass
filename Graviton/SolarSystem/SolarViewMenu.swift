@@ -11,6 +11,7 @@ final class SolarViewMenu: UIVisualEffectView {
   let heliopauseTile = HUDTile(title: String(localized: "Solar wind bubble"), image: UIImage(systemName: "circle.dashed"))
   let satelliteTile = HUDTile(title: String(localized: "ISS, GPS, geostationary"), image: DockButton.satelliteIcon())
   let starlinkTile = HUDTile(title: "Starlink", image: UIImage(systemName: "circle.hexagongrid"))
+  let webbTile = HUDTile(title: "James Webb", image: UIImage(systemName: "hexagon"))
 
   let slider = UISlider()
   let brightnessLabel = UILabel()
@@ -25,7 +26,7 @@ final class SolarViewMenu: UIVisualEffectView {
   private static let margin: CGFloat = 12
   private static let spacing: CGFloat = 7
 
-  private var tiles: [HUDTile] { [temperatureTile, lightTile, heliopauseTile, satelliteTile, starlinkTile] }
+  private var tiles: [HUDTile] { [temperatureTile, lightTile, heliopauseTile, satelliteTile, starlinkTile, webbTile] }
 
   /// All tiles in one row and no title, for a screen without height to spare.
   var isLow = false { didSet { if isLow != oldValue { arrange() } } }
@@ -44,7 +45,7 @@ final class SolarViewMenu: UIVisualEffectView {
     titleLabel.textColor = .white
     titleLabel.textAlignment = .center
     titleLabel.accessibilityTraits = .header
-    sourceLabel.text = String(localized: "Orbit data: U.S. Space Command via CelesTrak")
+    sourceLabel.text = String(localized: "Orbit data: U.S. Space Command via CelesTrak, NASA/JPL")
     sourceLabel.textColor = UIColor.white.withAlphaComponent(0.55)
     sourceLabel.textAlignment = .center
     sourceLabel.numberOfLines = 0
@@ -127,7 +128,7 @@ final class SolarViewMenu: UIVisualEffectView {
   }
 
   /// Tiles that share a row.
-  private var tileGroups: [[HUDTile]] { isLow ? [tiles] : [Array(tiles.prefix(3)), Array(tiles.suffix(2))] }
+  private var tileGroups: [[HUDTile]] { isLow ? [tiles] : [Array(tiles.prefix(3)), Array(tiles.suffix(3))] }
 
   private func arrange() {
     titleLabel.isHidden = isLow

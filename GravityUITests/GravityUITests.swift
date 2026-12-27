@@ -109,7 +109,7 @@ final class GravityUITests: XCTestCase {
     rate.tap()
     XCTAssertTrue(timeTip.waitForNonExistence(timeout: 5))
     app.buttons["View"].tap()
-    for title in ["Real satellites", "Follow the light", "Where the Sun's realm ends", "Where life could exist", "Change the Sun"] {
+    for title in ["Real satellites", "Visit James Webb", "Follow the light", "Where the Sun's realm ends", "Where life could exist", "Change the Sun"] {
       let tip = waitForTip(title)
       takeScreenshot(named: "tip_\(title)")
       app.buttons["Close"].tap()
@@ -417,6 +417,39 @@ final class GravityUITests: XCTestCase {
 
     app.buttons["Back to the simulation"].tap()
     XCTAssertTrue(app.buttons["Clear"].waitForExistence(timeout: 5))
+  }
+
+  func test_solarSystem_jamesWebb() throws {
+    let open = app.buttons["Solar system"]
+    XCTAssertTrue(open.waitForExistence(timeout: 15))
+    open.tap()
+    let title = app.staticTexts["solar.title"]
+    XCTAssertTrue(title.waitForExistence(timeout: 5))
+    sleep(5)
+
+    let view = app.buttons["View"], webb = viewTile("James Webb")
+    view.tap()
+    XCTAssertTrue(webb.waitForExistence(timeout: 3))
+    webb.tap()
+    XCTAssertEqual(webb.value as? String, "On")
+    XCTAssertEqual(title.label, "James Webb Space Telescope")
+    XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label CONTAINS 'from the Earth, signals take'")).firstMatch.exists)
+    sleep(4)
+    takeScreenshot(named: "webb_menu")
+    view.tap()
+    sleep(4)
+    takeScreenshot(named: "webb")
+    view.tap()
+    rotateToLandscape(watching: "Back to the simulation")
+    sleep(3)
+    takeScreenshot(named: "webb_landscape")
+    XCTAssertTrue(webb.isHittable)
+    XCUIDevice.shared.orientation = .portrait
+    sleep(2)
+
+    webb.tap()
+    XCTAssertEqual(webb.value as? String, "Off")
+    XCTAssertEqual(title.label, "Earth")
   }
 
   func test_solarSystem_landscapeAndBrightness() throws {
