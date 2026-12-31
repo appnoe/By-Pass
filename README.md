@@ -6,9 +6,12 @@ By-Pass is an interactive lab for Newtonian physics on iPhone, iPad, Mac and App
 
 ## Features
 
-- Planets with a launch gesture and a live orbit preview (single-sun mode)
-- One sun, a binary star or three suns in a Lagrange triangle
+- Planets with a launch gesture and a live orbit preview (one sun or stationary suns)
+- One sun, a binary star or three suns in a Lagrange triangle, orbiting each other or stationary
 - Gravity between all planets, procedurally generated planet textures
+- The real solar system in its own mode: sizes, distances and positions true to scale, temperature zones with the habitable zone, light travel time and the solar wind bubble; with the 18 round moons, from ours to Triton, and the two of Mars; two fingers tilt the view as on a map
+- Real satellites around the Earth on their current orbits: ISS, GPS, geostationary satellites and, with its own switch, Starlink
+- The James Webb Space Telescope on its true path around L2, 1.5 million km beyond the Earth
 - Fast forward, screenshots and screen recordings to the photo library
 - Optional cosmic effects, each with its own switch: shattering planets, tidal forces, comets, asteroid showers, black holes, supernovae, gravitational waves, curved spacetime, a wormhole, antigravity, finger gravity and time reversal
 - Liquid Glass control dock, background music with on/off switch
@@ -40,6 +43,7 @@ Project layout:
 |---|---|
 | `Graviton/GravityLogic` | Physics model (`GravityModel`), planets, sun and emitter nodes |
 | `Graviton/GravityLogic/Effects` | Optional effects: settings, maths, nodes and the engine that runs them |
+| `Graviton/SolarSystem` | Solar system mode: orbits, satellites, camera, shaders, scene and its controls |
 | `Graviton/Zen` | Scene, view controller, control dock, splash, onboarding, info sheet |
 | `GravityTests`, `GravityUITests` | Unit and UI tests |
 | `docs` | Privacy policy as published on appnoe.de |
@@ -55,7 +59,7 @@ Branching follows git flow: `main`, `develop`, `feature/*`, `fix/*`, `release/*`
 scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
 ```
 
-1. Bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on `release/<version>`, merge into `main` and `develop`, tag.
+1. Bump `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` on `release/<version>`, refresh the orbits of the satellites and James Webb with `scripts/update-satellites.sh`, merge into `main` and `develop`, tag.
 2. Archive and upload from the tag:
 
    ```bash
@@ -88,7 +92,7 @@ scripts/asc.py GET '/v1/apps?filter[bundleId]=de.appnoe.by-pass'
 
 ## Credits
 
-By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser.
+By-Pass is developed by Appnö GmbH and is based on [Gravity Zen](https://apps.apple.com/us/app/gravity-zen/id1602081846) by Dominik Hauser. Orbits of the planets and moons: JPL ([Standish](https://ssd.jpl.nasa.gov/planets/approx_pos.html), [Horizons](https://ssd.jpl.nasa.gov/horizons/)). Satellite orbits: U.S. Space Command ([Space-Track.org](https://www.space-track.org/documentation)) via [CelesTrak](https://celestrak.org). Path of the James Webb Space Telescope: [NASA/JPL Horizons](https://ssd.jpl.nasa.gov/horizons/), flown until the last refresh, planned for about five years more, brought along by the app and never downloaded. The app brings orbits along and asks for new ones only when satellites are switched on, at most once a day after a successful download and two hours after a refusal, and never in tests: CelesTrak [blocks](https://celestrak.org/usage-policy.php) whoever asks too often.
 
 ## Licence
 

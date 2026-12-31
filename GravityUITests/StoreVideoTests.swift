@@ -18,7 +18,8 @@ final class StoreVideoTests: XCTestCase {
     isEnglish = environment["BYPASS_LANGUAGE"] == "en"
     XCUIDevice.shared.orientation = .portrait
     app = XCUIApplication()
-    app.launchArguments += ["-soundEnabled", "NO", "-learningMode", "NO", "-hasSeenOnboarding", "YES", "-showTouches"]
+    app.launchArguments += ["-soundEnabled", "NO", "-learningMode", "NO", "-hasSeenOnboarding", "YES", "-showTouches",
+                            "-com.apple.TipKit.HideAllTips", "1"]
     app.launchArguments += isEnglish
       ? ["-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
       : ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
@@ -78,19 +79,9 @@ final class StoreVideoTests: XCTestCase {
     app.buttons[label("Effekte", "Effects")].tap()
     XCTAssertTrue(app.buttons[label("Alle aus", "All off")].waitForExistence(timeout: 5))
     wait(1)
-    let blackHole = app.switches[label("Schwarzes Loch", "Black hole")].firstMatch
-    if !blackHole.isHittable { app.tables.firstMatch.swipeUp(velocity: .slow) }
-    // the trailing end is the switch itself, wherever the element's frame starts
-    blackHole.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-    wait(4)
-    if UIDevice.current.userInterfaceIdiom == .pad {
-      // the sheet covers only the lower half: a swipe from the centre of the screen
-      // starts at its edge and doesn't scroll the list
-      let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.92))
-      let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55))
-      start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
-    } else {
-      app.swipeUp(velocity: .slow)
+    for effect in ["blackHole", "comets"] {
+      app.descendants(matching: .any)["effect.\(effect)"].firstMatch.tap()
+      wait(3)
     }
     wait(2)
   }
@@ -217,7 +208,7 @@ final class StoreVideoTests: XCTestCase {
     let clear = app.buttons[label("Löschen", "Clear")]
     XCTAssertTrue(clear.waitForExistence(timeout: 20))
     clear.tap()
-    XCTAssertTrue(app.staticTexts["0"].waitForExistence(timeout: 5))
+    XCTAssertTrue(app.staticTexts[label("0 Planeten", "0 planets")].waitForExistence(timeout: 5))
     wait(1.5)
   }
 

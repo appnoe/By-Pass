@@ -13,9 +13,23 @@ class GameViewController: UIViewController {
   private var pinchBaseScale: CGFloat = 1.0
   private var isFastForward = false
   private var isRecording = false
+  private var isRecordingStarting = false
+  /// Height in which the effects menu shows everything at once.
+  private var menuHeight: CGFloat = 0
+  private var isMenuVisible = false
 
   var contentView: GameView { view as! GameView }
   private var onboardingOverlay: OnboardingOverlayView?
+  private lazy var tips = TipPresenter(controller: self, steps: [
+    .init(tip: .effects, anchor: contentView.effectsButton),
+    .init(tip: .solarSystem, anchor: contentView.solarSystemButton),
+    .init(tip: .capture, anchor: contentView.captureButton),
+    .init(tip: .learningMode, anchor: contentView.learningButton),
+  ], canShow: { [weak self] in
+    // not over the introduction and not in the user's video
+    guard let self else { return false }
+    return onboardingOverlay == nil && !isRecording && !isRecordingStarting
+  })
 
   override func loadView() {
     let contentView = GameView(frame: .zero)
@@ -37,6 +51,8 @@ class GameViewController: UIViewController {
     contentView.rewindButton.addTarget(self, action: #selector(rewindPressed), for: .touchDown)
     contentView.rewindButton.addTarget(self, action: #selector(rewindReleased),
                                        for: [.touchUpInside, .touchUpOutside, .touchCancel])
+
+    contentView.solarSystemButton.addTarget(self, action: #selector(solarSystemTapped), for: .touchUpInside)
 
     // Capture (tap = screenshot, long press = video)
     contentView.captureButton.addTarget(self, action: #selector(cameraTapped), for: .touchUpInside)
@@ -64,6 +80,10 @@ class GameViewController: UIViewController {
     }
     applyEffects()
 
+    registerForTraitChanges([UITraitPreferredContentSizeCategory.self]) { (controller: GameViewController, _: UITraitCollection) in
+      controller.refitMenu()
+    }
+
     let pinch = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
     skView.addGestureRecognizer(pinch)
   }
@@ -75,6 +95,21 @@ class GameViewController: UIViewController {
     } else {
       gameScene?.random(direction: .random)
     }
+  }
+
+  override func viewDidAppear(_ animated: Bool) {
+    super.viewDidAppear(animated)
+    tips.start()
+  }
+
+  override func viewWillLayoutSubviews() {
+    super.viewWillLayoutSubviews()
+    updateSceneShift()
+  }
+
+  override func viewWillTransition(to size: CGSize, with coordinator: any UIViewControllerTransitionCoordinator) {
+    super.viewWillTransition(to: size, with: coordinator)
+    coordinator.animate(alongsideTransition: nil) { [weak self] _ in self?.refitMenu() }
   }
 
   private func shouldShowOnboarding() -> Bool {
@@ -149,25 +184,95 @@ extension GameViewController {
   }
 
   @objc func effectsTapped(_ sender: UIButton) {
-    let navigation = UINavigationController(rootViewController: EffectsViewController { [weak self] in
-      self?.applyEffects()
-    })
-    navigation.overrideUserInterfaceStyle = .dark
-    navigation.view.tintColor = HUDStyle.ember
-    if let sheet = navigation.sheetPresentationController {
-      sheet.detents = [.medium(), .large()]
+    // the dock stays usable while the menu is open
+    if let menu = presentedViewController as? EffectsViewController {
+      menu.dismiss(animated: true)
+      return
+    }
+    let menu = EffectsViewController { [weak self] in self?.applyEffects() }
+    menu.overrideUserInterfaceStyle = .dark
+    menu.view.tintColor = HUDStyle.ember
+    let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    menuHeight = menu.fittingHeight(width: menuWidth)
+    menu.onVisibilityChange = { [weak self] isVisible in
+      self?.isMenuVisible = isVisible
+      self?.animateSceneShift()
+    }
+    if isPad {
+      menu.preferredContentSize = CGSize(width: EffectsViewController.popoverWidth, height: menuHeight)
+      menu.modalPresentationStyle = .popover
+      menu.popoverPresentationController?.sourceView = sender
+      menu.popoverPresentationController?.backgroundColor = EffectsViewController.backgroundColor
+      menu.popoverPresentationController?.passthroughViews = [contentView]
+    }
+    // in a narrow window on iPad the popover turns into a sheet
+    if let sheet = menu.popoverPresentationController?.adaptiveSheetPresentationController
+      ?? menu.sheetPresentationController {
+      let fitting = UISheetPresentationController.Detent.Identifier("fitting")
+      // just high enough for all tiles; in landscape only the large size exists
+      sheet.detents = [.custom(identifier: fitting) { [weak self] context in
+        guard let self, context.containerTraitCollection.verticalSizeClass != .compact else { return nil }
+        return min(menuHeight, context.maximumDetentValue)
+      }, .large()]
       sheet.prefersGrabberVisible = true
       // keep the simulation visible while trying out effects
-      sheet.largestUndimmedDetentIdentifier = .medium
+      sheet.largestUndimmedDetentIdentifier = fitting
     }
-    present(navigation, animated: true)
+    tips.makeWay { [weak self] in self?.present(menu, animated: true) }
+  }
+
+  private func animateSceneShift() {
+    let old = contentView.sceneShift
+    updateSceneShift()
+    guard contentView.sceneShift != old else { return }
+    UIView.animate(withDuration: 0.4, delay: 0, options: [.allowUserInteraction, .beginFromCurrentState]) {
+      self.contentView.layoutIfNeeded()
+    }
+  }
+
+  /// In a narrow window on iPad the menu is a sheet as well.
+  private var menuWidth: CGFloat {
+    let isSheet = traitCollection.horizontalSizeClass == .compact || UIDevice.current.userInterfaceIdiom == .phone
+    return isSheet ? view.bounds.width : EffectsViewController.popoverWidth
+  }
+
+  /// Fits the open sheet to a new width or text size. Never called during layout.
+  private func refitMenu() {
+    guard let menu = presentedViewController as? EffectsViewController, !menu.isBeingDismissed else { return }
+    let height = menu.fittingHeight(width: menuWidth)
+    guard height != menuHeight else { return }
+    menuHeight = height
+    if UIDevice.current.userInterfaceIdiom == .pad {
+      menu.preferredContentSize = CGSize(width: EffectsViewController.popoverWidth, height: height)
+    }
+    let sheet = menu.popoverPresentationController?.adaptiveSheetPresentationController ?? menu.sheetPresentationController
+    sheet?.animateChanges { sheet?.invalidateDetents() }
+    animateSceneShift()
+  }
+
+  /// Moves the suns into the middle of the part that the sheet leaves free. The
+  /// popover does not span the screen, beside it the end of the scene would show.
+  private func updateSceneShift() {
+    let isSheet = traitCollection.horizontalSizeClass == .compact && traitCollection.verticalSizeClass == .regular
+    let covered = min(menuHeight + view.safeAreaInsets.bottom, view.bounds.height * 0.7)
+    contentView.sceneShift = isMenuVisible && isSheet ? (covered / 2).rounded() : 0
+  }
+
+  /// The dock works while the effects menu is open, but only one screen can be
+  /// presented at a time.
+  private func presentReplacingMenu(_ controller: UIViewController) {
+    guard let menu = presentedViewController as? EffectsViewController else {
+      tips.makeWay { [weak self] in self?.present(controller, animated: true) }
+      return
+    }
+    menu.dismiss(animated: true) { [weak self] in self?.present(controller, animated: true) }
   }
 
   private func applyEffects() {
     let active = Effect.enabled()
     gameScene?.setEffects(active)
     contentView.effectsButton.setActive(!active.isEmpty)
-    contentView.isRewindVisible = active.contains(.timeReversal)
+    contentView.controlDock.isRewindVisible = active.contains(.timeReversal)
   }
 
   @objc func rewindPressed(_ sender: UIButton) {
@@ -201,7 +306,25 @@ extension GameViewController {
       sheet.prefersGrabberVisible = true
       sheet.preferredCornerRadius = 24
     }
-    present(infoVC, animated: true)
+    presentReplacingMenu(infoVC)
+  }
+
+  /// The simulation rests while the solar system is on screen.
+  @objc func solarSystemTapped(_ sender: UIButton) {
+    tips.makeWay { [weak self] in self?.showSolarSystem() }
+  }
+
+  private func showSolarSystem() {
+    guard presentedViewController == nil || presentedViewController is EffectsViewController else { return }
+    gameScene?.setSound(enabled: false)
+    contentView.skView.isPaused = true
+    // VoiceOver would still find the controls behind the new screen
+    contentView.accessibilityElementsHidden = true
+    presentReplacingMenu(SolarSystemViewController { [weak self] in
+      self?.contentView.skView.isPaused = false
+      self?.contentView.accessibilityElementsHidden = false
+      self?.applySoundSetting()
+    })
   }
 
   @objc func sun1Tapped(_ sender: UIButton) { setSunCount(1) }
@@ -227,7 +350,7 @@ extension GameViewController {
 
   func updateCountLabel() {
     guard let gameScene else { return }
-    contentView.satellitesCountLabel.text = "\(gameScene.model.satelliteNodes.count)"
+    contentView.controlDock.planetCount = gameScene.model.satelliteNodes.count
   }
 
   func getScreenshot(scene: SKScene) -> UIImage? {
@@ -290,14 +413,21 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
         UIApplication.shared.open(url)
       }
     })
-    present(alert, animated: true)
+    presentReplacingMenu(alert)
   }
 
   private func startVideoRecording() {
-    guard RPScreenRecorder.shared().isAvailable else { return }
+    guard RPScreenRecorder.shared().isAvailable, !isRecordingStarting else { return }
     UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    ControlTip.capture.invalidate(reason: .actionPerformed)
+    isRecordingStarting = true
+    tips.makeWay { [weak self] in self?.recordScreen() }
+  }
+
+  private func recordScreen() {
     RPScreenRecorder.shared().startRecording { @Sendable [weak self] error in
       DispatchQueue.main.async { [weak self] in
+        self?.isRecordingStarting = false
         guard error == nil else { return }
         self?.isRecording = true
         self?.contentView.captureButton.setRecording(true)
@@ -313,7 +443,7 @@ extension GameViewController: @preconcurrency RPPreviewViewControllerDelegate {
         self?.contentView.captureButton.setRecording(false)
         if let previewVC = previewVC {
           previewVC.previewControllerDelegate = self
-          self?.present(previewVC, animated: true)
+          self?.presentReplacingMenu(previewVC)
         }
       }
     }

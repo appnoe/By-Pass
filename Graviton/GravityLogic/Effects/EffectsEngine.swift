@@ -43,6 +43,7 @@ final class EffectsEngine {
     let bodies: [BodyState]
     let waves: [Wave]
     let suns: SunSystem
+    let time: CGFloat
   }
 
   static let maxBodies = 160
@@ -106,6 +107,7 @@ final class EffectsEngine {
       model.suns.kinds = model.suns.kinds.map { _ in .star }
     }
     model.isAntigravityOn = isOn(.antigravity)
+    model.areSunsFixed = isOn(.fixedSuns)
     model.applySuns()
 
     if switchedOn.contains(.wormhole) {
@@ -200,8 +202,8 @@ final class EffectsEngine {
       let (big, small) = a.mass >= b.mass ? (a, b) : (b, a)
       let velocity = EffectMath.mergedVelocity(va, mass: a.mass, vb, mass: b.mass)
       let total = a.mass + b.mass
-      big.position = CGPoint(x: (a.position.x * a.mass + b.position.x * b.mass) / total,
-                             y: (a.position.y * a.mass + b.position.y * b.mass) / total)
+      // The larger one stays where it is. Moving it to the common centre of mass
+      // would make it jump by up to its radius and put a dent into its trail.
       model.clear(nodes: [small])
       big.setMass(total)
       big.physicsBody?.velocity = velocity
@@ -434,7 +436,7 @@ final class EffectsEngine {
   }
 
   private func updateInspiral(dt: CGFloat) {
-    guard isOn(.gravitationalWaves), model.suns.count > 1 else { return }
+    guard isOn(.gravitationalWaves), model.suns.count > 1, !model.areSunsFixed else { return }
     model.suns.inspiralTime += dt
     let separation = model.suns.separation
     if separation <= EffectMath.mergeSeparation {
@@ -584,6 +586,7 @@ final class EffectsEngine {
       guard let velocity = planet.physicsBody?.velocity, planet.portalCooldown <= 0,
             let exit = wormholeExit(from: planet.position, velocity: velocity) else { continue }
       planet.position = exit
+      planet.trail.interrupt()
       planet.physicsBody?.velocity = velocity
       planet.portalCooldown = 0.5
       planet.popOut()
@@ -690,7 +693,8 @@ final class EffectsEngine {
       },
       bodies: bodies.map { BodyState(node: $0, position: $0.position, velocity: $0.velocity, age: $0.age) },
       waves: waves,
-      suns: model.suns))
+      suns: model.suns,
+      time: model.simulationTime))
     // drop in blocks, removing the first element every frame would be O(n)
     if history.count > EffectsEngine.historyLength + 120 {
       history.removeFirst(history.count - EffectsEngine.historyLength)
@@ -749,6 +753,7 @@ final class EffectsEngine {
 
     let count = model.suns.count
     model.suns = snapshot.suns
+    model.simulationTime = snapshot.time
     model.applySuns()
     syncSunNodes()
     if model.suns.count != count { sunCountChanged?(model.suns.count) }

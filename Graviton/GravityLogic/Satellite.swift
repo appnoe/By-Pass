@@ -21,6 +21,8 @@ public class Satellite: SKShapeNode {
   var velocityBeforeContact = CGVector.zero
   var portalCooldown: CGFloat = 0
   var colorRatio: CGFloat = 0
+  /// The line it leaves behind, drawn by `OrbitTrailLayer` from the launch on.
+  let trail = OrbitTrail()
   private(set) var planetType: PlanetType = .rocky
   private var spriteNode: SKSpriteNode?
   /// Holds the sprite, so that it can be stretched while it keeps spinning.
@@ -50,10 +52,14 @@ public class Satellite: SKShapeNode {
 
       let satellite = Satellite(position: position)
       let randomXVelocity = CGFloat.random(in: -40...40)
-      let length = sqrt(pow(randomXVelocity, 2) + pow(randomYVelocity, 2))
+      // Slow enough to stay in orbit. The sun is up to 6 points further away than
+      // the middle of the scene, the margin covers that.
+      let escapeSpeed = (2 * GravityModel.gravityStrength / abs(randomX)).squareRoot()
+      let randomSpeed = hypot(randomXVelocity, randomYVelocity)
+      let length = min(randomSpeed, 0.9 * escapeSpeed)
       satellite.colorRatio = min(length/150, 0.9)
       satellite.updateColor()
-      let velocity = CGVector(dx: randomXVelocity, dy: randomYVelocity)
+      let velocity = CGVector(dx: randomXVelocity * length / randomSpeed, dy: randomYVelocity * length / randomSpeed)
       satellite.addPhysicsBody(with: velocity)
 
       satellites.append(satellite)
@@ -103,21 +109,23 @@ public class Satellite: SKShapeNode {
     sprite.run(SKAction.repeatForever(SKAction.rotate(byAngle: -.pi * 2, duration: Double.random(in: 12...28))))
   }
 
-  func addColor(forInput input: CGPoint) {
-    let length = sqrt(pow(input.x - position.x, 2) + pow(input.y - position.y, 2))
+  /// The colour shows how far the finger moved on the display, whatever the zoom.
+  func addColor(forInput input: CGPoint, zoom: CGFloat = 1) {
+    let length = hypot(input.x - position.x, input.y - position.y) / zoom
     colorRatio = min(length/150, 0.9)
     updateColor()
+  }
+
+  /// The tint of the planet; a planet launched without a drag has none.
+  var trailColor: UIColor {
+    if let spriteNode, spriteNode.colorBlendFactor > 0 { return spriteNode.color }
+    return UIColor(hue: colorRatio, saturation: 0.8, brightness: 1.0, alpha: 1)
   }
 
   func updateColor() {
     // Tint the planet sprite according to the launch speed
     spriteNode?.color = UIColor(hue: colorRatio, saturation: 0.55, brightness: 1.0, alpha: 1)
     spriteNode?.colorBlendFactor = 0.25
-    let trailColor = UIColor(hue: colorRatio, saturation: 0.8, brightness: 1.0, alpha: 1)
-    let emitters = children.compactMap({ $0 as? SKEmitterNode })
-    for emitter in emitters {
-      emitter.particleColor = trailColor
-    }
   }
 
   func addPhysicsBody(with velocity: CGVector) {
@@ -155,25 +163,5 @@ public class Satellite: SKShapeNode {
     guard let spriteNode else { return }
     spriteNode.setScale(0.1)
     spriteNode.run(.scale(to: 1, duration: 0.3))
-  }
-
-  func addEmitter(emitterBox: SKEmitterNode?) {
-
-    guard let emitterCopy = emitterBox?.copy() as? SKEmitterNode else {
-      return
-    }
-
-    // Center the emitter on the planet sprite
-    emitterCopy.position = .zero
-
-    // Use the current tint color from the sprite, falling back to a visible default
-    let trailColor: UIColor
-    if let sprite = spriteNode, sprite.colorBlendFactor > 0 {
-      trailColor = sprite.color
-    } else {
-      trailColor = UIColor(hue: colorRatio, saturation: 0.8, brightness: 1.0, alpha: 1)
-    }
-    emitterCopy.particleColor = trailColor
-    addChild(emitterCopy)
   }
 }
