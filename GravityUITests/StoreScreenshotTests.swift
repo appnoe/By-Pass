@@ -25,25 +25,45 @@ final class StoreScreenshotTests: XCTestCase {
       : ["-AppleLanguages", "(de)", "-AppleLocale", "de_DE"]
   }
 
-  func test_01_supernova() {
+  func test_01_satellites() {
+    openSolarSystem()
+    app.buttons[label("Ansicht", "View")].tap()
+    let satellites = viewTile("ISS, GPS, geostationär", "ISS, GPS, geostationary")
+    XCTAssertTrue(satellites.waitForExistence(timeout: 5))
+    satellites.tap()
+    viewTile("Starlink", "Starlink").tap()
+    app.buttons[label("Ansicht", "View")].tap()
+    sleep(6)
+    takeScreenshot(named: "01_satellites")
+  }
+
+  func test_02_solarSystem() {
+    app.launchArguments += ["-solar.temperature", "YES"]
+    openSolarSystem()
+    app.buttons[label("Innere Planeten", "Inner planets")].tap()
+    sleep(5)
+    takeScreenshot(named: "02_solar_system")
+  }
+
+  func test_03_supernova() {
     launchToDock(effects: ["supernova"])
     clear()
     launchPlanets([(200, 1.57, 1.0), (330, 4.7, 0.95), (440, 1.45, 1.0)], centralMass: 1)
     develop(seconds: 2)
     // the sun explodes after 1.4 s, the shock wave is on its way when the finger lifts
     app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 2)
-    takeScreenshot(named: "01_supernova")
+    takeScreenshot(named: "03_supernova")
   }
 
-  func test_02_blackHole() {
+  func test_04_blackHole() {
     launchToDock(effects: ["blackHole"])
     clear()
     launchPlanets([(190, 1.57, 1.0), (290, 4.7, 0.95), (430, 1.45, 1.0)], centralMass: 1)
     develop(seconds: 10)
-    takeScreenshot(named: "02_black_hole")
+    takeScreenshot(named: "04_black_hole")
   }
 
-  func test_03_gravitationalWaves() {
+  func test_05_gravitationalWaves() {
     launchToDock(effects: ["gravitationalWaves"])
     clear()
     // choosing the suns restarts their 35 s inspiral
@@ -51,29 +71,29 @@ final class StoreScreenshotTests: XCTestCase {
     launchPlanets([(340, 1.57, 0.95), (400, 4.7, 0.95), (470, 1.45, 0.9)], centralMass: 2)
     // short enough that no planet has reached the dock yet
     develop(seconds: 3)
-    takeScreenshot(named: "03_gravitational_waves")
+    takeScreenshot(named: "05_gravitational_waves")
   }
 
-  func test_04_threeSuns() {
+  func test_06_threeSuns() {
     launchToDock()
     app.buttons[label("3 Sonnen", "3 suns")].tap()
     clear()
     // well outside the sun triangle the three suns act like one central mass
     launchPlanets([(430, 1.57, 1.0), (480, 4.71, 0.95), (540, 1.5, 0.9), (600, 4.6, 0.92)], centralMass: 3)
     develop(seconds: 6)
-    takeScreenshot(named: "04_three_suns")
+    takeScreenshot(named: "06_three_suns")
   }
 
-  func test_05_curvedSpacetime() {
+  func test_07_curvedSpacetime() {
     launchToDock(effects: ["spacetimeGrid"])
     app.buttons[label("2 Sonnen", "2 suns")].tap()
     clear()
     launchPlanets([(330, 1.57, 0.9), (400, 4.7, 0.9), (480, 1.4, 0.85)], centralMass: 2)
     develop(seconds: 8)
-    takeScreenshot(named: "05_curved_spacetime")
+    takeScreenshot(named: "07_curved_spacetime")
   }
 
-  func test_06_effectsMenu() {
+  func test_08_effectsMenu() {
     launchToDock(effects: ["collisions", "comets", "blackHole"])
     clear()
     // the sheet covers the lower half, so fill the upper one
@@ -82,26 +102,26 @@ final class StoreScreenshotTests: XCTestCase {
     app.buttons[label("Effekte", "Effects")].tap()
     XCTAssertTrue(app.buttons[label("Alle aus", "All off")].waitForExistence(timeout: 5))
     sleep(1)
-    takeScreenshot(named: "06_effects_menu")
+    takeScreenshot(named: "08_effects_menu")
   }
 
-  func test_07_learningMode() {
+  func test_09_learningMode() {
     app.launchArguments += ["-learningMode", "YES"]
     launchToDock()
     clear()
     // narrow enough that the period of the outer planet fits next to it on iPhone
     launchPlanets([(150, 1.57, 1.0), (240, 4.7, 0.95)], centralMass: 1)
     develop(seconds: 8)
-    takeScreenshot(named: "07_learning_mode")
+    takeScreenshot(named: "09_learning_mode")
   }
 
-  func test_08_onboarding() {
+  func test_10_onboarding() {
     app.launchArguments += ["-hasSeenOnboarding", "NO"]
     app.launch()
     XCTAssertTrue(app.staticTexts[label("Tippen, ziehen & loslassen", "Tap, drag & release")].waitForExistence(timeout: 15))
     // let the demo hand reach the middle of its drag
     sleep(5)
-    takeScreenshot(named: "08_onboarding")
+    takeScreenshot(named: "10_onboarding")
   }
 
   // MARK: - Helper
@@ -115,6 +135,20 @@ final class StoreScreenshotTests: XCTestCase {
     app.launchArguments += effects.flatMap { ["-effect.\($0)", "YES"] }
     app.launch()
     XCTAssertTrue(app.buttons[label("Löschen", "Clear")].waitForExistence(timeout: 15))
+  }
+
+  /// The orbits that the app brings along: with a folder of its own it never asks CelesTrak.
+  private func openSolarSystem() {
+    app.launchArguments += ["-satellites.folder", FileManager.default.temporaryDirectory.appending(path: "no-satellites").path()]
+    launchToDock()
+    app.buttons[label("Sonnensystem", "Solar system")].tap()
+    XCTAssertTrue(app.staticTexts["solar.title"].waitForExistence(timeout: 5))
+    sleep(5)
+  }
+
+  /// Tile in the view menu of the solar system.
+  private func viewTile(_ german: String, _ english: String) -> XCUIElement {
+    app.descendants(matching: .any)[label(german, english)].firstMatch
   }
 
   private func clear() {
